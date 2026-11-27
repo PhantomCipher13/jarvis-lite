@@ -1,0 +1,29 @@
+# Inference and research
+
+Provider documentation checked on 24–26 November 2026. Account eligibility, quotas and billing settings must be checked in each deployer's own account.
+
+## Gemini for conversation and decisions
+
+The default model is `gemini-3.5-flash-lite`. Google lists it as a stable, low-latency text-output model with free-tier text input and output. At review time, Google had announced no shutdown date. Set `GEMINI_MODEL` to change the model after checking its endpoint support and pricing. Each inference call uses text-only `generateContent` with a 12-second deadline and an output ceiling set by the workflow and remaining local policy. The default per-call ceiling is 1,200 tokens. Simple questions, optional classifications and critical reviews have separate reservations. [Model card](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite) · [Pricing](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite) · [Model lifecycle](https://aistudio.google.com/docs/deprecations) · [REST reference](https://aistudio.google.com/api-reference/generate-content)
+
+Google documents `generateContent` request validation for this model. The adapter uses a final user turn and omits deprecated sampling parameters. Each request sets the REST field `store: false` to disable optional AI Studio request logging. Google's service data-use terms still apply. [Model-specific API changes](https://aistudio.google.com/docs/whats-new-gemini-3.6#api-changes-and-parameter-updates) · [Generate Content request fields](https://aistudio.google.com/api-reference/generate-content/generate-content) · [Request logging](https://aistudio.google.com/docs/logs-datasets#request-logging)
+
+Create a dedicated Google AI Studio project and a restricted Gemini API key. For a ₹0 target, confirm that the project is on the Free tier and leave Cloud Billing unlinked. The project shares requests per minute, input tokens per minute and daily requests across its keys. Daily requests reset at midnight Pacific time. Read the current numerical limits for the selected model in **AI Studio → Rate limits**. Google publishes account-specific limits and capacity can vary. A Codex or ChatGPT subscription supplies no Gemini runtime credit. [Key setup](https://aistudio.google.com/docs/api-key) · [Limits and units](https://aistudio.google.com/docs/rate-limits) · [Project limits](https://aistudio.google.com/rate-limit)
+
+**Check suitability before using the key.** Google's API terms cover professional or business developer use and require users to be at least 18. Making an API client available to users in the EEA, Switzerland or the UK requires a paid service. India appears in the supported region list. For unpaid services, Google may use submitted content and generated replies to improve products and may involve human reviewers. The terms include regional data-use qualifications. Keep personal information, credentials, confidential client material and private project details out of prompts and of any context you enable for Gemini. Deleting a D1 record only affects your own application's copy. [API terms](https://aistudio.google.com/docs/terms) · [Supported regions](https://aistudio.google.com/docs/available-regions)
+
+## Tavily for web research
+
+Google supports Search grounding on the selected model, but lists it as unavailable for that model on the Gemini API Free tier. Access in the AI Studio interface and the paid tier have different conditions. Lite uses Tavily's basic Search API. Create a Tavily key under its free Researcher plan, leave pay-as-you-go disabled and save it as `TAVILY_API_KEY`. The free plan currently includes 1,000 credits per month without a card. Each basic search consumes one credit. Other use of the same account draws on that balance. Lite reports a provider error if access or quota runs out. [Gemini grounding pricing](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite) · [Tavily plans and credits](https://docs.tavily.com/documentation/api-credits)
+
+Send `/research site:developers.cloudflare.com D1 free tier row read limits` to consult a particular publisher. General queries work without the domain prefix. Tavily receives the query text and optional domain. Its policy allows using parts of queries to improve results and sharing queries with external search index providers in some cases. Use public search terms. [Search API](https://docs.tavily.com/documentation/api-reference/endpoint/search) · [Tavily privacy policy](https://www.tavily.com/privacy)
+
+The search adapter filters five hits down to at most three source-linked findings. A retrieval date and any available estimated source dates accompany the passages. Open the cited pages before relying on changing prices or eligibility rules. The v0.2 research guide covers automatic routing, personal-detail handling, comparisons, caching and the model-specific evaluation of Google Search and URL Context. [Research behavior and feasibility](research.md)
+
+## Verify your instance
+
+1. After configuring your deployment, send a non-sensitive development question and check that it receives a model response. To check conversation continuity with synthetic data, send `/context on`, introduce a made-up project name, and ask a follow-up that requires that name. Send `/context off` afterwards to erase the stored turns and disable history.
+2. Run the example research query and open one returned link. Check that its publisher and current page support the excerpt. Compare the retrieval date with any displayed source date.
+3. Check AI Studio usage and the Tavily dashboard to confirm both calls reached the intended free-tier accounts. Keep the API keys in Worker secrets and local ignored development settings.
+
+The automated provider tests use network fixtures to cover request shape, response extraction, output caps, timeouts, quota errors and research source provenance. A live request requires the deployer's credentials.

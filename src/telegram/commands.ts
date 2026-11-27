@@ -1,0 +1,159 @@
+import { answer } from '../agent/assistant.ts';
+import { orchestrate } from '../intelligence/orchestrator.ts';
+import { naturalMemory } from './natural-memory.ts';
+import { memoryCommand } from './memory-commands.ts';
+import { preparePublicQuery } from '../research/query.ts';
+import { DAY_LIMIT, MAX_INPUT, MINUTE_LIMIT } from '../config/env.ts';
+import { categories, type Category, type Changes, type Lease, type Repository } from '../memory/repository.ts';
+import { ProviderError, type AIProvider } from '../providers/types.ts';
+import type { ResearchProvider } from '../research/provider.ts';
+import { looksLikeCredential, looksSensitive } from '../security/input.ts';
+
+interface Services {
+  repo: Repository;
+  ai?: AIProvider;
+  research?: ResearchProvider;
+  model: string;
+  usage: () => Promise<string>;
+  clearCache: () => Promise<void>;
+}
+interface Reply { text: string; changes?: Changes }
+
+const HELP = `JARVIS Lite
+Send a question, a plan to critique, or a choice you are weighing. Public questions that need fresh facts can trigger Tavily research. Google may review free-tier inputs and outputs. Share only non-confidential information with either service.
+
+/memoryhelp — permission controls, priorities, idea vault, journal, feedback and maintenance
+/usage — today's model, token and search reservations
+/clearcache — erase your temporary research cache
+
+/context on or /context off — keep or erase recent chat context in D1. Off by default. When on, recent chat is sent with your next question.
+/clear — erase recent chat context
+/research <public query> — send just this query to Tavily
+
+/remember <category> <text> — save in your D1
+/memories [page] — browse saved items
+/projects [page] — browse projects
+/find <text> — search saved items
+/view <id> — read one item
+/edit <id> <new text> — replace its text
+/forget <id> — delete one item
+/ask <id> <question> — share one item with Gemini for this answer
+/status — see settings and local usage
+
+Available categories include ${categories.join(', ')}.
+Example: /remember project Build a website for the college club.`;
+
+function positiveId(value: string): number | undefined {
+  return /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value)) ? Number(value) : undefined;
+}
+
+function firstWord(value: string): [string, string] {
+  const match = /^(\S+)\s+([\s\S]+)$/.exec(value);
+  return match ? [match[1], match[2].trim()] : [value, ''];
+}
+
+function tooLong(text: string): boolean { return text.length > 1200; }
+
+async function list(repo: Repository, owner: string, category?: Category, page = 1, query?: string): Promise<Reply> {
+  const rows = await repo.memories(owner, { category, page, query });
+  if (!rows.length) return { text: 'No saved items on this page match your request.' };
+  const lines = rows.map(({ id, category, text }) => {
+    const preview = text.replace(/\s+/g, ' ');
+    return '#' + id + ' · ' + category + ' · ' + (preview.length > 115 ? preview.slice(0, 114) + '…' : preview);
+  });
+  const footer = query ? 'Use /view <id> to read an item. Refine your query for more matches.'
+    : 'Use /view <id> to read an item.' + (rows.length === 10 ? ' For the next page, send /' +
+      (category === 'project' ? 'projects ' : category ? 'category ' + category + ' ' : 'memories ') + (page + 1) + '.' : '');
+  return { text: lines.join('\n') + '\n\n' + footer };
+}
+
+export async function respond(text: string, lease: Lease, services: Services): Promise<Reply> {
+  const { owner } = lease;
+  const { repo, ai, research } = services;
+  if (text.length > MAX_INPUT) return { text: 'Please shorten your message to ' + MAX_INPUT + ' characters.' };
+  if (looksLikeCredential(text)) return { text: 'This looks like a credential. I skipped processing and saving it. If it was real, rotate it and remove the Telegram message.' };
+  const [verb, args] = text.startsWith('/') ? firstWord(text) : naturalMemory(text) ?? ['', text];
+  const command = verb.split('@')[0].toLowerCase();
+  const [first, rest] = firstWord(args);
+  const id = positiveId(first);
+  const memorySize = { text: 'Use up to 1,200 characters for one saved item.' };
+  const missing = { text: 'I could not find that memory ID in your saved items. Use /memories.' };
+  try {
+    if (command) {
+      const memoryReply = await memoryCommand(command, args, lease, repo);
+      if (memoryReply) return memoryReply;
+    }
+    switch (command) {
+      case '/usage': return {text: await services.usage()};
+      case '/clearcache':
+        await services.clearCache();
+        return {text: 'Your temporary research cache was cleared.'};
+      case '/category': {
+        const page = rest ? positiveId(rest) : 1;
+        return categories.includes(first as Category) && page && page <= 1_000_000
+          ? list(repo, owner, first as Category, page) : {text:'Use /category <category> [page].'};
+      }
+      case '/start':
+      case '/help': return { text: HELP };
+      case '/status': {
+        const s = await repo.status(owner);
+        return { text: [
+          'Chat model: ' + (ai ? services.model + ' (configured)' : 'missing Gemini key'),
+          'Web research: ' + (research ? 'Tavily configured' : 'missing Tavily key'),
+          'Recent context: ' + (s.historyEnabled ? 'on' : 'off') + ' · ' + s.turns + ' stored turns',
+          'Saved items: ' + s.memories,
+          'Admitted messages today (UTC): ' + s.requestsToday + '/' + DAY_LIMIT + ' · ' + MINUTE_LIMIT + ' per minute',
+          'For remaining provider quota, check the provider dashboard.',
+        ].join('\n') };
+      }
+      case '/context':
+        if (args === 'on') return { text: 'Context on. Up to six recent chat turns are kept for seven days and shared with Gemini in ordinary chat. Use /context off to erase them.', changes: { historyEnabled: true } };
+        if (args === 'off') return { text: 'Context off. Your recent chat history was cleared from the active database.', changes: { historyEnabled: false } };
+        return { text: 'Use /context on to share recent chat across turns or /context off to erase it.' };
+      case '/clear': return { text: 'Recent chat history cleared from the active database.', changes: { clearHistory: true } };
+      case '/remember':
+        if (!categories.includes(first as Category) || !rest) return { text: 'Use /remember <category> <text>. Choose ' + categories.join(', ') + '.' };
+        if (tooLong(rest)) return memorySize;
+        return { text: 'Saved ' + first + ' #' + lease.memoryId + '.', changes: { memory: { op: 'save', category: first as Category, text: rest } } };
+      case '/projects':
+      case '/memories': {
+        const page = args ? positiveId(args) : 1;
+        if (!page || page > 1_000_000) return { text: 'Use a positive page number, for example ' + command + ' 2.' };
+        return list(repo, owner, command === '/projects' ? 'project' : undefined, page);
+      }
+      case '/find':
+        return args ? list(repo, owner, undefined, 1, args) : { text: 'Use /find <text> to search your saved items.' };
+      case '/view':
+      case '/edit':
+      case '/forget':
+      case '/ask': {
+        const needsText = command === '/edit' || command === '/ask';
+        if (!id || (needsText ? !rest : Boolean(rest))) return { text: 'Use ' + command + ' <id>' + (needsText ? (command === '/ask' ? ' <question>.' : ' <new text>.') : '.') };
+        const item = await repo.memory(owner, id);
+        if (!item) return missing;
+        if (command === '/view') return { text: '#' + id + ' · ' + item.category + '\n' + item.text };
+        if (command === '/forget') return { text: 'Deleted #' + id + '.', changes: { memory: { op: 'delete', id } } };
+        if (command === '/edit') return tooLong(rest) ? memorySize : { text: 'Updated #' + id + '.', changes: { memory: { op: 'edit', id, text: rest } } };
+        if (!ai) return { text: 'Chat needs the GEMINI_API_KEY secret. Memory commands are available.' };
+        const allowed = await repo.canAsk(owner, id, 'gemini');
+        if (!allowed || looksSensitive(allowed.text) || looksSensitive(rest)) return { text: 'This attachment or question is restricted for cloud inference. Use /details to inspect the item locally.' };
+        return { text: await answer(ai, rest, { memory: { category: allowed.category, text: allowed.text } }) };
+      }
+      case '/research':
+        if (!args) return { text: 'Use /research <public query>. To restrict sources, begin with site:docs.example.org followed by your query.' };
+        if (!research) return { text: 'Live research needs the TAVILY_API_KEY secret. No search was run.' };
+        return { text: await research.research(preparePublicQuery(args)) };
+      case '/decide':
+      case '': {
+        if (!args) return { text: 'Use /decide <choice and constraints>.' };
+        const result = await orchestrate(args, {ai, research, decision:command === '/decide',
+          history:() => repo.history(owner), relevant:(q,alignment) => repo.relevant(owner,q,'gemini',alignment)});
+        return {text:result.text, changes:result.rememberTurn ? {history:{user:args,assistant:result.text}} : undefined};
+      }
+      default: return { text: 'Unknown command. Use /help to see the available commands.' };
+    }
+  } catch (error) {
+    if (error instanceof ProviderError) return { text: error.message };
+    throw error;
+  }
+}

@@ -1,0 +1,204 @@
+import assert from 'node:assert/strict';
+import test, { type TestContext } from 'node:test';
+import { handle } from '../src/index.ts';
+import type { Env } from '../src/config/env.ts';
+import { chunks, sendText } from '../src/telegram/messages.ts';
+import { openTestDb } from './support/sqlite.ts';
+
+const secret = 'unit-test-only-webhook-secret'.padEnd(40, 'x');
+const telegram = 'api.telegram.org';
+const google = 'generativelanguage.googleapis.com';
+const tavily = 'api.tavily.com';
+
+test('Telegram send rejects a redirect without forwarding the token or message', async () => {
+  const attempts: string[] = [];
+  await assert.rejects(sendText('synthetic', '71', 'hello', async (url, init) => {
+    attempts.push(String(url));
+    assert.equal(init?.redirect, 'manual');
+    return Response.redirect('https://redirect-target.invalid', 307);
+  }), /Telegram delivery failed/);
+  assert.deepEqual(attempts, ['https://api.telegram.org/botsynthetic/sendMessage']);
+});
+
+function setup(t: TestContext) {
+  const { db, raw, close } = openTestDb();
+  t.after(close);
+  const env: Env = {
+    DB: db, TELEGRAM_OWNER_IDS: '71,72', TELEGRAM_WEBHOOK_SECRET: secret,
+    TELEGRAM_BOT_TOKEN: 'test-token', GEMINI_API_KEY: 'test-key', TAVILY_API_KEY: 'test-key',
+  };
+  const received: { host: string; data: any }[] = [];
+  const state = { modelText: 'Build the smaller project first.', failedSend: 0, sendAttempts: 0, modelStatus: 200 };
+  const fetcher: typeof fetch = async (input, init) => {
+    const host = new URL(String(input)).hostname;
+    const data = JSON.parse(String(init?.body));
+    received.push({ host, data });
+    if (host === telegram) {
+      state.sendAttempts++;
+      if (state.sendAttempts === state.failedSend) return new Response(null, { status: 502 });
+      return Response.json({ ok: true, result: { message_id: state.sendAttempts } });
+    }
+    if (host === google) {
+      return Response.json({ candidates: [{ content: { parts: [{ text: state.modelText }] }, finishReason: 'STOP' }] },
+        { status: state.modelStatus });
+    }
+    if (host === tavily) return Response.json({ results: [{
+      title: 'D1 limits', url: 'https://docs.example.org/d1', content: 'The database has a daily read limit.',
+    }] });
+    throw new Error('Unexpected network destination');
+  };
+  function createUpdate(updateId: number, text: string, owner = 71) {
+    return { update_id: updateId, message: {
+      date: Math.floor(Date.now() / 1000), chat: { id: owner, type: 'private' },
+      from: { id: owner, is_bot: false }, text,
+    } };
+  }
+  function webhook(body: string, auth = secret) {
+    return handle(new Request('https://worker.example/telegram', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Telegram-Bot-Api-Secret-Token': auth },
+      body,
+    }), env, fetcher);
+  }
+  const msg = (n: number, text: string, owner?: number) => webhook(JSON.stringify(createUpdate(n, text, owner)));
+  const calls = (host: string) => received.filter(call => call.host === host).map(call => call.data);
+  const latestReply = () => calls(telegram).at(-1)?.text as string;
+  return { env, raw, state, received, msg, webhook, createUpdate, calls, latestReply };
+}
+
+test('public liveness, method, authentication and input bounds are enforced before work', async t => {
+  const h = setup(t);
+  assert.deepEqual(await (await handle(new Request('https://worker.example/health'), h.env)).json(), { service: 'jarvis-lite', status: 'ok' });
+  assert.equal((await handle(new Request('https://worker.example/'), h.env)).status, 404);
+  assert.equal((await handle(new Request('https://worker.example/telegram'), h.env)).status, 405);
+  assert.equal((await h.webhook('{', 'wrong')).status, 403);
+  assert.equal((await h.webhook('{')).status, 400);
+  assert.equal((await h.webhook(' '.repeat(66_000))).status, 413);
+  assert.equal((await handle(new Request('https://worker.example/telegram', {
+    method: 'POST', headers: { 'X-Telegram-Bot-Api-Secret-Token': secret }, body: '{}',
+  }), h.env)).status, 415);
+  assert.equal(h.received.length, 0);
+});
+
+test('unauthorized sender, group, stale, bot and edited messages receive no private data or provider access', async t => {
+  const h = setup(t);
+  const valid = h.createUpdate(1, '/memories').message;
+  for (const message of [
+    { ...valid, from: { id: 12, is_bot: false }, chat: { type: 'private', id: 12 } },
+    { ...valid, chat: { type: 'group', id: 71 } }, { ...valid, chat: { type: 'private', id: 72 } },
+    { ...valid, from: { id: 71, is_bot: true } }, { ...valid, date: valid.date - 90000 },
+    { ...valid, date: valid.date + 500 }, { ...valid, date: null },
+  ]) assert.equal((await h.webhook(JSON.stringify({ update_id: 1, message }))).status, 200);
+  await h.webhook(JSON.stringify({ update_id: 1, edited_message: valid }));
+  assert.equal(h.received.length, 0);
+  assert.equal(h.raw.prepare('SELECT count(*) AS n FROM deliveries').get()?.n, 0);
+  h.env.TELEGRAM_OWNER_IDS = '';
+  assert.equal((await h.msg(1, '/memories')).status, 503);
+  assert.equal(h.received.length, 0);
+});
+
+test('authorized Telegram conversation and decision use the model and replay exactly once after acknowledgement', async t => {
+  const h = setup(t);
+  assert.equal((await h.msg(3, '/decide Portfolio or CRM with one free weekend?')).status, 200);
+  assert.equal(h.latestReply(), h.state.modelText);
+  assert.match(h.calls(google)[0].systemInstruction.parts[0].text, /Use this decision workflow/);
+  assert.match(h.calls(google)[0].contents[0].parts[0].text, /one free weekend/);
+  assert.equal(h.calls(telegram)[0].chat_id, '71');
+  assert.equal((await h.msg(3, 'same delivery')).status, 200);
+  assert.equal(h.calls(google).length, 1);
+  assert.equal(h.calls(telegram).length, 1);
+  assert.equal((await h.msg(4, 'How long?')).status, 200);
+  assert.equal(h.calls(google)[1].contents.length, 1);
+  assert.equal(h.raw.prepare('SELECT count(*) AS n FROM turns').get()?.n, 0);
+});
+
+test('save, list, select, edit and delete across requests without leaking saved items to other owners or ordinary chat', async t => {
+  const h = setup(t);
+  await h.msg(1, '/remember project Student showcase');
+  const id = /#(\d+)/.exec(h.latestReply())![1];
+  await h.msg(2, '/projects');
+  assert.match(h.latestReply(), /Student showcase/);
+  await h.msg(3, '/find showcase');
+  assert.match(h.latestReply(), /Student showcase/);
+  await h.msg(4, '/edit ' + id + ' Gallery milestone');
+  await h.msg(5, '/view ' + id);
+  assert.match(h.latestReply(), /Gallery milestone/);
+  await h.msg(6, '/view ' + id, 72);
+  assert.match(h.latestReply(), /could not find/);
+  await h.msg(7, 'What should I build?');
+  assert.doesNotMatch(JSON.stringify(h.calls(google)), /Gallery milestone/);
+  await h.msg(8, '/ask ' + id + ' What is the next step?');
+  assert.match(JSON.stringify(h.calls(google).at(-1)), /Gallery milestone/);
+  await h.msg(9, '/forget ' + id);
+  await h.msg(10, '/memories');
+  assert.match(h.latestReply(), /No saved items/);
+  assert.equal(h.calls(google).length, 2);
+});
+
+test('opt-in context survives requests, excludes research and selected memory, and can be cleared', async t => {
+  const h = setup(t);
+  await h.msg(1, '/context on');
+  await h.msg(2, 'We can spend one weekend');
+  await h.msg(3, '/research site:docs.example.org database limits');
+  assert.match(h.latestReply(), /https:\/\/docs\.example\.org\/d1/);
+  assert.equal(h.calls(google).length, 1);
+  assert.doesNotMatch(JSON.stringify(h.calls(tavily)), /weekend/);
+  await h.msg(4, '/remember project Student showcase');
+  const id = /#(\d+)/.exec(h.latestReply())![1];
+  await h.msg(5, '/ask ' + id + ' Which task?');
+  assert.doesNotMatch(JSON.stringify(h.calls(google).at(-1)), /one weekend/);
+  await h.msg(6, 'How should we split the time?');
+  const contents = h.calls(google).at(-1).contents;
+  assert.deepEqual(contents.map((m: {role: string}) => m.role), ['user', 'model', 'user']);
+  assert.match(JSON.stringify(contents), /one weekend/);
+  assert.doesNotMatch(JSON.stringify(contents), /docs\.example|showcase/);
+  await h.msg(7, '/clear');
+  await h.msg(8, 'Hello again');
+  assert.equal(h.calls(google).at(-1).contents.length, 1);
+  await h.msg(9, '/context off');
+  assert.equal(h.raw.prepare('SELECT count(*) AS n FROM turns').get()?.n, 0);
+});
+
+test('retry after failed second Telegram chunk uses staged reply, avoids a second model call', async t => {
+  const h = setup(t);
+  h.state.modelText = 'a'.repeat(3899) + '🌱' + 'b'.repeat(400);
+  h.state.failedSend = 2;
+  assert.equal((await h.msg(1, 'Explain the plan')).status, 503);
+  assert.equal((await h.msg(1, 'Explain the plan')).status, 200);
+  assert.equal(h.calls(google).length, 1);
+  const parts = chunks(h.state.modelText);
+  assert.equal(parts.join(''), h.state.modelText);
+  assert.deepEqual(h.calls(telegram).map(call => call.text), [parts[0], parts[1], parts[1]]);
+  assert.equal(h.raw.prepare('SELECT reply FROM deliveries').get()?.reply, null);
+});
+
+test('missing search, upstream quota, credential-like text and oversized chat produce actionable local replies', async t => {
+  const h = setup(t);
+  delete h.env.TAVILY_API_KEY;
+  await h.msg(1, '/research current internship eligibility');
+  assert.match(h.latestReply(), /No search was run/);
+  assert.doesNotMatch(h.latestReply(), /https?:/);
+  h.state.modelStatus = 429;
+  await h.msg(2, 'Compare these frameworks');
+  assert.match(h.latestReply(), /quota/);
+  await h.msg(3, '/remember note password=unit-test');
+  assert.match(h.latestReply(), /credential/);
+  await h.msg(4, 'x'.repeat(3001));
+  assert.match(h.latestReply(), /shorten/);
+  assert.equal(h.calls(google).length, 1);
+  assert.equal(h.calls(tavily).length, 0);
+  assert.equal(h.raw.prepare('SELECT count(*) AS n FROM memories').get()?.n, 0);
+  delete h.env.GEMINI_API_KEY;
+  await h.msg(5, '/status');
+  assert.match(h.latestReply(), /missing Gemini key/);
+  assert.match(h.latestReply(), /missing Tavily key/);
+});
+
+test('burst limit prevents subsequent paid-capable provider requests for that owner', async t => {
+  const h = setup(t);
+  for (let i = 1; i <= 12; i++) await h.msg(i, '/help');
+  await h.msg(13, 'New question');
+  assert.match(h.latestReply(), /request limit reached/);
+  assert.equal(h.calls(google).length, 0);
+  await h.msg(14, 'Hi', 72);
+  assert.equal(h.calls(google).length, 1);
+});

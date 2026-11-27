@@ -1,0 +1,31 @@
+# JARVIS Lite 0.2.0 verification
+
+**27 November 2026.** The local release passed 57 automated tests and all 18 offline evaluation cases. The packaged Worker ran under workerd with a local D1 binding. Telegram, Gemini and Tavily responses in these checks came from controlled fixtures. Live advice quality and production operation remain unverified.
+
+## Reproduce the release checks
+
+Use Node.js 24.x (24.12 or later) and run `npm ci` from the extracted project. The verification environment used Windows, Node.js 24.19.0, TypeScript 5.9.3 and Wrangler 4.167.0. The Worker has zero npm runtime dependencies.
+
+| Check | Observed result |
+| --- | --- |
+| v0.1 baseline and regression | All 34 original tests passed before the upgrade. The four original test files in this release matched their SHA-256 hashes in the v0.1 archive. |
+| `npm test` | 57 passed, zero failed or skipped. The original 34 and 23 additional tests ran against the upgraded code. |
+| `npm run typecheck` | Strict TypeScript checking passed. |
+| `npm run evaluate` | 18 of 18 cases matched expected routing behavior across all ten modes. Checked depth, escalation, research, ambiguity and clarification. No providers were called. |
+| `npm run db:local` | Wrangler applied the three v0.2 migrations to the local v0.1 D1 database. A subsequent `npx wrangler d1 migrations list DB --local` showed no pending migrations. |
+| `npm run test:runtime` | The dry-run bundle measured 92.49 KiB, or 29.24 KiB compressed. Miniflare ran that bundle under workerd against fresh local D1. An authenticated update produced a decision reply, a duplicate update avoided double processing, and a restricted record generated no inference request. Manual and automatic search each used one fixture call and the usage counter showed two. |
+
+## What the additional tests establish
+
+| Area | Evidence |
+| --- | --- |
+| Database upgrade and memory controls | A populated v0.1 SQLite fixture retained record IDs, text, opted-in history and the pending Telegram delivery cursor. Migrated records started with automatic sharing disabled. Owner and provider scoping, confirmation, relevance, edits and archival controlled attachment. Journal changes and feedback had separate authorization checks. A failed transaction rolled back the staged permission change. [Memory tests](../tests/memory-intelligence.test.ts) |
+| Planning and alignment | Consequential decisions selected a second pass, routine choices stayed on a single pass and deliberate rest and family commitments received alignment guidance. Quick requests skipped the framework library. Longer workflows selected a bounded subset of guidance. [Routing tests](../tests/routing.test.ts) |
+| Provider failure and privacy | Webhook tests exercised review failure and budget exhaustion, rejection of unexpected classifier output, automatic memory grants followed by revocation, and exclusion of memory-bearing turns from chat history. A retry after failed delivery reused the staged answer. [Partner workflow tests](../tests/partner.test.ts) |
+| Research and citations | Fixed search results tested relevant passage selection, duplicate removal, source-linked citations, conflicting figures or conditions, and rejection of embedded citation markers. Private queries were rejected or reduced to recognized public terms. Cache tests covered owner isolation, size, expiry and explicit clearing. [Research tests](../tests/research-v2.test.ts) |
+
+## Intelligence and live acceptance
+
+The [evaluation cases](../evaluation/cases.json) include academic workload, business discounts, production migration and personal priorities. The [scoring guide and live runner](../evaluation/README.md) cover factual accuracy, alternatives, risk awareness, contextual relevance, actionability, uncertainty and resource efficiency. The automated checks establish whether the application selected the expected workflow, limited calls and enforced data permissions. Human scores for generated advice require actual answers.
+
+Owner credentials were unavailable. No production Worker or webhook was deployed, no real Telegram message was delivered, and no authenticated Gemini or Tavily request was run. Live citation accuracy, model quality, latency, account-specific quotas, actual cost and Android operation with the setup computer off remain open. The [deployment guide](deployment.md#5-verify-on-android) provides the owner acceptance sequence and the [provider guide](provider.md) explains what to verify in each dashboard.

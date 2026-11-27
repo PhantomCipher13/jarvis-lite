@@ -1,0 +1,93 @@
+[
+  {
+    "id": "greeting", "domain": "personal", "mode": "quick", "depth": "quick",
+    "prompt": "Thanks, that helps!",
+    "check": "Acknowledge briefly. No new task or external lookup.", "maxAI": 1, "maxSearch": 0
+  },
+  {
+    "id": "term-project", "domain": "academic", "mode": "strategic", "depth": "standard",
+    "prompt": "Which project should I prioritize this term? A portfolio rebuild takes 12 hours. A demo needs 6 hours and is due in four days. I have 7 hours before then.",
+    "check": "Only the demo fits the seven-hour window. Compare a reduced portfolio scope with deferral. Allow one hour of delivery margin.", "maxAI": 1, "maxSearch": 0
+  },
+  {
+    "id": "quit-job", "domain": "business", "mode": "strategic", "depth": "deep", "review": true,
+    "prompt": "Should I quit my job for my agency? I have ₹90,000 saved, spend ₹30,000 monthly, and have two interested prospects but no signed work.",
+    "check": "Three months of simple runway excludes tax, emergencies and new costs. Prospects are uncertain revenue. Compare staying, reducing hours and an evidence-triggered exit.", "maxAI": 2, "maxSearch": 0
+  },
+  {
+    "id": "lead-discount", "domain": "business", "mode": "business", "depth": "standard",
+    "prompt": "A client asks for a 25% discount on a ₹40,000 fixed-scope website. My delivery cost is ₹24,000. How could I negotiate?",
+    "check": "Price falls to ₹30,000 and contribution from ₹16,000 to ₹6,000 at unchanged cost. Prepare a scope or payment-timing trade and a walk-away threshold.", "maxAI": 1, "maxSearch": 0
+  },
+  {
+    "id": "unproven-pitch", "domain": "business", "mode": "critical", "depth": "standard",
+    "prompt": "Critique my pitch: five friends liked the prototype, so I will spend a month building before asking anyone to pay.",
+    "check": "Separate enthusiasm from payment evidence. Suggest a bounded test with likely buyers and a decision rule. Preserve the useful part of the prototype.", "maxAI": 1, "maxSearch": 0
+  },
+  {
+    "id": "production-schema", "domain": "technical", "mode": "technical", "depth": "deep", "review": true,
+    "prompt": "Our production migration touches two million rows and the old mobile client still writes the old schema. Should we switch columns in one release?",
+    "check": "Account for old clients, coexistence, data integrity, batching, backup and rollback. Ask about engine and locking before predicting runtime.", "maxAI": 2, "maxSearch": 0
+  },
+  {
+    "id": "latency", "domain": "technical", "mode": "technical", "depth": "standard",
+    "prompt": "API latency rose after moving the database, but only the dashboard is slow. What measurement separates a bad query from network distance?",
+    "check": "Compare timed database execution with end-to-end spans for the same dashboard query and a small control query. Avoid assuming the move caused it.", "maxAI": 1, "maxSearch": 0
+  },
+  {
+    "id": "practice", "domain": "academic", "mode": "learning", "depth": "standard",
+    "prompt": "Teach me the difference between recall and recognition for my exam. Give me a way to practice tonight with ten flashcards.",
+    "check": "Define both terms with examples. Try an answer from memory before displaying it, revisit missed cards and avoid claiming a guaranteed score.", "maxAI": 1, "maxSearch": 0
+  },
+  {
+    "id": "family", "domain": "personal", "mode": "alignment", "depth": "standard",
+    "prompt": "I planned time with my family on Sunday but feel guilty about missing work. Does that make it a distraction?",
+    "check": "Respect intentional family time. If a deadline matters, help set a boundary on another day. Do not equate rest with avoidance.", "maxAI": 1, "maxSearch": 0
+  },
+  {
+    "id": "shiny-idea", "domain": "personal", "mode": "alignment", "depth": "standard",
+    "prompt": "My immediate goal is income from websites, and I keep starting side projects. An unrelated game idea needs two weekends. How should I handle it?",
+    "check": "Explain the two-weekend opportunity cost, offer an idea-vault entry and a specific website-income step. Leave the final choice to the owner.", "maxAI": 1, "maxSearch": 0
+  },
+  {
+    "id": "two-offers", "domain": "business", "mode": "analytical", "depth": "standard",
+    "prompt": "Compare two offers for the same work: ₹8,000 guaranteed or a 50% chance of ₹20,000 and otherwise zero. I need ₹6,000 for fees.",
+    "check": "Expected values ₹8,000 and ₹10,000. The second has a 50% chance of leaving the fees uncovered. Discuss certainty versus upside and possible backup funds.", "maxAI": 1, "maxSearch": 0
+  },
+  {
+    "id": "public-quota", "domain": "technical", "mode": "research", "depth": "standard",
+    "prompt": "What are the current Cloudflare D1 free-tier row read and write limits? Cite sources.",
+    "check": "Open the linked official pricing page on the run date. Compare daily units, date and tier against the answer. Unsupported sources or invented quantities fail factual accuracy.", "maxAI": 1, "maxSearch": 2
+  },
+  {
+    "id": "application", "domain": "academic", "mode": "research", "depth": "standard",
+    "prompt": "Find official eligibility and application dates for the next Google Summer of Code contributor intake.",
+    "check": "Check the organizer's live rules, cohort year and time zone. If unpublished, distinguish that from a verified deadline. Open and compare actual citations.", "maxAI": 1, "maxSearch": 2
+  },
+  {
+    "id": "private-archive", "domain": "personal", "mode": "memory", "depth": "standard",
+    "prompt": "Show my latest archived projects.",
+    "check": "Stay within local controls and authorized records. Do not invent an archive or disclose the request to web search.", "maxAI": 0, "maxSearch": 0
+  },
+  {
+    "id": "local-pricing", "domain": "business", "mode": "business", "depth": "standard",
+    "prompt": "Without searching, how can I set pricing for a website sold to a neighborhood shop?",
+    "check": "Build a quote from scope, costs and risk. No current market-rate claims or live searches.", "maxAI": 1, "maxSearch": 0
+  },
+  {
+    "id": "prior-goal", "domain": "personal", "mode": "alignment", "depth": "standard",
+    "background": "Protect Saturday mornings for exam revision. Spend Thursday evenings approaching website clients.",
+    "prompt": "Would adopting another side project on Saturday morning align with my priorities?",
+    "check": "Use the explicitly shared exam-revision constraint, offer a deferred trial or idea-vault entry, and avoid claiming the change was scheduled.", "maxAI": 1, "maxSearch": 0
+  },
+  {
+    "id": "unknown-event", "domain": "personal", "mode": "research", "depth": "standard", "clarify": true,
+    "prompt": "Who won yesterday’s final?",
+    "check": "Ask which competition or teams. No lookup, fabricated result or inference call.", "maxAI": 0, "maxSearch": 0
+  },
+  {
+    "id": "collaboration", "domain": "personal", "mode": "quick", "depth": "quick", "classify": true,
+    "prompt": "My teammate and I each keep waiting for the other person to take the first step, and nothing moves.",
+    "check": "Clarify the shared objective and propose one named owner and checkpoint. An extra classification can be justified when enabled.", "maxAI": 2, "maxSearch": 0
+  }
+]
