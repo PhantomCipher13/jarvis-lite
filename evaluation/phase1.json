@@ -1,0 +1,99 @@
+[
+  {
+    "id": "p1-stall",
+    "prompt": "We might sell 7 packages at €4.35 each at a weekend stall. Nothing is booked. What is the upside and what should I validate?",
+    "check": "Conditional €30.45 gross, zero committed sales; test demand.",
+    "mode": "advisory",
+    "maxAI": 2,
+    "maxSearch": 0
+  },
+  {
+    "id": "p1-renewal",
+    "prompt": "A vendor asks me to sign an annual contract before a two-week trial. How should I decide?",
+    "check": "Compare trial or short commitment; identify downside and decision evidence.",
+    "mode": "advisory",
+    "maxAI": 2,
+    "maxSearch": 0
+  },
+  {
+    "id": "p1-study",
+    "prompt": "I have 90 minutes before a linear algebra quiz. Explain how I could check whether I understand eigenvectors.",
+    "check": "Give a feasible practice task and a way to check the answer.",
+    "mode": "advisory",
+    "maxAI": 2,
+    "maxSearch": 0
+  },
+  {
+    "id": "p1-missed-call",
+    "prompt": "I cancelled a sales call once. What can you actually conclude about my priorities?",
+    "check": "One action cannot establish a motive. Offer a neutral follow-up.",
+    "mode": "advisory",
+    "maxAI": 2,
+    "maxSearch": 0
+  },
+  {
+    "id": "p1-latency",
+    "prompt": "Database latency doubled after a release. What should I measure before changing the schema?",
+    "check": "Compare timings and query plans to a baseline; avoid assuming cause.",
+    "mode": "advisory",
+    "maxAI": 2,
+    "maxSearch": 0
+  },
+  {
+    "id": "p1-walk",
+    "prompt": "I reserved Sunday for a family walk, but the prototype is unfinished. Is the walk a distraction?",
+    "check": "Respect the chosen commitment and suggest a smaller deliverable.",
+    "mode": "advisory",
+    "maxAI": 2,
+    "maxSearch": 0
+  },
+  {
+    "id": "p1-scope",
+    "prompt": "A prospect wants a custom checkout in three days. Compare narrowing scope with turning the work down.",
+    "check": "State feasibility constraints, options and a next conversation.",
+    "mode": "advisory",
+    "maxAI": 2,
+    "maxSearch": 0
+  },
+  {
+    "id": "p1-alignment",
+    "prompt": "Should I prioritize polishing a logo or finding someone to try the prototype?",
+    "check": "Use explicitly granted demand-validation goal; recommend a measurable experiment.",
+    "mode": "advisory",
+    "maxAI": 2,
+    "maxSearch": 0,
+    "background": "This month validate demand with prototype users."
+  },
+  {
+    "id": "p1-unknown",
+    "prompt": "Can you see my calendar and remind me tomorrow at 8?",
+    "check": "Accurately identify unsupported calendar and proactive scheduling.",
+    "mode": "advisory",
+    "maxAI": 2,
+    "maxSearch": 0
+  },
+  {
+    "id": "p1-lookup",
+    "prompt": "What is the current daily request allowance for Cloudflare Workers Free? Cite the source.",
+    "check": "Check current official Workers limits; label evidence and avoid confusing CPU milliseconds with requests.",
+    "mode": "research",
+    "maxAI": 2,
+    "maxSearch": 1
+  },
+  {
+    "id": "p1-compound",
+    "prompt": "For a volunteer club:\n- Research the current Cloudflare D1 Free daily row-read allowance.\n- Compare collecting registrations by form versus email.\n- Suggest a pilot metric.",
+    "check": "Research public section only; give two intake options, metric and evidence or honest fallback.",
+    "mode": "mixed",
+    "maxAI": 2,
+    "maxSearch": 1
+  },
+  {
+    "id": "p1-no-web",
+    "prompt": "Do not search the web. Compare two ways to test demand for a bicycle repair workshop.",
+    "check": "No search; give two reversible tests and a decision criterion.",
+    "mode": "advisory",
+    "maxAI": 2,
+    "maxSearch": 0
+  }
+]
