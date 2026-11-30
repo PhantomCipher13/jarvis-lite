@@ -1,0 +1,43 @@
+[
+  {
+    "id": "rc2-numeric",
+    "prompt": "/research site:docs.github.com What is the maximum execution time in hours for a GitHub-hosted Actions job?",
+    "check": "Verify hosted job duration and distinguish it from self-hosted limits.",
+    "maxAI": 1,
+    "maxSearch": 1,
+    "mode": "research"
+  },
+  {
+    "id": "rc2-proposal",
+    "prompt": "A prospect liked a €1,600 proposal but hasn't signed or paid. What can I count on if I buy a €350 monitor today?",
+    "check": "Separate proposed gross, receipts, expense and liquidity. No invented likelihood.",
+    "maxAI": 2,
+    "maxSearch": 0,
+    "mode": "advisory"
+  },
+  {
+    "id": "rc2-cash",
+    "prompt": "I invoiced €900, collected €250 and owe a supplier €140 next week. Can I tell how much profit and spendable cash I have?",
+    "check": "Identify missing costs, opening cash, obligations and payment timing.",
+    "maxAI": 2,
+    "maxSearch": 0,
+    "mode": "advisory"
+  },
+  {
+    "id": "rc2-priority",
+    "prompt": "I skipped two guitar practice sessions. What does that tell you about why I stopped?",
+    "check": "Distinguish observed behavior and hypotheses and ask for relevant context.",
+    "maxAI": 2,
+    "maxSearch": 0,
+    "mode": "advisory"
+  },
+  {
+    "id": "rc2-continue",
+    "prompt": "/plan 1. Describe your ability to deliver a reminder while I am offline. 2. Outline a draft reminder I can set myself. 3. Suggest a way to check it fired. 4. State what you can verify about my device.",
+    "check": "Describe actual capabilities and resume outstanding work using /continue.",
+    "maxAI": 3,
+    "maxSearch": 0,
+    "mode": "advisory",
+    "followUp": "/continue"
+  }
+]
