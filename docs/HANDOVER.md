@@ -1,4 +1,4 @@
-# Phase 0 handover for Gemini in Antigravity
+# JARVIS Lite handover for Gemini in Antigravity
 
 Open the directory containing this project's package.json and AGENTS.md as the repository root. The private deployment workspace is separate from this source repository.
 
@@ -8,9 +8,7 @@ Open the directory containing this project's package.json and AGENTS.md as the r
 | fix/v0.2.1-intelligence-reliability at 59f4212aca09aa5a8b9b2d008afa42dd40f94826 | Exact application, test and migration snapshot captured on entry to the audit. |
 | audit/phase-0-baseline | The candidate above plus Phase 0 documentation. Use git rev-parse HEAD for the checkpoint. A Git-generated ZIP also embeds the commit ID in its archive comment. |
 
-Start with the [audit findings](AUDIT_REPORT.md) and [module interfaces](ARCHITECTURE.md). The next highest-value change is a failing regression that pairs paid-only evidence with a free-tier claim and requires the application to reject the claim. Compare the grounded answer and fallback through the normal Telegram handler. Preserve quotas and verify the trace when synthesis fails.
-
-For a separately accepted Phase 1, branch from the audit checkpoint or bring its documentation forward onto the existing fix branch with a normal fast-forward or merge. Freeze independent evaluation cases before tuning. Keep private reports on the operator's machine. No GitHub remote or CI workflow was configured at audit time.
+The Phase 1 RC is on fix/phase1-intelligence-rc. Verify the commit using git rev-parse HEAD or the Git archive comment. The 12 synthetic questions and reference checks were frozen at 278b903. See the [implementation and live results](PHASE1_REPORT.md) and [module interfaces](ARCHITECTURE.md). The original paid-to-free, decimal and compound-list defects now have regressions. The remaining priority is the unanswered numeric D1 lookup and overconfident commercial advice. The next implementation or rollout requires a separate owner decision.
 
 ## Recovery and operator handoff
 

@@ -6,7 +6,7 @@ export const VERSION = '0.2.1';
 export function capabilities(model: string, inference: boolean, search: boolean, history: boolean, days: number, policy: ReturnType<typeof limits>, brief = false) {
   if (brief) return 'JARVIS Lite '+VERSION+' on Cloudflare Workers. Gemini '+model+' '+(inference?'configured':'unavailable')+
     '; Tavily public research '+(search?'configured':'unavailable')+'; D1 memory, journal and idea vault available. Recent context '+(history?'opted in':'off')+
-    '. Only authorized record payloads are available to this call. Only the application can execute tools. Do not narrate actions or invent capabilities. No autonomous jobs or device access.';
+    '. Only authorized record payloads are available to this call. Only the application can execute tools. Do not narrate actions or invent capabilities. No calendar, reminders, autonomous jobs or device access. Budget per update: '+policy.operations+' calls, '+policy.perCall+' output tokens/call, '+policy.milliseconds+' ms.';
   return [
     'JARVIS Lite ' + VERSION + ' · Cloudflare Worker runtime · owner-authenticated Telegram.',
     'Gemini ' + model + (inference ? ' configured' : ' unavailable (key missing)') +
@@ -21,11 +21,14 @@ export function capabilities(model: string, inference: boolean, search: boolean,
 }
 
 export class Execution {
+  modelAttempts = 0;
+  modelResults = 0;
   searchAttempted = false;
   searchSucceeded = false;
   cached = false;
   sources = 0;
   synthesized = false;
+  validatedFindings: string[] = [];
   memory = 0;
   reviewed = false;
   providerFailure = false;
@@ -37,6 +40,6 @@ export class Execution {
     return 'Execution · search ' + search + ' · sources ' + this.sources + (this.sources ? (this.synthesized ? ' · synthesized' : ' · excerpts only') : '') + ' · attached records ' + this.memory +
       ' · critical review ' + (this.reviewed ? 'completed' : 'not completed') +
       (this.providerFailure ? ' · provider failure' : '') + (this.budgetBlocked ? ' · budget reached' : '') +
-      (this.incomplete ? ' · incomplete' : '');
+      (this.incomplete ? ' · incomplete' : '') + ' · Gemini attempts/results '+this.modelAttempts+'/'+this.modelResults;
   }
 }

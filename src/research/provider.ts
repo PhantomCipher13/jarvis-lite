@@ -195,8 +195,9 @@ export class TavilyResearchProvider implements ResearchProvider {
     const query = preparePublicQuery(input);
     // A leading site:domain restricts the query to an owner-selected publisher.
     const filter = /^site:([a-z0-9-]+(?:\.[a-z0-9-]+)+)\s+(.+)$/i.exec(query);
-    const domain = filter?.[1]?.toLowerCase();
     const topic = filter?.[2] ?? query;
+    const officialQuota = /\bcloudflare\b/i.test(topic) && /\bfree\b/i.test(topic) && /\b(?:quotas?|limits?|allowances?|pricing)\b/i.test(topic);
+    const domain = filter?.[1]?.toLowerCase() ?? (officialQuota ? 'developers.cloudflare.com' : undefined);
     const stop = new Set("what is are which how the for and to with can you show find about now current latest compare versus".split(" "));
     const queryTerms = new Set((topic.toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) ?? []).filter(term => !stop.has(term)));
     const data = await postJson(this.fetcher, {

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1 RC1 · 30 November 2026
+
+Added server-selected research facts and retrieved citations, scoped compound planning, decimal money checks and evidence-aware continuation. The evaluation runner now records partial workflows and reserved output ceilings. The locally verified candidate remains pending owner acceptance. [Implementation and live evaluations](docs/PHASE1_REPORT.md)
+
 ## 0.2.1 development checkpoint · 30 November 2026
 
 Captured the existing candidate with runtime capability reporting, execution summaries, research synthesis, numbered Telegram replies, bounded continuation, configurable context retention and additive migration 0005. Phase 0 audited and documented this code. The audit found remaining evidence validation, arithmetic and routing defects. [Audit report](docs/AUDIT_REPORT.md)

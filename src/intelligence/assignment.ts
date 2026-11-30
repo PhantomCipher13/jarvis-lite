@@ -7,7 +7,7 @@ import { ProviderError } from '../providers/types.ts';
 import type { Execution } from './runtime.ts';
 
 export interface Section { id:number; text:string }
-export interface Pending { digest:string; ids:number[]; original?:string; compact?:boolean }
+export interface Pending { digest:string; ids:number[]; original?:string; compact?:boolean; publicFindings?:string }
 export function decompose(input:string) {
   const markers = [...input.matchAll(/(?:^|\s)(?:\*\*)?(?:Q(?:uestion)?\s*)?(\d{1,2})[.)]\s+/gi)];
   if (markers.length >= 2 && markers.every((v,i)=>Number(v[1])===i+1)) {
@@ -15,7 +15,18 @@ export function decompose(input:string) {
     const sections = markers.map((m,i)=>({id:i+1,text:input.slice(m.index!+m[0].length,markers[i+1]?.index).trim()}));
     return {intro,sections};
   }
+  const bullets = [...input.matchAll(/^[ \t]*[-*•][ \t]+/gm)];
+  if (bullets.length >= 2) {
+    const sections = bullets.map((m,i)=>({id:i+1,text:input.slice(m.index!+m[0].length,bullets[i+1]?.index).trim()}));
+    return {intro:input.slice(0,bullets[0].index).trim(), sections};
+  }
   const clauses = input.split(/(?:;\s*|\?\s+(?=[A-Z])|\s+(?:and (?:then |also )?|then )(?=(?:research|check|compare|calculate|critique|recommend|look up)\b))/i).map(s=>s.trim()).filter(Boolean);
+  for (let i=clauses.length-1;i>0;i--) {
+    if (/^(?:please )?(?:cite|include|give|link|list) (?:the |your |official )?(?:source[s]?|citations?|references?)[.!]?$/i.test(clauses[i])) {
+      clauses[i-1]+='? '+clauses[i];
+      clauses.splice(i,1);
+    }
+  }
   if (clauses.length > 1 && new Set(clauses.map(s=>route(s).mode)).size > 1)
     return {intro:'',sections:clauses.map((text,i)=>({id:i+1,text}))};
   return {intro:'',sections:[{id:1,text:input}]};
@@ -28,23 +39,26 @@ export async function fingerprint(input:string) {
 
 export function arithmetic(text:string) {
   const quantities=['zero','one','two','three','four','five','six','seven','eight','nine','ten'];
-  const deal = /\b(\d{1,4}|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:[a-z-]+\s+){0,2}?(?:projects|websites|packages|sales|clients)\s+(?:at|priced at)\s+([₹$€])\s*([\d,]+)(?:\s+each)?/i.exec(text);
+  if (/\b(?:costs?|expenses?|monthly|yearly|annually|subscription|per (?:month|week|year|hour))\b/i.test(text)) return '';
+  const deal = /\b(\d{1,4}|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:[a-z-]+\s+){0,2}?(?:projects|websites|packages|sales|clients)\s+(?:at|priced at)\s+([₹$€])\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?(?![\w,%–—/-]|\.\d|\s*(?:to|[-–—])\s*[$€₹]?\d)/i.exec(text);
+  if (deal && /^\s*(?:thousand|million|billion|percent|to\s+[$€₹]?\d)\b/i.test(text.slice(deal.index+deal[0].length))) return '';
   if (!deal) return '';
-  const price = Number(deal[3].replaceAll(',',''));
   const count = /^\d+$/.test(deal[1]) ? Number(deal[1]) : quantities.indexOf(deal[1].toLowerCase());
-  const total = count*price;
-  return Number.isSafeInteger(total) ? 'Conditional gross sales if all close: '+count+' × '+deal[2]+price+' = '+deal[2]+total+'. Signed revenue and costs require separate evidence.' : '';
+  if (deal[3].length > 14) return '';
+  const price = BigInt(deal[3].replaceAll(',',''))*100n + BigInt((deal[4]??'').padEnd(2,'0'));
+  const money = (cents:bigint) => deal[2]+String(cents/100n)+(cents%100n ? '.'+String(cents%100n).padStart(2,'0') : '');
+  return 'Conditional gross sales if all close: '+count+' × '+money(price)+' = '+money(price*BigInt(count))+'. Signed revenue and costs require separate evidence.';
 }
 
 export async function assignment(input:string, deps:IntelligenceServices, trace:Execution, selected?:Pending) {
   const {intro,sections} = decompose(input);
-  const todo = sections.filter(s=>!selected || selected.ids.includes(s.id));
+  const todo = selected ? selected.ids.flatMap(id=>sections.filter(s=>s.id===id)) : sections;
   const done = new Set<number>();
   const output:string[] = [];
   let singleTurn = false;
-  let verifiedFindings: string | undefined;
+  let verifiedFindings = selected?.publicFindings ?? '';
   const guarded = looksSensitive(input) || /\b(?:offline only|keep (?:this|it) (?:private|local)|(?:do not|don't|never) (?:send|share|upload))\b/i.test(input);
-  if (guarded) return {text:'I kept this request local. Remove sensitive details before asking for cloud assistance.',remaining:[],compact:false,rememberTurn:false};
+  if (guarded) return {text:'I kept this request local. Remove sensitive details before asking for cloud assistance.',publicFindings:'',remaining:[],compact:false,rememberTurn:false};
   const multipart = sections.length > 1;
   const lookup = (s:Section)=>!searchForbidden(input) && route(s.text).needsResearch;
   const research = todo.find(lookup);
@@ -54,8 +68,8 @@ export async function assignment(input:string, deps:IntelligenceServices, trace:
       const report = await deps.research.research(preparePublicQuery(research.text,true));
       output.push((multipart ? research.id+'. ' : '') + report);
       if (trace.sources) {
-        if (trace.synthesized || !deps.ai) done.add(research.id);
-        if (!report.startsWith('Source excerpts only')) verifiedFindings = report.split('\n\n').filter(line=>/\[\d+\]$/.test(line)).join('\n').slice(0,1600);
+        if (trace.synthesized) done.add(research.id);
+        if (!report.startsWith('Source excerpts only') && trace.validatedFindings.length) verifiedFindings = [verifiedFindings,'Section '+research.id+' evidence: '+trace.validatedFindings.join(' ')].filter(Boolean).join('\n').slice(-1800);
       }
     } catch (e) { if (!(e instanceof ProviderError)) throw e; output.push(e.message); }
   }
@@ -67,17 +81,29 @@ export async function assignment(input:string, deps:IntelligenceServices, trace:
       'Answer every listed section concisely. '+[...new Set(styles)].join(' ') : '';
     try {
       const text = multipart ? [intro,question].filter(Boolean).join('\n') : input;
-      const advice = await orchestrate(text,{...deps, advisoryOnly: multipart, findings: verifiedFindings, extra:[framing,arithmetic(input),
-        selected?.compact ? 'Give a compact, self-contained answer to this unfinished section in two sentences.' : ''].filter(Boolean).join('\n')});
       const calculation = arithmetic(batch.map(s=>s.text).join(' '));
+      const advice = await orchestrate(text,{...deps, advisoryOnly: multipart, findings: verifiedFindings, extra:[framing,calculation,
+        selected?.compact ? 'Give a compact, self-contained answer to this unfinished section in two sentences.' : ''].filter(Boolean).join('\n')});
       output.push([advice.text,calculation].filter(Boolean).join('\n\n'));
       singleTurn = !multipart && advice.rememberTurn;
-      if (batch.length===1 && !trace.incomplete && (advice.rememberTurn || trace.memory > 0 || (!multipart && !selected))) done.add(batch[0].id);
-      else {
-        const headings = [...advice.text.matchAll(/^(?:\*\*)?(\d{1,2})[.)](?:\*\*)?\s+(\S.*)/gm)];
-        for (const [i,m] of headings.entries()) if ((!trace.incomplete || i < headings.length-1) && batch.some(s=>s.id===Number(m[1]))) done.add(Number(m[1]));
+      if (!multipart && advice.answered && !trace.incomplete) done.add(batch[0].id);
+      else if (advice.answered) {
+        const headings = [...advice.text.matchAll(/^(?:\*\*)?(\d{1,2})[.)](?:\*\*)?[ \t]*/gm)];
+        for (const [i, heading] of headings.entries()) {
+          const section = batch.find(s=>s.id===Number(heading[1]));
+          const body = advice.text.slice(heading.index!+heading[0].length,headings[i+1]?.index).trim();
+          if (!section || !body || (trace.incomplete && i===headings.length-1)) continue;
+          if (/^(?:todo|tbd|pending|unanswered|not answered|skipped)[.! ]*$/i.test(body) || body===section.text) continue;
+          done.add(section.id);
+        }
       }
     } catch (e) { if (!(e instanceof ProviderError)) throw e; output.push(e.message); }
   }
-  return {text:output.join('\n\n'),remaining:todo.filter(s=>!done.has(s.id)).map(s=>s.id),compact:batch.some(s=>!done.has(s.id)),rememberTurn:singleTurn};
+  const remaining = todo.filter(s=>!done.has(s.id));
+  // Do not starve later lookups when one public query repeatedly fails.
+  if (research && remaining.includes(research) && remaining.length>1) {
+    remaining.splice(remaining.indexOf(research),1);
+    remaining.push(research);
+  }
+  return {publicFindings:verifiedFindings,text:output.join('\n\n'),remaining:remaining.map(s=>s.id),compact:batch.some(s=>!done.has(s.id)),rememberTurn:singleTurn};
 }

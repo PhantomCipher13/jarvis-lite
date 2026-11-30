@@ -1,5 +1,9 @@
 # Verification and testing
 
+## Phase 1 RC1 verification · 30 November 2026
+
+The final candidate passed 79 tests, all 18 offline routing fixtures, strict TypeScript checking and the workerd/local-D1 smoke test. Wrangler found no outstanding local migrations. The verification checkout used the existing pinned development tools. Bundle size measured 118.80 KiB, or 37.31 KiB gzip. Separate live evaluation used real providers and simulated Telegram. Human scores, production deployment parity and physical Android delivery remain open. [Per-case answers, timings and limitations](PHASE1_REPORT.md)
+
 ## Phase 0 verification · 30 November 2026
 
 Verified application checkpoint 59f4212aca09aa5a8b9b2d008afa42dd40f94826 from a clean Git export using Windows, Node 24.19.0, npm 11.17.0 and the existing pinned tools. A fresh dependency installation was not part of this run. From an extracted release, npm ci installs the lockfile.
@@ -46,4 +50,4 @@ Use Node.js 24.x (24.12 or later) and run `npm ci` from the extracted project. T
 
 The [evaluation cases](../evaluation/cases.json) include academic workload, business discounts, production migration and personal priorities. The [scoring guide and live runner](../evaluation/README.md) cover factual accuracy, alternatives, risk awareness, contextual relevance, actionability, uncertainty and resource efficiency. The automated checks establish whether the application selected the expected workflow, limited calls and enforced data permissions. Human scores for generated advice require actual answers.
 
-Owner credentials were unavailable. No production Worker or webhook was deployed, no real Telegram message was delivered, and no authenticated Gemini or Tavily request was run. Live citation accuracy, model quality, latency, account-specific quotas, actual cost and Android operation with the setup computer off remain open. The [deployment guide](deployment.md#5-verify-on-android) provides the owner acceptance sequence and the [provider guide](provider.md) explains what to verify in each dashboard.
+During archived v0.2.0 verification, owner credentials were unavailable. No production Worker or webhook was deployed, no real Telegram message was delivered, and no authenticated Gemini or Tavily request was run. Live citation accuracy, model quality, latency, account-specific quotas, actual cost and Android operation with the setup computer off remain open. The [deployment guide](deployment.md#5-verify-on-android) provides the owner acceptance sequence and the [provider guide](provider.md) explains what to verify in each dashboard.

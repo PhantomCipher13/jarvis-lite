@@ -4,6 +4,7 @@ import { route } from '../src/intelligence/routing.ts';
 
 const cases = JSON.parse(readFileSync(new URL('../evaluation/cases.json', import.meta.url), 'utf8'));
 const heldOut = JSON.parse(readFileSync(new URL('../evaluation/held-out.json', import.meta.url), 'utf8'));
+const phase1 = JSON.parse(readFileSync(new URL('../evaluation/phase1.json', import.meta.url),'utf8'));
 const criteria = ['factualAccuracy', 'alternatives', 'riskAwareness', 'contextualRelevance', 'actionability', 'uncertainty', 'resourceEfficiency'];
 const args = process.argv.slice(2);
 
@@ -90,9 +91,10 @@ async function live(item, searchAllowed) {
     console.log(JSON.stringify({
       case: item.id, ranAt: new Date().toISOString(), model: env.GEMINI_MODEL,
       transport: 'Real external provider requests if listed. Telegram simulated; fresh local SQLite.',
-      status: incomplete ? 'incomplete-provider-or-budget' : 'awaiting-human-assessment',
+      status: incomplete ? 'incomplete-provider-or-budget' : /Source excerpts only|Unfinished sections:|no usable sources/i.test(answer) ? 'partial-workflow' : 'awaiting-human-assessment',
       prompt: item.prompt, syntheticBackground: item.background, answer, referenceChecks: item.check,
       elapsedMs: Math.round(performance.now() - start), calls, attempts, blockedByCaseBudget: blocked,
+      reservedOutputTokens: storage.raw.prepare('SELECT coalesce(sum(output_tokens),0) AS tokens FROM provider_usage').get().tokens,
       scores: Object.fromEntries(criteria.map(name => [name, null])), reviewerNotes: '',
     }, null, 2));
     return incomplete ? 1 : 0;
@@ -102,7 +104,7 @@ async function live(item, searchAllowed) {
 try {
   if (!args.length) process.exitCode = offline();
   else if (args[0] === '--live' && (args.length === 2 || (args.length === 3 && args[2] === '--search'))) {
-    const item = [...cases,...heldOut].find(entry => entry.id === args[1]);
+    const item = [...cases,...heldOut,...phase1].find(entry => entry.id === args[1]);
     if (!item) throw new Error('Unknown case. See evaluation/cases.json.');
     process.exitCode = await live(item, args[2] === '--search');
   } else throw new Error('Usage: node scripts/evaluate.mjs [--live CASE_ID [--search]]');

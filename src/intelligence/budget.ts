@@ -45,7 +45,10 @@ export class ExecutionBudget {
       if (remaining <= 0) this.trace.budgetBlocked = true;
       if (remaining <= 0) throw new ProviderError('Execution time budget reached. Try a narrower question.');
       const timer = AbortSignal.timeout(remaining);
-      if (new URL(String(input)).hostname === 'generativelanguage.googleapis.com') this.trace.memory = Math.max(this.trace.memory,this.attachedRecords);
+      if (new URL(String(input)).hostname === 'generativelanguage.googleapis.com') {
+        this.trace.modelAttempts++;
+        this.trace.memory = Math.max(this.trace.memory,this.attachedRecords);
+      }
       if (new URL(String(input)).hostname === 'api.tavily.com') this.trace.searchAttempted = true;
       return fetcher(input, { ...init, signal: init?.signal ? AbortSignal.any([timer, init.signal]) : timer }).catch(error => {
         if (timer.aborted) this.trace.budgetBlocked = true;
@@ -85,6 +88,7 @@ export class ExecutionBudget {
         const text = await provider.generateResponse({ ...request, maxOutputTokens: tokens, onIncomplete: () => {
           incomplete = true; this.trace.incomplete = true; request.onIncomplete?.();
         } });
+        this.trace.modelResults++;
         if (request.purpose === 'review' && !incomplete) this.trace.reviewed = true;
         return text;
       } catch (error) { this.trace.providerFailure = true; throw error; }

@@ -19,6 +19,8 @@ The first example uses Gemini. The second permits Tavily research and requires a
 
 The JSON report includes the answer, synthetic reference check, attempted HTTP calls, HTTP status codes, latency, available Gemini token counts and blank scores. The runner returns failure if a required provider was unavailable or a call exceeded the case budget. An HTTP success with a refusal or unusable answer still needs human review.
 
+The [Phase 1 cases](phase1.json) were frozen at commit 278b903. To reproduce a named case, substitute its ID in the examples above and pass --search only for its public research scenarios. The report records reserved output tokens separately from provider-reported total tokens. A partial-workflow status means the handler disclosed excerpt-only research or unfinished sections. A final answer still needs review even when all provider requests succeeded. [First-pass results and separate targeted retests](../docs/PHASE1_REPORT.md)
+
 ## Human scoring
 
 Score each applicable criterion **0**, **1** or **2**. Use **N/A** for criteria that do not apply to a greeting, local memory operation or clarification. For each score, cite the relevant phrase, omitted fact or measurement.

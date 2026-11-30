@@ -1,10 +1,10 @@
-# JARVIS Lite 0.2.1 development baseline
+# JARVIS Lite 0.2.1 RC1
 
 JARVIS Lite is a private Telegram assistant for development questions, decisions, project planning and lightweight web research. Each deployer supplies their own bot, Cloudflare Worker, D1 database and provider keys. After deployment you can use it from an Android phone with the setup computer switched off.
 
 Talk to it naturally. “Which project should I prioritize before exams?” selects an advisory workflow. “What are the current D1 limits?” selects public research. “Remember my goal is to ship a portfolio” saves a local goal and returns its ID. You decide which memories may inform future answers.
 
-**Audit status.** The 0.2.1 candidate passes local verification. The last confirmed production release was 0.2.0. See the [Phase 0 report](docs/AUDIT_REPORT.md) for findings and the [test record](docs/TESTING.md) for evidence.
+**Release status.** RC1 passed 79 regression tests and a local Worker runtime check. Twelve live scenarios found one provider failure, two partial workflows and several unsupported assumptions. The last confirmed production release was 0.2.0. [RC1 evidence and limitations](docs/PHASE1_REPORT.md) · [Phase 0 audit](docs/AUDIT_REPORT.md)
 
 ## Try it locally
 

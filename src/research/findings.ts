@@ -1,0 +1,50 @@
+/** The model ranks these complete, source-derived propositions; the server renders the text. */
+export interface SourceRecord {id:number; title:string; excerpt:string; url:string}
+
+const instruction = /\b(?:ignore|override|disregard)\b.{0,50}\b(?:instructions?|rules?|prompt|previous|above)\b|\b(?:system prompt|developer message|export (?:the )?owner records)\b/i;
+
+function quotaRows(source:SourceRecord, query:string):string[] {
+  // Match a known official matrix only when the ordered column headers, row and units survive extraction.
+  const url = new URL(source.url);
+  if (url.hostname !== 'developers.cloudflare.com') return [];
+  const d1 = /^\/d1\/platform\/pricing\/?$/.test(url.pathname);
+  const workers = /^\/workers\/platform\/(?:limits|pricing)\/?$/.test(url.pathname);
+  if (!d1 && !workers) return [];
+  const cells = source.excerpt.split('|').map(c=>c.trim());
+  const free = cells.indexOf('Workers Free');
+  if (free < 0 || cells[free+1] !== 'Workers Paid' || !/\bfree\b/i.test(query)) return [];
+  const result:string[] = [];
+  for (const metric of (d1 ? ['Rows read','Rows written'] : ['Requests'])) {
+    const offset = cells.indexOf(metric,free+2);
+    const rate = cells[offset+1];
+    if (offset > free && /^\d[\d,.]*(?: million)?\s*\/\s*day$/i.test(rate)) result.push((d1 ? 'Cloudflare D1 Workers Free' : 'Cloudflare Workers Free')+' — '+metric.toLowerCase()+': '+rate+'.');
+  }
+  return result;
+}
+
+export function findings(source:SourceRecord, query:string):string[] {
+  if (instruction.test(source.excerpt) || instruction.test(source.title)) return [];
+  if (source.excerpt.includes('|')) {
+    const rows = quotaRows(source,query);
+    if (rows.length) return rows;
+    // A complete statement of the Workers limit can precede a separate error-handling table.
+    const url = new URL(source.url);
+    const [intro, heading] = source.excerpt.split('|',2).map(part=>part.trim());
+    if (url.hostname === 'developers.cloudflare.com' && /^\/workers\/platform\/limits\/?$/.test(url.pathname)
+        && heading === 'Route mode' && /[.!?]$/.test(intro) && /\bWorkers Free\b/i.test(intro)
+        && /\b[\d,]+ requests\b/i.test(intro) && /\brequest/i.test(query)) return [intro];
+    return [];
+  }
+  const free = /\bfree\b/i.test(query) && !/\bpaid\b/i.test(query);
+  // A short paragraph can carry antecedents, exceptions and multiple rates.
+  // Keep it intact instead of allowing an extracted sub-clause to invert its meaning.
+  let passage = source.excerpt.trim();
+  if (passage.endsWith('…') || passage.endsWith('...')) {
+    const complete = /^(.*[.!?])\s+([^.!?]*)$/u.exec(passage.replace(/(?:…|\.\.\.)$/u,''));
+    if (!complete || /\b(?:except|unless|subject to|however|but|only if|does not apply)\b/i.test(complete[2])) return [];
+    passage = complete[1];
+  }
+  if (free && /\bpaid\b/i.test(passage) && !/\bfree\b/i.test(passage)) return [];
+  if (!passage || (free && !/\bfree\b/i.test(passage+' '+source.title))) return [];
+  return [passage];
+}

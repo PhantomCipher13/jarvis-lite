@@ -8,7 +8,7 @@ Tavily receives one query of up to 400 characters and, optionally, a domain rest
 
 ## How to read a report
 
-After retrieval, a separate budgeted Gemini call receives the public question, titles and excerpts. It proposes findings with exact quotes and source IDs. The application checks the records, selected numeric/unit tokens and output shape, then attaches retrieved links. Failed validation yields labelled source excerpts. A passing citation check still needs a scope and meaning check. [Observed failure](AUDIT_REPORT.md)
+The server creates a list of candidate facts from bounded source records. Gemini ranks the candidates by source ID and fact position. The server checks each selection and renders the original evidence and retrieved link. Recognized official quota tables require an intact Free/Paid column mapping. Incomplete sources, changed claims, invalid selections and unavailable synthesis produce labelled excerpts. Live tests found that the D1 pricing result can omit the requested row entirely. [RC1 evidence](PHASE1_REPORT.md)
 
 Each cache miss reserves one search and makes one basic Search API request. The adapter requests five results. It uses the requested publisher, keyword matches and Tavily relevance scores to filter hits, prefers documentation and government hosts, and removes repeated URLs and identical passages. Tracking parameters are ignored for deduplication. The user sees the actual retrieved URL. [Search API](https://docs.tavily.com/documentation/api-reference/endpoint/search)
 

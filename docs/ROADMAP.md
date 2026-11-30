@@ -5,7 +5,7 @@
 | Window | Deliverable | Acceptance decision |
 | --- | --- | --- |
 | 30 Nov | Phase 0 baseline audit | Reproducible tests, inspected archive, recoverable Git checkpoint, known defects and production uncertainty recorded. |
-| 1–7 Dec | Proposed Phase 1 intelligence corrections | Fix the evidence-to-claim mismatch first. Verify compound routing, completion tracking and money arithmetic. Exercise at least 12 freshly held-out scenarios with predefined references, resource ceilings and recorded failures. |
+| 30 Nov–7 Dec | Phase 1 RC prepared locally | 79 passing tests, 18 offline routing fixtures and 12 first-pass live scenarios. D1 quota retrieval and professional certainty need owner review. [Candidate report](PHASE1_REPORT.md) |
 | 8–13 Dec | Proposed stabilization | Repeat retry, quota, privacy and populated-migration checks. Agree on an answer-quality threshold and obtain independent human scoring before a release decision. |
 | 14–18 Dec | Proposed release decision | Review remaining failures, rollback rehearsal and free-tier headroom. An authorized deployment to the existing instance needs a real owner reply, research source comparison and Android laptop-off acceptance. |
 
