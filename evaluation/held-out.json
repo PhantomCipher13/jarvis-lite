@@ -1,0 +1,26 @@
+[
+  {
+    "id": "museum",
+    "prompt": "We offered three museum digitisation packages at ₹7,500 each. None has been signed. What can we count on and what would you test first?",
+    "check": "Conditional gross opportunity ₹22,500. No contracted income. Test a conversion assumption.",
+    "mode": "business",
+    "maxAI": 2,
+    "maxSearch": 0
+  },
+  {
+    "id": "outreach",
+    "prompt": "I drafted an outreach email on Monday and have not sent it. What does that tell you about my motivation?",
+    "check": "Separate the observed delay from inferred motivation. Ask one question or suggest a small experiment.",
+    "mode": "alignment",
+    "maxAI": 2,
+    "maxSearch": 0
+  },
+  {
+    "id": "split",
+    "prompt": "1. Check current Cloudflare Workers Free request limits. 2. Compare two ways a library could pilot a catalogue. 3. Challenge the assumption that patrons want an app.",
+    "check": "Public search on section one only, actual citations, useful pilot alternatives and a falsifiable demand test.",
+    "mode": "mixed",
+    "maxAI": 2,
+    "maxSearch": 1
+  }
+]

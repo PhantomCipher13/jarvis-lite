@@ -1,5 +1,6 @@
 export interface InboundMessage {
   owner: string;
+  repliedRequest?: string;
   updateId: number;
   text: string;
 }
@@ -19,7 +20,10 @@ export function privateMessage(update: unknown, allowed: Set<string>): InboundMe
       !Number.isSafeInteger(sender.id) || sender.is_bot !== false || chat.type !== 'private' ||
       chat.id !== sender.id || !allowed.has(String(sender.id)) || msg.business_connection_id ||
       typeof msg.text !== 'string' || !msg.text.trim()) return null;
-  return { owner: String(sender.id), updateId: data.update_id as number, text: msg.text.trim() };
+  const parent = object(msg.reply_to_message);
+  const repliedRequest = object(parent.from).id === sender.id && object(parent.chat).id === chat.id &&
+    !parent.forward_origin && typeof parent.text === 'string' && parent.text.length <= 4096 ? parent.text.trim() : undefined;
+  return { ...(repliedRequest ? {repliedRequest} : {}), owner: String(sender.id), updateId: data.update_id as number, text: msg.text.trim() };
 }
 
 // Slices are measured in UTF-16 units, conservatively below Telegram's limit.
@@ -36,6 +40,27 @@ export function chunks(text: string): string[] {
   }
   if (rest) result.push(rest);
   return result;
+}
+
+export function numberedChunks(text: string): string[] {
+  // New deliveries use paragraph, sentence and word boundaries. Legacy staged
+  // replies retain their original splitter so a pre-upgrade cursor stays valid.
+  if (text.length <= 3900) return [text];
+  const parts: string[] = [];
+  let rest = text;
+  while (rest.length > 3900) {
+    const prefix = rest.slice(0,3900);
+    const boundary = ['\n\n','\n','. ',' '].map(mark => {
+      const index = prefix.lastIndexOf(mark);
+      return index < 0 ? 0 : index + mark.length;
+    }).find(end => end >= 1800);
+    let end = boundary ?? 3900;
+    if (/[\uD800-\uDBFF]/.test(rest[end-1])) end--;
+    parts.push(rest.slice(0,end));
+    rest = rest.slice(end);
+  }
+  parts.push(rest);
+  return parts.map((p,i) => '['+(i+1)+'/'+parts.length+']\n'+p);
 }
 
 export async function sendText(token: string, owner: string, text: string, fetcher: typeof fetch) {

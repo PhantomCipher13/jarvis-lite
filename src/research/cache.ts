@@ -10,7 +10,7 @@ function ttl(value: number): number {
 
 async function queryHash(owner: string, query: string): Promise<string> {
   // Preserve case: site paths, model identifiers and names can be case-sensitive.
-  const canonical = JSON.stringify(["tavily-v2", owner, preparePublicQuery(query).replace(/\s+/g, " ")]);
+  const canonical = JSON.stringify(["tavily-v021", owner, preparePublicQuery(query).replace(/\s+/g, " ")]);
   const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonical)));
   return Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
 }

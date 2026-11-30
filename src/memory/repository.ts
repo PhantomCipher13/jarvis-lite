@@ -22,17 +22,19 @@ export type Claim =
   | { kind: 'busy' }
   | { kind: 'done' }
   | { kind: 'work'; lease: Lease; limited: boolean }
-  | { kind: 'send'; lease: Lease; reply: string; cursor: number };
+  | { kind: 'send'; lease: Lease; reply: string; cursor: number; format: number };
 export interface Changes {
   memory?: MemoryEdit;
   history?: { user: string; assistant: string };
   historyEnabled?: boolean;
   clearHistory?: boolean;
+  retentionDays?: number;
+  pending?: string | null;
 }
 export interface HistoryMessage { role: 'user' | 'assistant'; text: string }
 interface Delivery {
   id: number; state: 'work' | 'send' | 'done'; token: string | null;
-  admitted: number; reply: string | null; cursor: number;
+  format_version: number; admitted: number; reply: string | null; cursor: number;
 }
 
 const DAY = 86_400;
@@ -59,7 +61,8 @@ export class Repository {
     return [
       this.sql(`UPDATE memories SET archived = 'owner retention period', share_provider = NULL
         WHERE archived IS NULL AND archive_after <= ?`, now),
-      this.sql('DELETE FROM turns WHERE created_at <= ?', now - 7 * DAY),
+      this.sql('DELETE FROM pending_plans WHERE expires_at <= ?', now),
+      this.sql('DELETE FROM turns WHERE created_at <= ? - 86400 * coalesce((SELECT retention_days FROM owner_settings WHERE owner = turns.owner),7)', now),
       this.sql(`UPDATE deliveries SET state = 'done', reply = NULL, token = NULL, lease_until = 0
                 WHERE state <> 'done' AND created_at <= ? AND lease_until <= ?`, now - DAY, now),
       this.sql('DELETE FROM deliveries WHERE created_at <= ?', now - 8 * DAY),
@@ -91,13 +94,13 @@ export class Repository {
         WHERE owner = ? AND update_id = ? AND state <> 'done' AND lease_until <= ?
         AND NOT EXISTS (SELECT 1 FROM deliveries WHERE owner = ? AND lease_until > ?)`,
         token, now + LEASE, owner, updateId, now, owner, now),
-      this.sql('SELECT id, state, token, admitted, reply, cursor FROM deliveries WHERE owner = ? AND update_id = ?', owner, updateId),
+      this.sql('SELECT id, state, token, admitted, reply, cursor, format_version FROM deliveries WHERE owner = ? AND update_id = ?', owner, updateId),
     ]);
     const row = results[results.length - 1]!.results[0] as Delivery;
     if (row.state === 'done') return { kind: 'done' };
     if (row.token !== token) return { kind: 'busy' };
     const lease = { owner, updateId, token, memoryId: row.id };
-    if (row.state === 'send') return { kind: 'send', lease, reply: row.reply!, cursor: row.cursor };
+    if (row.state === 'send') return { kind: 'send', lease, reply: row.reply!, cursor: row.cursor, format: row.format_version };
     return { kind: 'work', lease, limited: row.admitted === 0 };
   }
 
@@ -108,6 +111,15 @@ export class Repository {
     const statements: Statement[] = [];
     if (changes.memory) statements.push(this.memoryMutation(lease, now, changes.memory));
 
+    if (changes.retentionDays !== undefined) {
+      statements.push(this.sql(`INSERT INTO owner_settings(owner,history_enabled,retention_days) SELECT ?,0,? WHERE ${workGuard}
+        ON CONFLICT(owner) DO UPDATE SET retention_days=excluded.retention_days`,owner,changes.retentionDays,...guard));
+      statements.push(this.sql(`DELETE FROM turns WHERE owner=? AND created_at <= ? AND ${workGuard}`,owner,now-changes.retentionDays*DAY,...guard));
+    }
+    if (changes.pending !== undefined || changes.clearHistory || changes.historyEnabled === false) {
+      statements.push(this.sql(`DELETE FROM pending_plans WHERE owner=? AND ${workGuard}`,owner,...guard));
+      if (changes.pending) statements.push(this.sql(`INSERT INTO pending_plans(owner,payload,expires_at) SELECT ?,?,? WHERE ${workGuard}`,owner,changes.pending,now+DAY,...guard));
+    }
     if (changes.historyEnabled !== undefined) {
       statements.push(this.sql(`INSERT INTO owner_settings (owner, history_enabled) SELECT ?, ? WHERE ${workGuard}
         ON CONFLICT (owner) DO UPDATE SET history_enabled = excluded.history_enabled`,
@@ -125,7 +137,7 @@ export class Repository {
         (SELECT id FROM turns WHERE owner = ? ORDER BY created_at DESC, id DESC LIMIT -1 OFFSET ?)
         AND ${workGuard}`, owner, owner, HISTORY_TURNS, ...guard));
     }
-    statements.push(this.sql(`UPDATE deliveries SET state = 'send', reply = ?, lease_until = ?
+    statements.push(this.sql(`UPDATE deliveries SET state = 'send', format_version = 1, reply = ?, lease_until = ?
       WHERE ${ownedLease} AND state = 'work'`, reply, now + LEASE, ...guard));
     const result = await this.db.batch(statements);
     if (result[result.length - 1]!.meta.changes !== 1) throw new Error('Delivery lease expired');
@@ -268,9 +280,20 @@ export class Repository {
     return records.results;
   }
 
+  async settings(owner: string) {
+    return await this.sql('SELECT history_enabled,retention_days FROM owner_settings WHERE owner=?',owner)
+      .first<{history_enabled:number;retention_days:number}>() ?? {history_enabled:0,retention_days:7};
+  }
+  async retention(owner:string) { return (await this.settings(owner)).retention_days; }
+
+  async pending(owner: string) {
+    const row = await this.sql('SELECT payload FROM pending_plans WHERE owner=? AND expires_at>?',owner,this.now()).first<{payload:string}>();
+    return row?.payload;
+  }
+
   async history(owner: string): Promise<HistoryMessage[]> {
     const rows = await this.sql(`SELECT user_text, assistant_text FROM turns WHERE owner = ? AND created_at > ?
-      ORDER BY created_at DESC, id DESC LIMIT ?`, owner, this.now() - 7 * DAY, HISTORY_TURNS)
+      ORDER BY created_at DESC, id DESC LIMIT ?`, owner, this.now() - (await this.retention(owner)) * DAY, HISTORY_TURNS)
       .all<{ user_text: string; assistant_text: string }>();
     return rows.results.reverse().flatMap(row => [
       { role: 'user' as const, text: row.user_text },

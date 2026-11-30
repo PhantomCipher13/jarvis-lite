@@ -3,6 +3,7 @@ import { performance } from 'node:perf_hooks';
 import { route } from '../src/intelligence/routing.ts';
 
 const cases = JSON.parse(readFileSync(new URL('../evaluation/cases.json', import.meta.url), 'utf8'));
+const heldOut = JSON.parse(readFileSync(new URL('../evaluation/held-out.json', import.meta.url), 'utf8'));
 const criteria = ['factualAccuracy', 'alternatives', 'riskAwareness', 'contextualRelevance', 'actionability', 'uncertainty', 'resourceEfficiency'];
 const args = process.argv.slice(2);
 
@@ -101,7 +102,7 @@ async function live(item, searchAllowed) {
 try {
   if (!args.length) process.exitCode = offline();
   else if (args[0] === '--live' && (args.length === 2 || (args.length === 3 && args[2] === '--search'))) {
-    const item = cases.find(entry => entry.id === args[1]);
+    const item = [...cases,...heldOut].find(entry => entry.id === args[1]);
     if (!item) throw new Error('Unknown case. See evaluation/cases.json.');
     process.exitCode = await live(item, args[2] === '--search');
   } else throw new Error('Usage: node scripts/evaluate.mjs [--live CASE_ID [--search]]');

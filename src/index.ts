@@ -1,12 +1,14 @@
 import { DAY_LIMIT, DEFAULT_MODEL, MINUTE_LIMIT, owners, type Env } from './config/env.ts';
 import { Repository } from './memory/repository.ts';
 import { ExecutionBudget, limits } from './intelligence/budget.ts';
+import { capabilities } from './intelligence/runtime.ts';
+import { synthesize } from './research/synthesis.ts';
 import { ResearchCache } from './research/cache.ts';
 import { GeminiProvider } from './providers/gemini.ts';
 import { TavilyResearchProvider } from './research/provider.ts';
 import { authenticates } from './security/input.ts';
 import { respond } from './telegram/commands.ts';
-import { chunks, privateMessage, sendText, type InboundMessage } from './telegram/messages.ts';
+import { chunks, numberedChunks, privateMessage, sendText, type InboundMessage } from './telegram/messages.ts';
 
 const BODY_LIMIT = 64 * 1024;
 const status = (code: number) => new Response(null, { status: code, headers: { 'Cache-Control': 'no-store' } });
@@ -45,9 +47,11 @@ async function processMessage(msg: InboundMessage, env: Env, fetcher: typeof fet
   try {
     let reply: string;
     let cursor: number;
+    let format = 1;
     if (claim.kind === 'send') {
       reply = claim.reply;
       cursor = claim.cursor;
+      format = claim.format;
     } else {
       const model = env.GEMINI_MODEL || DEFAULT_MODEL;
       const policy = limits(env);
@@ -55,17 +59,22 @@ async function processMessage(msg: InboundMessage, env: Env, fetcher: typeof fet
       const external = budget.fetcher(fetcher);
       const cache = new ResearchCache(env.DB);
       const search = env.TAVILY_API_KEY ? budget.research(new TavilyResearchProvider(env.TAVILY_API_KEY, external)) : undefined;
+      const ai = env.GEMINI_API_KEY ? budget.model(new GeminiProvider(env.GEMINI_API_KEY, model, external)) : undefined;
+      const manifest = async (brief = false) => {
+        const settings = await repo.settings(msg.owner);
+        return capabilities(model, !!ai, !!search, !!settings.history_enabled, settings.retention_days, policy, brief);
+      };
       const result = claim.limited
         ? { text: 'Local request limit reached (' + MINUTE_LIMIT + '/minute, ' + DAY_LIMIT + '/UTC day). Try again after the window resets.' }
         : await respond(msg.text, lease, {
           repo, model,
-          ai: env.GEMINI_API_KEY ? budget.model(new GeminiProvider(env.GEMINI_API_KEY, model, external)) : undefined,
+          ai, manifest, trace: budget.trace, repliedRequest: msg.repliedRequest,
           research: search && { research: async query => {
             const cached = await cache.get(msg.owner, query, policy.cacheSeconds);
-            if (cached) return cached;
+            if (cached) { budget.trace.cached = true; return synthesize(query,cached,ai,budget.trace); }
             const report = await search.research(query);
             await cache.put(msg.owner, query, report, policy.cacheSeconds);
-            return report;
+            return synthesize(query, report, ai, budget.trace);
           } },
           usage:() => budget.report(), clearCache:() => cache.clear(msg.owner),
         });
@@ -73,7 +82,7 @@ async function processMessage(msg: InboundMessage, env: Env, fetcher: typeof fet
       cursor = 0;
       await repo.stage(lease, reply, result.changes);
     }
-    const parts = chunks(reply);
+    const parts = format ? numberedChunks(reply) : chunks(reply);
     for (let i = cursor; i < parts.length; i++) {
       await sendText(env.TELEGRAM_BOT_TOKEN, msg.owner, parts[i], fetcher);
       await repo.checkpoint(lease, i + 1);

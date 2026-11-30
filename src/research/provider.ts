@@ -1,5 +1,6 @@
 import { isRecord, postJson } from "../providers/http.ts";
 import { ProviderError } from "../providers/types.ts";
+import { looksSensitive } from "../security/input.ts";
 import { preparePublicQuery } from "./query.ts";
 
 export interface ResearchProvider {
@@ -66,6 +67,8 @@ function readSource(value: unknown, queryTerms: Set<string>): Source | undefined
   if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) return;
   // Results are links for a person to consult. The Worker never fetches these URLs.
   if (!url.hostname.includes(".") || /\.(?:local|localhost|internal)$|^[\d.]+$/.test(url.hostname)) return;
+  if (looksSensitive(String(value.title ?? '')) || looksSensitive(String(value.content ?? '')) || looksSensitive(url.href) ||
+      /(?:[?&])[^=&]*(?:token|key|secret|signature|password|auth)[^=&]*=/i.test(url.search)) return;
   const title = cleanText(value.title, 100);
   const excerpt = selectPassage(value.content, queryTerms);
   if (!title || !excerpt) return;
@@ -94,13 +97,16 @@ function sourceIdentity(url: URL): string {
   return key.href.replace(/\/$/, "");
 }
 
-function rankSources(sources: Source[], constrained: boolean): Source[] {
+const publishers: [RegExp,string][] = [[/cloudflare/i,'cloudflare.com'],[/\b(?:gemini|google ai)\b/i,'google.com'],[/tavily/i,'tavily.com'],[/telegram/i,'telegram.org']];
+function rankSources(sources: Source[], constrained: boolean, topic:string): Source[] {
+  const preferred = publishers.filter(([subject])=>subject.test(topic)).map(([,host])=>host);
+  const official = (source:Source) => !/^(?:community|forums?|discuss|support-community)\./i.test(source.url.hostname) && preferred.some(host=>source.url.hostname===host || source.url.hostname.endsWith('.'+host));
   const matched = sources.some(source => source.matches > 0);
   const ranked = sources.filter(source => {
     if (source.matches > 0) return true;
     if (source.score !== null) return source.score >= 0.65;
     return constrained || !matched;
-  }).sort((a, b) => Number(documentationHost(b)) - Number(documentationHost(a))
+  }).sort((a, b) => Number(official(b))-Number(official(a)) || Number(documentationHost(b)) - Number(documentationHost(a))
     || b.matches - a.matches || (b.score ?? 0) - (a.score ?? 0));
   const seenLinks = new Set<string>();
   const seenPassages = new Set<string>();
@@ -199,7 +205,8 @@ export class TavilyResearchProvider implements ResearchProvider {
       headers: { Authorization: "Bearer " + this.apiKey },
       timeoutMs: 8000,
       body: {
-        query: topic,
+        query: !domain && topic.length < 350 && /\bcloudflare\b/i.test(topic) && /\b(?:quotas?|limits?|pricing)\b/i.test(topic)
+          ? topic + ' site:developers.cloudflare.com' : topic,
         ...(domain ? { include_domains: [domain] } : {}),
         search_depth: "basic",
         auto_parameters: false,
@@ -218,7 +225,7 @@ export class TavilyResearchProvider implements ResearchProvider {
       if (domain && source.url.hostname !== domain && !source.url.hostname.endsWith("." + domain)) continue;
       sources.push(source);
     }
-    const selected = rankSources(sources, Boolean(domain));
+    const selected = rankSources(sources, Boolean(domain),topic);
     if (!selected.length) return "I found no usable sources for this query. Try a narrower question or the publisher’s domain.";
     const findings = selected.map((s, i) => {
       const date = s.date ? " · source date " + s.date + " (estimated)" : "";

@@ -58,7 +58,8 @@ export class GeminiProvider implements AIProvider {
     if (containsWebLink(text)) {
       throw new ProviderError("This answer included an unverified link. Use /research with the topic to retrieve cited sources.");
     }
-    const shortened = text.length > 6000 || candidate.finishReason === "MAX_TOKENS";
-    return shortened ? text.slice(0, 5900) + "\n\n[Reply shortened. Ask for detail on one point.]" : text;
+    const shortened = candidate.finishReason === "MAX_TOKENS";
+    if (shortened) request.onIncomplete?.();
+    return shortened ? text + "\n\n[Generation shortened at the model output limit.]" : text;
   }
 }

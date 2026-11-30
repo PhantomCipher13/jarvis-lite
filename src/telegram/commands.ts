@@ -1,5 +1,6 @@
 import { answer } from '../agent/assistant.ts';
-import { orchestrate } from '../intelligence/orchestrator.ts';
+import { assignment, decompose, fingerprint, type Pending } from '../intelligence/assignment.ts';
+import type { Execution } from '../intelligence/runtime.ts';
 import { naturalMemory } from './natural-memory.ts';
 import { memoryCommand } from './memory-commands.ts';
 import { preparePublicQuery } from '../research/query.ts';
@@ -14,6 +15,9 @@ interface Services {
   ai?: AIProvider;
   research?: ResearchProvider;
   model: string;
+  manifest: (brief?:boolean) => Promise<string>;
+  trace: Execution;
+  repliedRequest?: string;
   usage: () => Promise<string>;
   clearCache: () => Promise<void>;
 }
@@ -22,6 +26,11 @@ interface Reply { text: string; changes?: Changes }
 const HELP = `JARVIS Lite
 Send a question, a plan to critique, or a choice you are weighing. Public questions that need fresh facts can trigger Tavily research. Google may review free-tier inputs and outputs. Share only non-confidential information with either service.
 
+/capabilities — configured features and limits
+/trace <request> — include execution details
+/plan <request> — authorize a resumable plan for 24 hours
+/continue — resume a saved plan, or reply to your original request with /continue
+/context status or /context days <1–7> — inspect context or set retention
 /memoryhelp — permission controls, priorities, idea vault, journal, feedback and maintenance
 /usage — today's model, token and search reservations
 /clearcache — erase your temporary research cache
@@ -70,9 +79,10 @@ async function list(repo: Repository, owner: string, category?: Category, page =
 export async function respond(text: string, lease: Lease, services: Services): Promise<Reply> {
   const { owner } = lease;
   const { repo, ai, research } = services;
-  if (text.length > MAX_INPUT) return { text: 'Please shorten your message to ' + MAX_INPUT + ' characters.' };
+  const inputLimit = text.length <= 4096 && decompose(text).sections.length > 1 ? 4096 : MAX_INPUT;
+  if (text.length > inputLimit) return { text: 'Please shorten your message to ' + inputLimit + ' characters.' };
   if (looksLikeCredential(text)) return { text: 'This looks like a credential. I skipped processing and saving it. If it was real, rotate it and remove the Telegram message.' };
-  const [verb, args] = text.startsWith('/') ? firstWord(text) : naturalMemory(text) ?? ['', text];
+  const [verb, args] = text.startsWith('/') ? firstWord(text) : decompose(text).sections.length > 1 ? ['',text] : naturalMemory(text) ?? ['', text];
   const command = verb.split('@')[0].toLowerCase();
   const [first, rest] = firstWord(args);
   const id = positiveId(first);
@@ -84,6 +94,7 @@ export async function respond(text: string, lease: Lease, services: Services): P
       if (memoryReply) return memoryReply;
     }
     switch (command) {
+      case '/capabilities': return {text:await services.manifest()};
       case '/usage': return {text: await services.usage()};
       case '/clearcache':
         await services.clearCache();
@@ -107,7 +118,9 @@ export async function respond(text: string, lease: Lease, services: Services): P
         ].join('\n') };
       }
       case '/context':
-        if (args === 'on') return { text: 'Context on. Up to six recent chat turns are kept for seven days and shared with Gemini in ordinary chat. Use /context off to erase them.', changes: { historyEnabled: true } };
+        if (!args || args === 'status') return {text:'Recent context '+((await repo.status(owner)).historyEnabled?'on':'off')+' · up to six pairs, '+await repo.retention(owner)+' day(s). /context on, /context off, /context days 1–7, /clear.'};
+        if (/^days [1-7]$/.test(args)) return {text:'Retention set to '+rest+' day(s).',changes:{retentionDays:Number(rest)}};
+        if (args === 'on') return { text: 'Context on. Up to six recent chat turns are kept within your retention setting and shared with Gemini in ordinary chat. Use /context off to erase them.', changes: { historyEnabled: true } };
         if (args === 'off') return { text: 'Context off. Your recent chat history was cleared from the active database.', changes: { historyEnabled: false } };
         return { text: 'Use /context on to share recent chat across turns or /context off to erase it.' };
       case '/clear': return { text: 'Recent chat history cleared from the active database.', changes: { clearHistory: true } };
@@ -137,18 +150,44 @@ export async function respond(text: string, lease: Lease, services: Services): P
         if (!ai) return { text: 'Chat needs the GEMINI_API_KEY secret. Memory commands are available.' };
         const allowed = await repo.canAsk(owner, id, 'gemini');
         if (!allowed || looksSensitive(allowed.text) || looksSensitive(rest)) return { text: 'This attachment or question is restricted for cloud inference. Use /details to inspect the item locally.' };
-        return { text: await answer(ai, rest, { memory: { category: allowed.category, text: allowed.text } }) };
+        return { text: await answer(ai, rest, { manifest:await services.manifest(true), memory: { category: allowed.category, text: allowed.text } }) };
       }
       case '/research':
         if (!args) return { text: 'Use /research <public query>. To restrict sources, begin with site:docs.example.org followed by your query.' };
         if (!research) return { text: 'Live research needs the TAVILY_API_KEY secret. No search was run.' };
         return { text: await research.research(preparePublicQuery(args)) };
+      case '/continue':
+      case '/plan':
+      case '/trace':
       case '/decide':
       case '': {
-        if (!args) return { text: 'Use /decide <choice and constraints>.' };
-        const result = await orchestrate(args, {ai, research, decision:command === '/decide',
-          history:() => repo.history(owner), relevant:(q,alignment) => repo.relevant(owner,q,'gemini',alignment)});
-        return {text:result.text, changes:result.rememberTurn ? {history:{user:args,assistant:result.text}} : undefined};
+        let input = args;
+        let saved: Pending | undefined;
+        if (command === '/continue') {
+          const data = await repo.pending(owner);
+          if (!data) return {text:'No pending request. Use /plan followed by a request.'};
+          saved = JSON.parse(data) as Pending;
+          input = saved.original ?? services.repliedRequest?.replace(/^\/(?:decide|trace)(?:@\w+)?\s+/i,'') ?? '';
+          if (!input || await fingerprint(input) !== saved.digest) return {text:'Reply to your original request in this private chat with /continue. Its text was not stored.'};
+        }
+        if (!input) return {text:'Include your question after '+command+'.'};
+        if (/^(?:what (?:can you do|tools (?:do you have|are connected))|(?:list|show) your capabilities|do you have (?:access to |any )?(?:web research|persistent (?:storage|memory)|external tools))[?!. ]*$/i.test(input)) return {text:await services.manifest()};
+        const result = await assignment(input,{ai,research,decision:command==='/decide',manifest:()=>services.manifest(true),
+          history:()=>repo.history(owner),
+          relevant:(q,alignment)=>repo.relevant(owner,q,'gemini',alignment)},services.trace,saved);
+        const multi = decompose(input).sections.length > 1;
+        const changes:Changes = {};
+        let message = result.text;
+        if (result.remaining.length && (multi || services.trace.incomplete || services.trace.sources > 0 || command==='/plan' || saved)) {
+          services.trace.incomplete = true;
+          const retain = command === '/plan' || saved?.original !== undefined;
+          changes.pending = JSON.stringify({digest:await fingerprint(input),ids:result.remaining,
+            original:retain ? input : undefined,compact:result.compact});
+          message += '\n\nUnfinished sections: '+result.remaining.join(', ')+'. '+(retain ? 'Send /continue' : 'Reply to your original message with /continue')+' within 24 hours.';
+        } else if (saved || command==='/plan') changes.pending=null;
+        if (result.rememberTurn && !services.trace.incomplete && !saved && !multi) changes.history={user:input,assistant:result.text};
+        if (multi || command==='/trace') message+='\n\n'+services.trace.summary();
+        return {text:message,changes};
       }
       default: return { text: 'Unknown command. Use /help to see the available commands.' };
     }

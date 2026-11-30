@@ -1,6 +1,8 @@
 export interface AIRequest {
   maxOutputTokens?: number;
-  purpose?: 'classification';
+  purpose?: 'classification' | 'synthesis' | 'review';
+  attachedRecords?: number;
+  onIncomplete?: () => void;
   system: string;
   messages: { role: "user" | "assistant"; text: string }[];
 }

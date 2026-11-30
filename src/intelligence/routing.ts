@@ -28,6 +28,8 @@ const publicAvailability = /\b(?:when (?:does|is)\b.{0,85}\b(?:applications? (?:
 const noSearch = /\b(?:(?:don.t|do not|never|without)\s+(?:an?\s+)?(?:web\s+)?(?:search\w*|brows\w*|look\w* (?:it )?up)|use only (?:my|this|the supplied)|offline only|no (?:web|search|browse))\b/i;
 const personalLookup = /\b(?:my|our|team.s|client.s) (?:current |latest |recent |next |saved |archived )*(?:notes?|schedule|deadlines?|priorities|projects?|budget|journal|application status|decisions?|pricing|prices?|quotas?|account limits?)\b/i;
 
+export const searchForbidden = (text:string) => noSearch.test(text);
+
 export function route(text: string, decision = false): Route {
   const query = text.trim();
   let mode: Mode = 'quick';

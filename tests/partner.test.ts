@@ -97,7 +97,8 @@ test('public research uses only the current question, bounded search budget and 
   await f.send('/clearcache');
   assert.match(await f.send(q),/budget reached/);
   assert.equal(f.searches.length,1);
-  assert.equal(f.models.length,0);
+  assert.equal(f.models.length,2); // Each fresh or cached evidence set is synthesized.
+  assert.doesNotMatch(JSON.stringify(f.models),/income from campus/i);
 });
 
 test('a local-only request and an ambiguous current event both avoid external I/O', async t => {

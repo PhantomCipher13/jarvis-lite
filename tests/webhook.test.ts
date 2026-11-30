@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test, { type TestContext } from 'node:test';
 import { handle } from '../src/index.ts';
 import type { Env } from '../src/config/env.ts';
-import { chunks, sendText } from '../src/telegram/messages.ts';
+import { chunks, numberedChunks, sendText } from '../src/telegram/messages.ts';
 import { openTestDb } from './support/sqlite.ts';
 
 const secret = 'unit-test-only-webhook-secret'.padEnd(40, 'x');
@@ -140,7 +140,8 @@ test('opt-in context survives requests, excludes research and selected memory, a
   await h.msg(2, 'We can spend one weekend');
   await h.msg(3, '/research site:docs.example.org database limits');
   assert.match(h.latestReply(), /https:\/\/docs\.example\.org\/d1/);
-  assert.equal(h.calls(google).length, 1);
+  assert.equal(h.calls(google).length, 2);
+  assert.doesNotMatch(JSON.stringify(h.calls(google).at(-1)), /one weekend/);
   assert.doesNotMatch(JSON.stringify(h.calls(tavily)), /weekend/);
   await h.msg(4, '/remember project Student showcase');
   const id = /#(\d+)/.exec(h.latestReply())![1];
@@ -167,7 +168,8 @@ test('retry after failed second Telegram chunk uses staged reply, avoids a secon
   assert.equal(h.calls(google).length, 1);
   const parts = chunks(h.state.modelText);
   assert.equal(parts.join(''), h.state.modelText);
-  assert.deepEqual(h.calls(telegram).map(call => call.text), [parts[0], parts[1], parts[1]]);
+  const numbered = numberedChunks(h.state.modelText);
+  assert.deepEqual(h.calls(telegram).map(call => call.text), [numbered[0], numbered[1], numbered[1]]);
   assert.equal(h.raw.prepare('SELECT reply FROM deliveries').get()?.reply, null);
 });
 

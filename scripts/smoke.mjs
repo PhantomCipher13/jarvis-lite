@@ -21,6 +21,10 @@ async function outbound(request) {
   }
   if (host === 'generativelanguage.googleapis.com') {
     modelCalls++;
+    if (body.systemInstruction.parts[0].text.includes('supplied evidence')) {
+      const text = JSON.stringify({claims:[{source:1,answer:'D1 uses SQL.',quote:'D1 uses SQL.'}]});
+      return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text}]}}]});
+    }
     assert.match(body.contents.at(-1).parts[0].text, /weekend/);
     return Response.json({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: 'Build a single page this weekend.' }] } }] });
   }
@@ -82,7 +86,7 @@ try {
   assert.equal(replies.at(-1), 'Build a single page this weekend.');
   assert.equal((await update(6, '/research What is D1?')).status, 200);
   assert.match(replies.at(-1), /https:\/\/docs\.example\.org\/d1/);
-  assert.equal(modelCalls, 1);
+  assert.equal(modelCalls, 2);
   assert.equal(searches, 1);
   assert.equal(await db.prepare('SELECT count(*) AS n FROM memories').first('n'), 1);
   assert.equal(await db.prepare("SELECT count(*) AS n FROM deliveries WHERE state = 'done' AND reply IS NULL").first('n'), 4);
@@ -92,7 +96,7 @@ try {
   assert.equal((await update(8, '/restrict 1')).status, 200);
   assert.equal((await update(9, '/ask 1 What next?')).status, 200);
   assert.match(replies.at(-1), /restricted/);
-  assert.equal(modelCalls, 1);
+  assert.equal(modelCalls, 2);
   assert.equal((await update(10, 'What are the current Cloudflare D1 quotas?')).status, 200);
   assert.equal(searches, 2);
   assert.equal((await update(11, '/usage')).status, 200);
