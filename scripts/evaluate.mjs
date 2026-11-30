@@ -5,6 +5,7 @@ import { route } from '../src/intelligence/routing.ts';
 const cases = JSON.parse(readFileSync(new URL('../evaluation/cases.json', import.meta.url), 'utf8'));
 const heldOut = JSON.parse(readFileSync(new URL('../evaluation/held-out.json', import.meta.url), 'utf8'));
 const phase1 = JSON.parse(readFileSync(new URL('../evaluation/phase1.json', import.meta.url),'utf8'));
+const rc2 = JSON.parse(readFileSync(new URL('../evaluation/rc2.json', import.meta.url),'utf8'));
 const criteria = ['factualAccuracy', 'alternatives', 'riskAwareness', 'contextualRelevance', 'actionability', 'uncertainty', 'resourceEfficiency'];
 const args = process.argv.slice(2);
 
@@ -57,6 +58,16 @@ async function live(item, searchAllowed) {
     calls[kind]++;
     const started = performance.now();
     const attempt = { kind, httpStatus: null, elapsedMs: null, usage: null };
+    const payload = JSON.parse(String(init.body));
+    if (kind === 'search') attempt.publicQuery = payload.query;
+    else {
+      const system = payload.systemInstruction.parts[0].text;
+      attempt.purpose = system.includes('supplied evidence') ? 'synthesis' : system.includes('Review the proposed answer') ? 'review' : system.includes('Classify the answer style') ? 'classification' : 'answer';
+      if (attempt.purpose === 'synthesis') {
+        const evidence = JSON.parse(payload.contents.at(-1).parts[0].text);
+        attempt.candidateSourceIds = evidence.sources.map(source=>source.source);
+      }
+    }
     attempts.push(attempt);
     try {
       const response = await fetch(input, { ...init, redirect: 'error' });
@@ -76,7 +87,7 @@ async function live(item, searchAllowed) {
     const response = await handle(new Request('https://evaluation.invalid/telegram', { method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Telegram-Bot-Api-Secret-Token': secret }, body: JSON.stringify(update) }), env, transport);
     if (!response.ok || !replies.length) throw new Error('Synthetic Telegram request failed. Check local migrations and Worker setup.');
-    return replies.join('');
+    return replies.join('\n\n');
   }
   try {
     if (item.background) {
@@ -85,14 +96,24 @@ async function live(item, searchAllowed) {
       if (!id || !(await send('/share ' + id + ' gemini')).includes('Authorized')) throw new Error('Synthetic memory setup failed.');
     }
     const start = performance.now();
-    const answer = await send(item.prompt);
-    const incomplete = blocked || attempts.some(a => a.httpStatus === null || a.httpStatus >= 300) ||
+    const turns = [];
+    async function runTurn(question) {
+      const began = performance.now();
+      const firstAttempt = attempts.length;
+      const response = await send(question);
+      turns.push({question,response,elapsedMs:Math.round(performance.now()-began),firstAttempt,attemptCount:attempts.length-firstAttempt});
+      return response;
+    }
+    let answer = await runTurn(item.prompt);
+    if (item.followUp) answer = await runTurn(item.followUp);
+    const sources = [...new Set(turns.flatMap(t=>t.response.match(/https?:\/\/[^\s]+/g) ?? []))];
+    const incomplete = blocked || (attempts.at(-1) && (attempts.at(-1).httpStatus === null || attempts.at(-1).httpStatus >= 300)) ||
       (item.maxSearch && !calls.search) || (!item.maxSearch && item.maxAI && item.mode !== 'memory' && !calls.model);
     console.log(JSON.stringify({
       case: item.id, ranAt: new Date().toISOString(), model: env.GEMINI_MODEL,
       transport: 'Real external provider requests if listed. Telegram simulated; fresh local SQLite.',
       status: incomplete ? 'incomplete-provider-or-budget' : /Source excerpts only|Unfinished sections:|no usable sources/i.test(answer) ? 'partial-workflow' : 'awaiting-human-assessment',
-      prompt: item.prompt, syntheticBackground: item.background, answer, referenceChecks: item.check,
+      turns, sources, prompt: item.prompt, syntheticBackground: item.background, answer, referenceChecks: item.check,
       elapsedMs: Math.round(performance.now() - start), calls, attempts, blockedByCaseBudget: blocked,
       reservedOutputTokens: storage.raw.prepare('SELECT coalesce(sum(output_tokens),0) AS tokens FROM provider_usage').get().tokens,
       scores: Object.fromEntries(criteria.map(name => [name, null])), reviewerNotes: '',
@@ -104,7 +125,7 @@ async function live(item, searchAllowed) {
 try {
   if (!args.length) process.exitCode = offline();
   else if (args[0] === '--live' && (args.length === 2 || (args.length === 3 && args[2] === '--search'))) {
-    const item = [...cases,...heldOut,...phase1].find(entry => entry.id === args[1]);
+    const item = [...cases,...heldOut,...phase1,...rc2].find(entry => entry.id === args[1]);
     if (!item) throw new Error('Unknown case. See evaluation/cases.json.');
     process.exitCode = await live(item, args[2] === '--search');
   } else throw new Error('Usage: node scripts/evaluate.mjs [--live CASE_ID [--search]]');

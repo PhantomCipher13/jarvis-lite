@@ -16,4 +16,6 @@ Keep request, retry, token, external-call and execution budgets bounded. Keep th
 
 Run the [local verification suite](docs/TESTING.md). Distinguish offline routing, simulated integrations, real provider responses and human-scored evaluations. Report only observed actions and results. Name blockers and incomplete functionality. Update architecture, changelog, roadmap and handover. Produce a verified Git checkpoint and source-only ZIP, inspect its entries and compare archive bytes with Git. Never deploy solely because tests pass.
 
+Preserve complete synthetic live questions and responses in a separately inspected review export when a phase requests independent scoring. Keep first attempts and diagnostic retests identifiable. Never publish private transcripts or upstream error bodies.
+
 Report features, changed files and design decisions, test and regression results, security findings, resource implications, migrations, commit and branch, rollback, limitations and the recommended next phase. Stop there.

@@ -23,6 +23,7 @@ export function capabilities(model: string, inference: boolean, search: boolean,
 export class Execution {
   modelAttempts = 0;
   modelResults = 0;
+  modelRetried = false;
   searchAttempted = false;
   searchSucceeded = false;
   cached = false;
@@ -40,6 +41,6 @@ export class Execution {
     return 'Execution · search ' + search + ' · sources ' + this.sources + (this.sources ? (this.synthesized ? ' · synthesized' : ' · excerpts only') : '') + ' · attached records ' + this.memory +
       ' · critical review ' + (this.reviewed ? 'completed' : 'not completed') +
       (this.providerFailure ? ' · provider failure' : '') + (this.budgetBlocked ? ' · budget reached' : '') +
-      (this.incomplete ? ' · incomplete' : '') + ' · Gemini attempts/results '+this.modelAttempts+'/'+this.modelResults;
+      (this.incomplete ? ' · incomplete' : '') + ' · Gemini attempts/results '+this.modelAttempts+'/'+this.modelResults+(this.modelRetried ? ' · transient retry attempted' : '');
   }
 }

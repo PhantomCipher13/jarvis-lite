@@ -178,7 +178,7 @@ export async function respond(text: string, lease: Lease, services: Services): P
         const multi = decompose(input).sections.length > 1;
         const changes:Changes = {};
         let message = result.text;
-        if (result.remaining.length && (multi || services.trace.incomplete || services.trace.sources > 0 || command==='/plan' || saved)) {
+        if (result.remaining.length && (multi || services.trace.providerFailure || services.trace.incomplete || services.trace.sources > 0 || command==='/plan' || saved)) {
           services.trace.incomplete = true;
           const retain = command === '/plan' || saved?.original !== undefined;
           changes.pending = JSON.stringify({digest:await fingerprint(input),ids:result.remaining,

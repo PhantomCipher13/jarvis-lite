@@ -1,5 +1,9 @@
 # Verification and testing
 
+## Phase 1 RC2 verification · 30 November 2026
+
+87 tests and 18 routing fixtures passed. Strict typechecking, populated 0004 compatibility, local D1 migrations and the workerd smoke test passed. The dry-run bundle was 129.08 KiB (40.49 KiB gzip). [Independent review packet and live results](RC2_REPORT.md)
+
 ## Phase 1 RC1 verification · 30 November 2026
 
 The final candidate passed 79 tests, all 18 offline routing fixtures, strict TypeScript checking and the workerd/local-D1 smoke test. Wrangler found no outstanding local migrations. The verification checkout used the existing pinned development tools. Bundle size measured 118.80 KiB, or 37.31 KiB gzip. Separate live evaluation used real providers and simulated Telegram. Human scores, production deployment parity and physical Android delivery remain open. [Per-case answers, timings and limitations](PHASE1_REPORT.md)

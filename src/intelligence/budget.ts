@@ -1,6 +1,6 @@
 import type { Env } from '../config/env.ts';
 import type { Database, Lease } from '../memory/repository.ts';
-import { ProviderError, type AIProvider } from '../providers/types.ts';
+import { ProviderError, TemporaryModelError, type AIProvider } from '../providers/types.ts';
 import type { ResearchProvider } from '../research/provider.ts';
 
 import { Execution } from './runtime.ts';
@@ -80,18 +80,28 @@ export class ExecutionBudget {
       const tokens = Math.min(request.maxOutputTokens ?? 1200, this.limits.perCall);
       if (!tokens) this.trace.budgetBlocked = true;
       if (!tokens) throw new ProviderError('The model output budget is zero. Check /usage.');
-      try { await this.reserve('model', tokens, request.purpose === 'classification'); }
-      catch (error) { this.trace.budgetBlocked = true; throw error; }
-      try {
-        this.attachedRecords = request.attachedRecords ?? 0;
-        let incomplete = false;
-        const text = await provider.generateResponse({ ...request, maxOutputTokens: tokens, onIncomplete: () => {
-          incomplete = true; this.trace.incomplete = true; request.onIncomplete?.();
-        } });
-        this.trace.modelResults++;
-        if (request.purpose === 'review' && !incomplete) this.trace.reviewed = true;
-        return text;
-      } catch (error) { this.trace.providerFailure = true; throw error; }
+      const attempt = async () => {
+        try { await this.reserve('model', tokens, request.purpose === 'classification'); }
+        catch (error) { this.trace.budgetBlocked = true; throw error; }
+        try {
+          this.attachedRecords = request.attachedRecords ?? 0;
+          let incomplete = false;
+          const text = await provider.generateResponse({ ...request, maxOutputTokens: tokens, onIncomplete: () => {
+            incomplete = true; this.trace.incomplete = true; request.onIncomplete?.();
+          } });
+          this.trace.modelResults++;
+          if (request.purpose === 'review' && !incomplete) this.trace.reviewed = true;
+          return text;
+        } catch (error) { this.trace.providerFailure = true; throw error; }
+      };
+      try { return await attempt(); } catch (error) {
+        if (!(error instanceof TemporaryModelError) || this.trace.modelRetried || request.purpose === 'classification' || this.deadline-Date.now()<1000) throw error;
+        const priorAttempts = this.trace.modelAttempts;
+        try { return await attempt(); } catch (second) {
+          if (priorAttempts === this.trace.modelAttempts && this.trace.budgetBlocked) throw error;
+          throw second;
+        } finally { this.trace.modelRetried = this.trace.modelAttempts > priorAttempts; }
+      }
     } };
   }
 

@@ -1,3 +1,4 @@
+import { checkedAdvice, evidenceDiscipline } from '../intelligence/evidence.ts';
 import type { AIProvider, AIRequest } from '../providers/types.ts';
 
 const role = `You are JARVIS Lite, a practical personal assistant for a developer and student.
@@ -22,9 +23,9 @@ export async function answer(provider: AIProvider, question: string, options: {
   const prompt = options.memory
     ? JSON.stringify({ selected_memory: options.memory, user_question: question })
     : question;
-  return provider.generateResponse({
+  return checkedAdvice(question, await provider.generateResponse({
     attachedRecords: options.memory ? 1 : 0,
-    system: role + '\n' + (options.manifest ?? '') + '\n' + (options.decision ? 'Use this decision workflow. ' : 'When the user asks for a decision: ') + decisionGuide,
+    system: evidenceDiscipline(question) + '\n' + role + '\n' + (options.manifest ?? '') + '\n' + (options.decision ? 'Use this decision workflow. ' : 'When the user asks for a decision: ') + decisionGuide,
     messages: [...(options.history ?? []), { role: 'user', text: prompt }],
-  });
+  }));
 }

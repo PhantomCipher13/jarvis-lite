@@ -30,6 +30,8 @@ Set these integer values under `vars` in `wrangler.jsonc`, or in local developme
 
 D1 makes each reservation atomically before network I/O. Failed attempts remain counted. A classifier reserves enough headroom for an answer. The execution window covers external intelligence work; Telegram delivery and D1 persistence have separate lifecycles. Output reservations bound requested generation, while input sizes are bounded by message, history and attachment limits. `/usage` reports local reservations. Provider dashboards report actual tokens, quota and charges.
 
+Quantitative lookups may request Markdown in the same basic Tavily call. research/quantity.ts selects whole metric/tier rows or scoped limit rows before synthesis. The adapter caps the HTTP body and per-source scan. intelligence/evidence.ts supplies business-stage guidance and narrow output guards. A transient Gemini 503 can re-enter inference once after a fresh D1 reservation and deadline check. Telegram delivery and research remain outside that retry. [RC2 verification](RC2_REPORT.md)
+
 ## Execution environments
 
 This release runs the advisory workflows in the cloud Worker. The provider interface, scoped data retrieval and server-side budgets are the integration points for a future local provider or Windows worker. Local, hybrid and offline execution will need device availability, secure transport, provider-specific grants and explicit failure policy. Calendar scheduling, proactive notifications and autonomous client actions are deferred.

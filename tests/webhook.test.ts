@@ -28,7 +28,7 @@ function setup(t: TestContext) {
     TELEGRAM_BOT_TOKEN: 'test-token', GEMINI_API_KEY: 'test-key', TAVILY_API_KEY: 'test-key',
   };
   const received: { host: string; data: any }[] = [];
-  const state = { modelText: 'Build the smaller project first.', failedSend: 0, sendAttempts: 0, modelStatus: 200 };
+  const state = { modelText: 'Build the smaller project first.', failedSend: 0, sendAttempts: 0, modelStatus: 200, modelSequence: [] as number[] };
   const fetcher: typeof fetch = async (input, init) => {
     const host = new URL(String(input)).hostname;
     const data = JSON.parse(String(init?.body));
@@ -40,7 +40,7 @@ function setup(t: TestContext) {
     }
     if (host === google) {
       return Response.json({ candidates: [{ content: { parts: [{ text: state.modelText }] }, finishReason: 'STOP' }] },
-        { status: state.modelStatus });
+        { status: state.modelSequence.shift() ?? state.modelStatus });
     }
     if (host === tavily) return Response.json({ results: [{
       title: 'D1 limits', url: 'https://docs.example.org/d1', content: 'The database has a daily read limit.',
@@ -203,4 +203,42 @@ test('burst limit prevents subsequent paid-capable provider requests for that ow
   assert.equal(h.calls(google).length, 0);
   await h.msg(14, 'Hi', 72);
   assert.equal(h.calls(google).length, 1);
+});
+
+test('one transient 503 retries only inference, charges both reservations and never repeats delivery', async t=>{
+  const h=setup(t); h.state.modelSequence=[503,200];
+  await h.msg(1,'/trace Explain a small pilot');
+  assert.equal(h.calls(google).length,2);
+  assert.equal(h.calls(telegram).length,1);
+  assert.match(h.latestReply(),/Gemini attempts\/results 2\/1 · transient retry attempted/);
+  assert.equal(h.raw.prepare('SELECT count(*) n FROM provider_usage').get()!.n,2);
+  await h.msg(1,'/trace Explain a small pilot');
+  assert.equal(h.calls(google).length,2);
+  assert.equal(h.calls(telegram).length,1);
+});
+
+test('persistent 503 saves only authorized state and stops after the single retry',async t=>{
+  const h=setup(t); h.state.modelStatus=503;
+  await h.msg(1,'/plan Explain a small pilot');
+  assert.equal(h.calls(google).length,2);
+  assert.match(h.latestReply(),/temporarily unavailable.*503/s);
+  assert.match(h.latestReply(),/Unfinished sections: 1/);
+  h.state.modelStatus=200;
+  await h.msg(2,'/continue');
+  assert.equal(h.calls(google).length,3);
+  assert.doesNotMatch(h.latestReply(),/Unfinished sections/);
+});
+
+test('a transient error cannot exceed remaining model, output, operation or time budgets', async t=>{
+  for (const limit of [{MAX_MODEL_CALLS_PER_DAY:'1'}, {MAX_OUTPUT_TOKENS_PER_DAY:'800'}, {MAX_EXTERNAL_CALLS_PER_UPDATE:'1'}, {MAX_EXECUTION_MS:'900'}]) {
+    const h=setup(t);Object.assign(h.env,limit);h.state.modelStatus=503;
+    await h.msg(1,'Explain a small pilot');
+    assert.equal(h.calls(google).length,1);
+    assert.match(h.latestReply(),/temporarily unavailable/);
+    const pending=JSON.parse(String(h.raw.prepare('SELECT payload FROM pending_plans').get()!.payload));
+    assert.equal(pending.original,undefined);
+  }
+  const h=setup(t);h.state.modelStatus=429;
+  await h.msg(1,'Explain a small pilot');
+  assert.equal(h.calls(google).length,1);assert.match(h.latestReply(),/usage limit/);
 });

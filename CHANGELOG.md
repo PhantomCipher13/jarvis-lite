@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1 RC2 · 30 November 2026
+
+Improved unit-aware pricing and limits retrieval, guarded cash and unsigned-proposal advice, and added a single budgeted retry for eligible Gemini 503s. Verified against 87 tests and six live scenarios. [Observed results](docs/RC2_REPORT.md)
+
+
 ## 0.2.1 RC1 · 30 November 2026
 
 Added server-selected research facts and retrieved citations, scoped compound planning, decimal money checks and evidence-aware continuation. The evaluation runner now records partial workflows and reserved output ceilings. The locally verified candidate remains pending owner acceptance. [Implementation and live evaluations](docs/PHASE1_REPORT.md)

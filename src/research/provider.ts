@@ -1,6 +1,7 @@
 import { isRecord, postJson } from "../providers/http.ts";
 import { ProviderError } from "../providers/types.ts";
 import { looksSensitive } from "../security/input.ts";
+import { matchesQuantity, quantitative, tablePassage } from "./quantity.ts";
 import { preparePublicQuery } from "./query.ts";
 
 export interface ResearchProvider {
@@ -14,6 +15,7 @@ interface Source {
   date: string | undefined;
   score: number | null;
   matches: number;
+  answersQuantity: boolean;
 }
 
 function cleanText(value: unknown, limit: number): string {
@@ -56,7 +58,7 @@ function matchTerm(word: string): string {
   return word.length > 4 && /[^s]s$/.test(word) ? word.slice(0, -1) : word;
 }
 
-function readSource(value: unknown, queryTerms: Set<string>): Source | undefined {
+function readSource(value: unknown, queryTerms: Set<string>, topic:string): Source | undefined {
   if (!isRecord(value) || typeof value.url !== "string" || value.url.length > 500) return;
   let url: URL;
   try {
@@ -70,14 +72,24 @@ function readSource(value: unknown, queryTerms: Set<string>): Source | undefined
   if (looksSensitive(String(value.title ?? '')) || looksSensitive(String(value.content ?? '')) || looksSensitive(url.href) ||
       /(?:[?&])[^=&]*(?:token|key|secret|signature|password|auth)[^=&]*=/i.test(url.search)) return;
   const title = cleanText(value.title, 100);
-  const excerpt = selectPassage(value.content, queryTerms);
+  const numeric = quantitative(topic);
+  const raw = numeric && typeof value.raw_content === 'string' ? value.raw_content.slice(0,48000) : '';
+  const table = numeric ? tablePassage(raw || String(value.content ?? ''),topic) : undefined;
+  let excerpt = table ? cleanText(table,650) : selectPassage(value.content, queryTerms);
+  if (numeric && !matchesQuantity(topic,excerpt)) {
+    // A complete relevant paragraph may be present in Markdown even when the search snippet missed it.
+    const paragraph = raw.split(/\n\s*\n/).find(p=>!p.includes('|') && p.length<=650 && matchesQuantity(topic,p)
+      && (!/\bfree\b/i.test(topic) || /\bfree\b/i.test(p)) && /[.!?]\s*$/.test(p));
+    if (paragraph && !looksSensitive(paragraph)) excerpt = cleanText(paragraph,650);
+  }
+  if (looksSensitive(excerpt)) return;
   if (!title || !excerpt) return;
   const timestamp = typeof value.published_date === "string" ? Date.parse(value.published_date) : NaN;
   const vocabulary = (title + " " + excerpt + " " + url.pathname).toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
   const words = new Set(vocabulary.map(matchTerm));
   const matches = [...queryTerms].filter(term => words.has(matchTerm(term))).length;
   const score = typeof value.score === "number" && value.score >= 0 && value.score <= 1 ? value.score : null;
-  return { title, excerpt, url, score, matches, date: Number.isFinite(timestamp) ? new Date(timestamp).toISOString().slice(0, 10) : undefined };
+  return { title, excerpt, url, score, matches, answersQuantity:numeric && matchesQuantity(topic,excerpt), date: Number.isFinite(timestamp) ? new Date(timestamp).toISOString().slice(0, 10) : undefined };
 }
 
 function documentationHost(source: Source): boolean {
@@ -106,7 +118,7 @@ function rankSources(sources: Source[], constrained: boolean, topic:string): Sou
     if (source.matches > 0) return true;
     if (source.score !== null) return source.score >= 0.65;
     return constrained || !matched;
-  }).sort((a, b) => Number(official(b))-Number(official(a)) || Number(documentationHost(b)) - Number(documentationHost(a))
+  }).sort((a, b) => Number(b.answersQuantity)-Number(a.answersQuantity) || Number(official(b))-Number(official(a)) || Number(documentationHost(b)) - Number(documentationHost(a))
     || b.matches - a.matches || (b.score ?? 0) - (a.score ?? 0));
   const seenLinks = new Set<string>();
   const seenPassages = new Set<string>();
@@ -200,28 +212,31 @@ export class TavilyResearchProvider implements ResearchProvider {
     const domain = filter?.[1]?.toLowerCase() ?? (officialQuota ? 'developers.cloudflare.com' : undefined);
     const stop = new Set("what is are which how the for and to with can you show find about now current latest compare versus".split(" "));
     const queryTerms = new Set((topic.toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) ?? []).filter(term => !stop.has(term)));
+    const numeric = quantitative(topic);
+    const focused = numeric ? topic.replace(/^(?:what is |the current )+/i,"").replace(/row[- ]read\b/gi,"rows read").replace(/\s*(?:[?!.]\s*)?(?:cite the source[.!]?)$/i,"").trim() : topic;
     const data = await postJson(this.fetcher, {
       service: "Tavily",
       endpoint: "https://api.tavily.com/search",
       headers: { Authorization: "Bearer " + this.apiKey },
       timeoutMs: 8000,
+      maxResponseBytes: 768 * 1024,
       body: {
         query: !domain && topic.length < 350 && /\bcloudflare\b/i.test(topic) && /\b(?:quotas?|limits?|pricing)\b/i.test(topic)
-          ? topic + ' site:developers.cloudflare.com' : topic,
+          ? focused + ' site:developers.cloudflare.com' : focused,
         ...(domain ? { include_domains: [domain] } : {}),
         search_depth: "basic",
         auto_parameters: false,
         max_results: 5,
         include_published_date: true,
         include_answer: false,
-        include_raw_content: false,
+        include_raw_content: numeric ? "markdown" : false,
       },
     });
     if (!isRecord(data) || !Array.isArray(data.results)) throw new ProviderError("Search returned an unreadable result.");
 
     const sources: Source[] = [];
     for (const result of data.results.slice(0, 5)) {
-      const source = readSource(result, queryTerms);
+      const source = readSource(result, queryTerms,topic);
       if (!source) continue;
       if (domain && source.url.hostname !== domain && !source.url.hostname.endsWith("." + domain)) continue;
       sources.push(source);

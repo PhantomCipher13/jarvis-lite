@@ -1,6 +1,7 @@
 import { ProviderError, type AIProvider } from '../providers/types.ts';
 import type { Execution } from '../intelligence/runtime.ts';
 
+import { quantitative, matchesQuantity } from './quantity.ts';
 import { findings, type SourceRecord } from './findings.ts';
 
 export function evidence(report: string):SourceRecord[] {
@@ -15,7 +16,7 @@ export async function synthesize(query: string, report: string, ai: AIProvider |
   if (!sources.length) return report;
   const fallback = (reason: string) => 'Source excerpts only · ' + reason + '\n\n' + report;
   if (!ai) return fallback('Gemini unavailable');
-  const candidates = sources.map(source=>({source:source.id, title:source.title, facts:findings(source,query)})).filter(s=>s.facts.length);
+  const candidates = sources.map(source=>({source:source.id, title:source.title, facts:findings(source,query).filter(fact=>!quantitative(query) || matchesQuantity(query,fact))})).filter(s=>s.facts.length);
   if (!candidates.length) return fallback('insufficient complete evidence for the requested scope');
   try {
     const response = await ai.generateResponse({

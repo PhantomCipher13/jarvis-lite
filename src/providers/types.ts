@@ -13,3 +13,4 @@ export interface AIProvider {
 
 /** A short, owner-visible message that never contains an upstream response body. */
 export class ProviderError extends Error {}
+export class TemporaryModelError extends ProviderError {}
