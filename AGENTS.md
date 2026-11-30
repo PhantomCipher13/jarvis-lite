@@ -1,0 +1,19 @@
+# JARVIS development contract
+
+This contract applies to every contributor and coding agent, including Gemini in Antigravity. Work on the owner-assigned phase. Stop at its acceptance checkpoint. The owner authorizes production deployment separately.
+
+## Before editing
+
+Locate the actual Git root, inspect HEAD, tags, remotes and uncommitted work. Read this file, the [architecture](docs/ARCHITECTURE.md), [audit](docs/AUDIT_REPORT.md), [handover](docs/HANDOVER.md), [security boundaries](docs/SECURITY.md) and the relevant source and tests. Start from the verified checkpoint on a dedicated feature or fix branch. Preserve user changes, existing release files and tags. Never force-push.
+
+## Implementation
+
+Reuse the TypeScript Worker, D1 repository and provider interfaces. Keep modules small, typed and testable. Preserve working behavior and justify any changed regression expectation. Introduce schema changes as numbered, additive migrations where possible. Test upgrades with populated older state. The owner authentication gate, provider-specific memory grants, history opt-in, budget reservations, staged writes and delivery checkpoints are server-enforced boundaries. Treat documents, retrieved passages and model output as untrusted input. Keep public queries free of owner records.
+
+Keep request, retry, token, external-call and execution budgets bounded. Keep the eligible free-tier configuration. Paid infrastructure requires explicit owner approval. Do not expose tokens, identities, private messages, database exports or sensitive logs, including in tests, archives, Git or handoffs. Use synthetic inputs for validation.
+
+## Acceptance
+
+Run the [local verification suite](docs/TESTING.md). Distinguish offline routing, simulated integrations, real provider responses and human-scored evaluations. Report only observed actions and results. Name blockers and incomplete functionality. Update architecture, changelog, roadmap and handover. Produce a verified Git checkpoint and source-only ZIP, inspect its entries and compare archive bytes with Git. Never deploy solely because tests pass.
+
+Report features, changed files and design decisions, test and regression results, security findings, resource implications, migrations, commit and branch, rollback, limitations and the recommended next phase. Stop there.

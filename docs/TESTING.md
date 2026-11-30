@@ -1,4 +1,22 @@
-# JARVIS Lite 0.2.0 verification
+# Verification and testing
+
+## Phase 0 verification · 30 November 2026
+
+Verified application checkpoint 59f4212aca09aa5a8b9b2d008afa42dd40f94826 from a clean Git export using Windows, Node 24.19.0, npm 11.17.0 and the existing pinned tools. A fresh dependency installation was not part of this run. From an extracted release, npm ci installs the lockfile.
+
+| Command | Result |
+| --- | --- |
+| npm run typecheck | Strict source checking passed. |
+| npm test | 69 passed, zero failed or skipped. The 57 prior scenarios remain, with 12 new reliability tests. |
+| npm run evaluate | 18/18 offline routing fixtures. No quality score. |
+| npm run db:local | Five local migrations applied. Wrangler subsequently reported no pending migrations. |
+| npm run test:runtime | Includes npm run bundle. The 113.93 KiB bundle (35.87 KiB gzip) passed in workerd with local D1 and intercepted provider/Telegram HTTP. |
+
+The changed regression expectations count the additional synthesis pass for fresh and cached research and expect numbered Telegram segments on retry. The previous context-isolation and exactly-once-after-acknowledgement assertions remain. Additional coverage exercises capability reporting, trace events, fallback, twelve-part continuation, TTL changes, restrictions and privacy. A separate smoke check upgraded a populated 0004 fixture to 0005.
+
+The package also exposes dev, db:remote and deploy. These are service or deployment commands rather than local verification. Named live evaluation is opt-in and consumes real account quotas. Provider success codes cannot establish factual quality. Preserve timeouts, fallbacks, token counts, actual call counts and separate human grades. [Live evidence and outstanding checks](AUDIT_REPORT.md) · [Evaluation rubric](../evaluation/README.md)
+
+## Archived v0.2.0 release verification
 
 **27 November 2026.** The local release passed 57 automated tests and all 18 offline evaluation cases. The packaged Worker ran under workerd with a local D1 binding. Telegram, Gemini and Tavily responses in these checks came from controlled fixtures. Live advice quality and production operation remain unverified.
 

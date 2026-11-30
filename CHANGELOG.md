@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1 development checkpoint · 30 November 2026
+
+Captured the existing candidate with runtime capability reporting, execution summaries, research synthesis, numbered Telegram replies, bounded continuation, configurable context retention and additive migration 0005. Phase 0 audited and documented this code. The audit found remaining evidence validation, arithmetic and routing defects. [Audit report](docs/AUDIT_REPORT.md)
+
 ## 0.2.0 · 27 November 2026
 
 - Added request routing across ten intelligence modes, selective reasoning and knowledge guidance, and an optional critical pass for consequential decisions.
