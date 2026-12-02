@@ -2,6 +2,7 @@ export interface AIRequest {
   maxOutputTokens?: number;
   purpose?: 'classification' | 'synthesis' | 'review';
   attachedRecords?: number;
+  onValidation?: (outcome:"removed optional link"|"withheld link")=>void;
   onIncomplete?: () => void;
   system: string;
   messages: { role: "user" | "assistant"; text: string }[];

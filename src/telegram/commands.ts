@@ -2,6 +2,8 @@ import { answer } from '../agent/assistant.ts';
 import { assignment, decompose, fingerprint, type Pending } from '../intelligence/assignment.ts';
 import type { Execution } from '../intelligence/runtime.ts';
 import { naturalMemory } from './natural-memory.ts';
+import { profileCommand, recallProfile } from '../memory/profile.ts';
+import { importCommand } from '../memory/import.ts';
 import { memoryCommand } from './memory-commands.ts';
 import { preparePublicQuery } from '../research/query.ts';
 import { DAY_LIMIT, MAX_INPUT, MINUTE_LIMIT } from '../config/env.ts';
@@ -31,6 +33,7 @@ Send a question, a plan to critique, or a choice you are weighing. Public questi
 /plan <request> — authorize a resumable plan for 24 hours
 /continue — resume a saved plan, or reply to your original request with /continue
 /context status or /context days <1–7> — inspect context or set retention
+/profile [field] · /import JSON — owner profile and previewed import
 /memoryhelp — permission controls, priorities, idea vault, journal, feedback and maintenance
 /usage — today's model, token and search reservations
 /clearcache — erase your temporary research cache
@@ -89,6 +92,8 @@ export async function respond(text: string, lease: Lease, services: Services): P
   const memorySize = { text: 'Use up to 1,200 characters for one saved item.' };
   const missing = { text: 'I could not find that memory ID in your saved items. Use /memories.' };
   try {
+    if(command==='/profile')return profileCommand(repo.db,owner,args);
+    if(command==='/import')return importCommand(repo.db,lease,args);
     if (command) {
       const memoryReply = await memoryCommand(command, args, lease, repo);
       if (memoryReply) return memoryReply;
@@ -173,7 +178,7 @@ export async function respond(text: string, lease: Lease, services: Services): P
         if (!input) return {text:'Include your question after '+command+'.'};
         if (/^(?:what (?:can you do|tools (?:do you have|are connected))|(?:list|show) your capabilities|do you have (?:access to |any )?(?:web research|persistent (?:storage|memory)|external tools))[?!. ]*$/i.test(input)) return {text:await services.manifest()};
         const result = await assignment(input,{ai,research,decision:command==='/decide',manifest:()=>services.manifest(true),
-          history:()=>repo.history(owner),
+          profile:field=>recallProfile(repo.db,owner,field),history:()=>repo.history(owner),
           relevant:(q,alignment)=>repo.relevant(owner,q,'gemini',alignment)},services.trace,saved);
         const multi = decompose(input).sections.length > 1;
         const changes:Changes = {};

@@ -24,6 +24,7 @@ export type Claim =
   | { kind: 'work'; lease: Lease; limited: boolean }
   | { kind: 'send'; lease: Lease; reply: string; cursor: number; format: number };
 export interface Changes {
+  writes?: Statement[];
   memory?: MemoryEdit;
   history?: { user: string; assistant: string };
   historyEnabled?: boolean;
@@ -45,7 +46,7 @@ const workGuard = `EXISTS (SELECT 1 FROM deliveries WHERE ${ownedLease} AND stat
 const utcDayStart = (now: number) => now - now % DAY;
 
 export class Repository {
-  private readonly db: Database;
+  readonly db: Database;
   private readonly now: () => number;
 
   constructor(db: Database, now: () => number = () => Math.floor(Date.now() / 1000)) {
@@ -61,6 +62,7 @@ export class Repository {
     return [
       this.sql(`UPDATE memories SET archived = 'owner retention period', share_provider = NULL
         WHERE archived IS NULL AND archive_after <= ?`, now),
+      this.sql('DELETE FROM import_previews WHERE expires_at <= ?',now),
       this.sql('DELETE FROM pending_plans WHERE expires_at <= ?', now),
       this.sql('DELETE FROM turns WHERE created_at <= ? - 86400 * coalesce((SELECT retention_days FROM owner_settings WHERE owner = turns.owner),7)', now),
       this.sql(`UPDATE deliveries SET state = 'done', reply = NULL, token = NULL, lease_until = 0
@@ -109,6 +111,10 @@ export class Repository {
     const { owner, updateId, token, memoryId } = lease;
     const guard = [owner, updateId, token, now] as const;
     const statements: Statement[] = [];
+    if (changes.writes?.length) {
+      // Abort the entire D1 transaction before any extension write on a stale delivery lease.
+      statements.push(this.sql(`SELECT CASE WHEN ${workGuard} THEN 1 ELSE json('expired lease') END`,...guard), ...changes.writes);
+    }
     if (changes.memory) statements.push(this.memoryMutation(lease, now, changes.memory));
 
     if (changes.retentionDays !== undefined) {

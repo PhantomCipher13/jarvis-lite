@@ -86,7 +86,7 @@ export class ExecutionBudget {
         try {
           this.attachedRecords = request.attachedRecords ?? 0;
           let incomplete = false;
-          const text = await provider.generateResponse({ ...request, maxOutputTokens: tokens, onIncomplete: () => {
+          const text = await provider.generateResponse({ ...request, onValidation:outcome=>{this.trace.validation=outcome;request.onValidation?.(outcome);}, maxOutputTokens: tokens, onIncomplete: () => {
             incomplete = true; this.trace.incomplete = true; request.onIncomplete?.();
           } });
           this.trace.modelResults++;

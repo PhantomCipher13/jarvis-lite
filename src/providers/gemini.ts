@@ -50,12 +50,21 @@ export class GeminiProvider implements AIProvider {
       throw new ProviderError("Gemini returned source-matched material. Try /research for cited sources.");
     }
     const parts = isRecord(candidate.content) ? candidate.content.parts : null;
-    const text = Array.isArray(parts)
+    let text = Array.isArray(parts)
       ? parts.filter(isRecord).filter(part => !part.thought && typeof part.text === "string")
           .map(part => part.text).join("").trim()
       : "";
     if (!text) throw new ProviderError("Gemini returned no answer text. Try a shorter question.");
+    if (!request.purpose && containsWebLink(text)) {
+      const lines=text.split('\n');
+      const remaining=lines.filter(line=>!/^\s*(?:optional link|further reading)\s*:\s*https?:\/\/[^\s]+\s*$/i.test(line)).join('\n').trim();
+      if(remaining && remaining!==text && !containsWebLink(remaining) && !/\[\d+\]|\b(?:sources?|citations?|references?|according to)\b/i.test(remaining)){
+        text=remaining+'\n\n[Optional unverified link omitted.]';
+        request.onValidation?.('removed optional link');
+      }
+    }
     if (containsWebLink(text)) {
+      request.onValidation?.('withheld link');
       throw new ProviderError("This answer included an unverified link. Use /research with the topic to retrieve cited sources.");
     }
     const shortened = candidate.finishReason === "MAX_TOKENS";

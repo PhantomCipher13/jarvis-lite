@@ -5,6 +5,7 @@ import { preparePublicQuery } from '../research/query.ts';
 import { looksSensitive } from '../security/input.ts';
 import { decisionGuide } from '../agent/assistant.ts';
 import { route, type Mode } from './routing.ts';
+import { fieldFor } from '../memory/profile.ts';
 import { checkedAdvice, evidenceDiscipline } from './evidence.ts';
 import { selectGuidance } from './library.ts';
 
@@ -15,6 +16,7 @@ export interface IntelligenceServices {
   relevant: (question: string, alignment: boolean) => Promise<Memory[]>;
   decision?: boolean;
   manifest?: () => Promise<string>;
+  profile?: (field:string)=>Promise<{records:Memory[];status:string}>;
   advisoryOnly?: boolean;
   extra?: string;
   findings?: string;
@@ -67,9 +69,12 @@ export async function orchestrate(question: string, deps: IntelligenceServices):
   const mode = deps.advisoryOnly && ['research','memory','quick'].includes(plan.mode) ? 'analytical' : !deps.advisoryOnly && plan.needsClassification ? await classify(ai, question) : plan.mode;
   const depth = mode !== 'quick' && plan.depth === 'quick' ? 'standard' : plan.depth;
   const guidance = selectGuidance(question, mode, depth);
-  const records = mode === 'quick' ? [] : (await deps.relevant(question,
+  const field=fieldFor(question);
+  const profile=field ? await deps.profile?.(field) : undefined;
+  const records = profile?.records.length ? profile.records : mode === 'quick' && !field ? [] : (await deps.relevant(question,
     ['alignment','strategic','analytical','business'].includes(mode))).filter(m => !looksSensitive(m.text)).slice(0, 5);
 
+  if(profile && !records.length && /what (?:do you know|can you tell me|is|are)|summari[sz]e|tell me about/i.test(question))return {text:profile.status,rememberTurn:false,answered:true};
   const prior = await deps.history();
   const history: HistoryMessage[] = [];
   for (let i = 0; i + 1 < prior.length; i += 2) {
@@ -78,7 +83,7 @@ export async function orchestrate(question: string, deps: IntelligenceServices):
       history.push(user, assistant);
     }
   }
-  const system = [adviser, evidenceDiscipline(question), await deps.manifest?.(), deps.extra, guidance.specialist, ...guidance.frameworks, ...guidance.knowledge,
+  const system = [adviser, profile?.status, evidenceDiscipline(question), await deps.manifest?.(), deps.extra, guidance.specialist, ...guidance.frameworks, ...guidance.knowledge,
     deps.decision || mode === 'strategic' || mode === 'analytical' ? 'Use this decision workflow. ' + decisionGuide : ''].filter(Boolean).join('\n');
   const content = records.length || deps.findings ? JSON.stringify({ question, public_findings:deps.findings,
     authorized_background: records.map(m => ({category:m.category, text:m.text.slice(0,1400)})) }) : question;

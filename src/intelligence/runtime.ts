@@ -24,6 +24,7 @@ export class Execution {
   modelAttempts = 0;
   modelResults = 0;
   modelRetried = false;
+  validation = "";
   searchAttempted = false;
   searchSucceeded = false;
   cached = false;
@@ -38,7 +39,7 @@ export class Execution {
 
   summary() {
     const search = this.cached ? 'cached evidence' : this.searchSucceeded ? 'succeeded' : this.searchAttempted ? 'attempted' : 'not run';
-    return 'Execution · search ' + search + ' · sources ' + this.sources + (this.sources ? (this.synthesized ? ' · synthesized' : ' · excerpts only') : '') + ' · attached records ' + this.memory +
+    return 'Execution · search ' + search + ' · sources ' + this.sources + (this.sources ? (this.synthesized ? ' · synthesized' : ' · excerpts only') : '') + ' · attached records ' + this.memory + (this.validation ? ' · '+this.validation : '') +
       ' · critical review ' + (this.reviewed ? 'completed' : 'not completed') +
       (this.providerFailure ? ' · provider failure' : '') + (this.budgetBlocked ? ' · budget reached' : '') +
       (this.incomplete ? ' · incomplete' : '') + ' · Gemini attempts/results '+this.modelAttempts+'/'+this.modelResults+(this.modelRetried ? ' · transient retry attempted' : '');
