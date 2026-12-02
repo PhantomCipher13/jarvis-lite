@@ -66,15 +66,15 @@ export async function orchestrate(question: string, deps: IntelligenceServices):
   if (looksSensitive(question)) return local('I kept this message local. Remove sensitive details before asking the cloud model, or use /remember to save a local note.');
   if (!deps.ai) return local('Chat needs the GEMINI_API_KEY secret. Memory commands are available.');
   const ai = deps.ai;
+  const field=fieldFor(question);
+  const profile=field ? await deps.profile?.(field) : undefined;
+  if(profile && !profile.records.length && /what (?:do you know|can you tell me|is|are)|summari[sz]e|tell me about/i.test(question))return {text:profile.status,rememberTurn:false,answered:true};
   const mode = deps.advisoryOnly && ['research','memory','quick'].includes(plan.mode) ? 'analytical' : !deps.advisoryOnly && plan.needsClassification ? await classify(ai, question) : plan.mode;
   const depth = mode !== 'quick' && plan.depth === 'quick' ? 'standard' : plan.depth;
   const guidance = selectGuidance(question, mode, depth);
-  const field=fieldFor(question);
-  const profile=field ? await deps.profile?.(field) : undefined;
   const records = profile?.records.length ? profile.records : mode === 'quick' && !field ? [] : (await deps.relevant(question,
     ['alignment','strategic','analytical','business'].includes(mode))).filter(m => !looksSensitive(m.text)).slice(0, 5);
 
-  if(profile && !records.length && /what (?:do you know|can you tell me|is|are)|summari[sz]e|tell me about/i.test(question))return {text:profile.status,rememberTurn:false,answered:true};
   const prior = await deps.history();
   const history: HistoryMessage[] = [];
   for (let i = 0; i + 1 < prior.length; i += 2) {

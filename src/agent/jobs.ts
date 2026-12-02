@@ -70,9 +70,11 @@ export async function jobCommand(command:string,args:string,lease:Lease,repo:Rep
   if(command==='/approve'&&!approved)return {text:'Approval expired, changed, used or incorrect. Use /run to inspect the current action.'};
   const decision=policy(step,true,approved);
   if(decision==='approval'){
-    return {text:'Awaiting approval · '+step.tool+'\n'+step.input+'\n/approve '+id+' '+hash,changes:{writes:[
-      db.prepare("UPDATE executive_jobs SET state='awaiting approval' WHERE owner=? AND id=?").bind(owner,id),
-      db.prepare('INSERT OR REPLACE INTO action_approvals(owner,job,step,payload,hash,created,expires) VALUES(?,?,?,?,?,unixepoch(),unixepoch()+600)').bind(owner,id,row.cursor,payload,hash)]}};
+    const text='Awaiting approval · '+step.tool+'\n'+step.input+'\n/approve '+id+' '+hash;
+    if(reusable && row.state==='awaiting approval')return {text};
+    const writes=[db.prepare("UPDATE executive_jobs SET state='awaiting approval' WHERE owner=? AND id=?").bind(owner,id)];
+    if(!reusable)writes.push(db.prepare('INSERT OR REPLACE INTO action_approvals(owner,job,step,payload,hash,created,expires) VALUES(?,?,?,?,?,unixepoch(),unixepoch()+600)').bind(owner,id,row.cursor,payload,hash));
+    return {text,changes:{writes}};
   }
   if(decision!=='allowed')return stop('failed','This action is disabled. No external write was executed.');
   const token=crypto.randomUUID();

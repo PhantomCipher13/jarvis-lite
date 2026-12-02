@@ -1,5 +1,7 @@
 # JARVIS development contract
 
+Release stabilization requires a private remote check, annotated tag verification, offline CI and a rehearsal against the populated production-compatible schema. Keep private recovery evidence in the operator workspace. [Stabilization procedure](docs/STABILIZATION.md)
+
 This contract applies to every contributor and coding agent, including Gemini in Antigravity. Work on the owner-assigned phase. Stop at its acceptance checkpoint. The owner authorizes production deployment separately.
 
 ## Before editing

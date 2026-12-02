@@ -1,5 +1,9 @@
 # Security and privacy
 
+## Executive release review
+
+Direct profile questions with no eligible field records return a local diagnostic. Re-inspecting an approval preserves its initial expiry. CI uses read-only repository permissions, immutable action revisions and synthetic inputs. Database recovery bookmarks, operator identifiers and credentials stay outside Git. [Review evidence](STABILIZATION.md)
+
 The 0.3.0 owner profile references existing memory IDs and grants. Import previews are local and expire after 15 minutes. Jobs, tasks and reminder state are owner-scoped. An approval binds a job, step, owner and exact action to a unique hash with a ten-minute expiry. Renewal issues a fresh hash. Model proposals can only become displayed suggestions. Explicit internal writes commit with approval consumption and delivery staging. External-write adapters and autonomous notification delivery are disabled. [Executive boundaries](V030_RC1.md)
 
 ## 0.2.1 baseline

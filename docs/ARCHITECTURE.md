@@ -1,5 +1,7 @@
 # Architecture and module contracts
 
+The stabilization pass preserves the Worker entry point and schema. Direct profile access diagnostics precede general contextual selection. Pending approvals retain the original absolute expiry until use or renewal after expiration. [Regression evidence](STABILIZATION.md)
+
 Telegram authentication, owner checks, per-user admission and a D1 delivery lease run first. Commands and a small grammar for explicit natural-language memory requests go to local handlers. The assignment handler decomposes recognized compound requests. Other text goes through the [router](../src/intelligence/routing.ts) and [orchestrator](../src/intelligence/orchestrator.ts).
 
 | Path | Behavior |

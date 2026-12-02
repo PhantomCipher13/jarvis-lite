@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0 RC1 stabilization · 2 December 2026
+
+Preserved the expiry of pending action approvals and stopped direct profile lookups from substituting unrelated records after revocation. Added a read-only GitHub Actions workflow and regression coverage for a populated upgrade and interrupted migration. [Review and rehearsal](docs/STABILIZATION.md)
+
 ## 0.3.0 RC1 · 2 December 2026
 
 Added structured profile fields, previewed import, owner-directed jobs with single-use approvals, task and milestone tracking, local planning and reminder storage. [Release evidence](docs/V030_RC1.md)

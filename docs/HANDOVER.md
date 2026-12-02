@@ -1,5 +1,9 @@
 # JARVIS Lite handover for Gemini in Antigravity
 
+## Current stabilization handoff
+
+Use the candidate on fix/v0.3.0-release-stabilization. Fresh production inspection found schema 0004. The pending sequence is 0005, 0006, 0007 and 0008. The earlier RC2-only instructions below describe a historical checkpoint. [Exact upgrade, rollback and Android checks](STABILIZATION.md)
+
 Open the directory containing this project's package.json and AGENTS.md as the repository root. The private deployment workspace is separate from this source repository.
 
 | Reference | Meaning |

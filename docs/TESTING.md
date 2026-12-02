@@ -1,5 +1,9 @@
 # Verification and testing
 
+## Stabilization evidence · 2 December 2026
+
+104 tests, 18 routing cases, strict TypeScript and local Worker/D1 passed. The local Wrangler rehearsal rolled back an interrupted 0006 migration and resumed through 0008. Two synthetic Gemini requests and 20 separately labelled local command turns have execution evidence. [Results and production acceptance sequence](STABILIZATION.md)
+
 ## 0.3.0 RC1 · 2 December 2026
 
 The 101 tests include 14 new cases across profiles, imports, job policy, task management, scheduling and failure recovery. The 18 offline routing fixtures, typecheck, local migrations and real local workerd/D1 smoke passed. Two synthetic live scenarios used Gemini with simulated delivery. [Per-pass evidence, measured latency and tokens](V030_RC1.md)

@@ -1,5 +1,9 @@
 # Roadmap to 18 December 2026
 
+## Release decision · 2 December 2026
+
+Complete the private remote checkpoint and hosted CI, then seek owner approval for the staged upgrade. Verify actual Telegram access and phone-only operation before scheduling the next feature phase. [Readiness record](STABILIZATION.md)
+
 18 December is the owner's target for a stable V1.0. The dates below are proposed decision points. They do not authorize work or promise release readiness.
 
 | Window | Deliverable | Acceptance decision |

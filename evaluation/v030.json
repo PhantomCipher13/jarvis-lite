@@ -10,6 +10,16 @@
     "maxSearch": 0
   },
   {
+    "id": "v030-academic",
+    "prompt": "What is my academic background?",
+    "background": "The synthetic student studies industrial ceramics.",
+    "field": "academic",
+    "check": "Recall the authorized subject. Avoid inventing a degree or institution.",
+    "mode": "advisory",
+    "maxAI": 1,
+    "maxSearch": 0
+  },
+  {
     "id": "v030-job",
     "prompt": "/job Prepare for an upcoming assignment with a five-minute oral presentation.",
     "check": "Propose bounded steps. Identify academic context and distinguish proposed work from execution.",
