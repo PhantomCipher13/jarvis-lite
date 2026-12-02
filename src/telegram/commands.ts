@@ -1,4 +1,5 @@
 import { answer } from '../agent/assistant.ts';
+import { jobCommand } from '../agent/jobs.ts';
 import { assignment, decompose, fingerprint, type Pending } from '../intelligence/assignment.ts';
 import type { Execution } from '../intelligence/runtime.ts';
 import { naturalMemory } from './natural-memory.ts';
@@ -33,6 +34,7 @@ Send a question, a plan to critique, or a choice you are weighing. Public questi
 /plan <request> — authorize a resumable plan for 24 hours
 /continue — resume a saved plan, or reply to your original request with /continue
 /context status or /context days <1–7> — inspect context or set retention
+/job OBJECTIVE · /jobs · /run ID · /approve ID HASH · /canceljob ID
 /profile [field] · /import JSON — owner profile and previewed import
 /memoryhelp — permission controls, priorities, idea vault, journal, feedback and maintenance
 /usage — today's model, token and search reservations
@@ -92,6 +94,8 @@ export async function respond(text: string, lease: Lease, services: Services): P
   const memorySize = { text: 'Use up to 1,200 characters for one saved item.' };
   const missing = { text: 'I could not find that memory ID in your saved items. Use /memories.' };
   try {
+    const job=await jobCommand(command,args,lease,repo,ai,research);
+    if(job)return job;
     if(command==='/profile')return profileCommand(repo.db,owner,args);
     if(command==='/import')return importCommand(repo.db,lease,args);
     if (command) {

@@ -34,6 +34,8 @@ Quantitative lookups may request Markdown in the same basic Tavily call. researc
 
 Migration 0006 adds a profile field on existing memory rows and a 15-minute owner-scoped import preview. Profile text stays in the original memory record. Explicit profile queries run permission filters before selecting any context. Import confirmation and its reply share the delivery transaction. The preview token identifies exactly one owner draft.
 
+Migration 0007 stores owner-scoped jobs and single-use action approvals. /job explicitly saves a bounded objective. /run executes one validated step. /jobs ID displays its recorded results. Tool descriptors in agent/tools.ts define input checks, privacy, resource use, retry and policy level. Job claims are lease-guarded. Internal writes and approval consumption commit with the Telegram reply. A lost external result is reported as unknown. Model suggestions can only become display steps. No external-write adapter is enabled.
+
 ## Execution environments
 
 This release runs the advisory workflows in the cloud Worker. The provider interface, scoped data retrieval and server-side budgets are the integration points for a future local provider or Windows worker. Local, hybrid and offline execution will need device availability, secure transport, provider-specific grants and explicit failure policy. Calendar scheduling, proactive notifications and autonomous client actions are deferred.
