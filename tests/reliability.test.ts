@@ -43,7 +43,7 @@ function setup(t:TestContext, overrides={}) {
 test('capabilities distinguish missing adapters, owner policy and configuration without provider I/O',async t=>{
   const h=setup(t,{GEMINI_API_KEY:'',TAVILY_API_KEY:''});
   const result=await h.send('/capabilities');
-  assert.match(result,/0.2.1/); assert.match(result,/D1 memory/); assert.match(result,/search unavailable/);
+  assert.match(result,/0\.3\.0-rc\.1/); assert.match(result,/D1 memory/); assert.match(result,/search unavailable/);
   assert.match(result,/conversation disabled/); assert.equal(h.requests.length+h.searches.length,0);
   await h.send('/context on'); assert.match(await h.send('What can you do?'),/conversation enabled/);
 });

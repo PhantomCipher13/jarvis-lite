@@ -62,9 +62,6 @@ export class Repository {
     return [
       this.sql(`UPDATE memories SET archived = 'owner retention period', share_provider = NULL
         WHERE archived IS NULL AND archive_after <= ?`, now),
-      this.sql('DELETE FROM action_approvals WHERE expires < ? - 86400',now),
-      this.sql('DELETE FROM executive_jobs WHERE expires < ? - 604800',now),
-      this.sql('DELETE FROM import_previews WHERE expires_at <= ?',now),
       this.sql('DELETE FROM pending_plans WHERE expires_at <= ?', now),
       this.sql('DELETE FROM turns WHERE created_at <= ? - 86400 * coalesce((SELECT retention_days FROM owner_settings WHERE owner = turns.owner),7)', now),
       this.sql(`UPDATE deliveries SET state = 'done', reply = NULL, token = NULL, lease_until = 0
@@ -74,7 +71,11 @@ export class Repository {
   }
 
   async cleanup(): Promise<void> {
-    await this.db.batch(this.expiryStatements(this.now()));
+    const now=this.now();
+    await this.db.batch([...this.expiryStatements(now),
+      this.sql('DELETE FROM action_approvals WHERE expires < ? - 86400',now),
+      this.sql('DELETE FROM executive_jobs WHERE expires < ? - 604800',now),
+      this.sql('DELETE FROM import_previews WHERE expires_at<=?',now)]);
   }
 
   async claim(owner: string, updateId: number, perMinute = 12, perDay = 90): Promise<Claim> {
@@ -116,6 +117,9 @@ export class Repository {
     if (changes.writes?.length) {
       // Abort the entire D1 transaction before any extension write on a stale delivery lease.
       statements.push(this.sql(`SELECT CASE WHEN ${workGuard} THEN 1 ELSE json('expired lease') END`,...guard), ...changes.writes);
+    }
+    if(changes.memory?.op==='delete'){
+      statements.push(this.sql(`UPDATE executive_tasks SET milestone=NULL WHERE owner=? AND milestone IN (SELECT id FROM milestones WHERE owner=? AND goal=?) AND ${workGuard}`,owner,owner,changes.memory.id,...guard));
     }
     if (changes.memory) statements.push(this.memoryMutation(lease, now, changes.memory));
 

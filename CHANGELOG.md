@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0 RC1 · 2 December 2026
+
+Added structured profile fields, previewed import, owner-directed jobs with single-use approvals, task and milestone tracking, local planning and reminder storage. [Release evidence](docs/V030_RC1.md)
+
+
 ## 0.2.1 RC2 · 30 November 2026
 
 Improved unit-aware pricing and limits retrieval, guarded cash and unsigned-proposal advice, and added a single budgeted retry for eligible Gemini 503s. Verified against 87 tests and six live scenarios. [Observed results](docs/RC2_REPORT.md)

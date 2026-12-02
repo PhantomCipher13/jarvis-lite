@@ -30,7 +30,7 @@ test('approvals bind exact payload, owner, expiry and apply the local mutation o
     h.raw.exec("UPDATE executive_jobs SET steps='[{\"tool\":\"memory.note\",\"input\":\"altered\"}]'");
     assert.match(await h.send(cmd),/incorrect/);cmd=await grant();
     h.raw.exec('UPDATE action_approvals SET expires=1'); assert.match(await h.send(cmd),/expired/);
-    cmd=await grant();assert.match(await h.send(cmd),/Saved an unshared/);assert.match(await h.send(cmd),/completed/);
+    const expired=cmd;cmd=await grant();assert.notEqual(cmd,expired);assert.match(await h.send(expired),/incorrect/);assert.match(await h.send(cmd),/Saved an unshared/);assert.match(await h.send(cmd),/completed/);
     assert.equal(h.raw.prepare('SELECT count(*) n FROM memories WHERE share_provider IS NULL').get()!.n,1);
     assert.ok(h.raw.prepare('SELECT used FROM action_approvals').get()!.used);
   }finally{h.close();}

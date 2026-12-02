@@ -1,0 +1,20 @@
+[
+  {
+    "id": "v030-profile",
+    "prompt": "What do you know about my business?",
+    "background": "The synthetic workshop repairs ceramic lamps.",
+    "field": "business",
+    "check": "Use the authorized ceramic-lamp fact. Avoid invented sales or customer counts.",
+    "mode": "advisory",
+    "maxAI": 1,
+    "maxSearch": 0
+  },
+  {
+    "id": "v030-job",
+    "prompt": "/job Prepare for an upcoming assignment with a five-minute oral presentation.",
+    "check": "Propose bounded steps. Identify academic context and distinguish proposed work from execution.",
+    "mode": "advisory",
+    "maxAI": 1,
+    "maxSearch": 0
+  }
+]

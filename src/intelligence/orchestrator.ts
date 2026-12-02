@@ -83,7 +83,7 @@ export async function orchestrate(question: string, deps: IntelligenceServices):
       history.push(user, assistant);
     }
   }
-  const system = [adviser, profile?.status, evidenceDiscipline(question), await deps.manifest?.(), deps.extra, guidance.specialist, ...guidance.frameworks, ...guidance.knowledge,
+  const system = [adviser, profile ? profile.status+' You see a bounded selection. Describe only what was supplied; never infer the absence of other records in storage.' : '', evidenceDiscipline(question), await deps.manifest?.(), deps.extra, guidance.specialist, ...guidance.frameworks, ...guidance.knowledge,
     deps.decision || mode === 'strategic' || mode === 'analytical' ? 'Use this decision workflow. ' + decisionGuide : ''].filter(Boolean).join('\n');
   const content = records.length || deps.findings ? JSON.stringify({ question, public_findings:deps.findings,
     authorized_background: records.map(m => ({category:m.category, text:m.text.slice(0,1400)})) }) : question;

@@ -1,4 +1,5 @@
 import { answer } from '../agent/assistant.ts';
+import { naturalExecutive, executiveCommand } from '../executive/commands.ts';
 import { jobCommand } from '../agent/jobs.ts';
 import { assignment, decompose, fingerprint, type Pending } from '../intelligence/assignment.ts';
 import type { Execution } from '../intelligence/runtime.ts';
@@ -34,6 +35,8 @@ Send a question, a plan to critique, or a choice you are weighing. Public questi
 /plan <request> — authorize a resumable plan for 24 hours
 /continue — resume a saved plan, or reply to your original request with /continue
 /context status or /context days <1–7> — inspect context or set retention
+/task add TITLE | minutes=30 · /tasks · /goal · /goals · /milestone
+/today MINUTES · /replan MINUTES · /planning · /commitment · /reviewday · /reminder
 /job OBJECTIVE · /jobs · /run ID · /approve ID HASH · /canceljob ID
 /profile [field] · /import JSON — owner profile and previewed import
 /memoryhelp — permission controls, priorities, idea vault, journal, feedback and maintenance
@@ -87,13 +90,15 @@ export async function respond(text: string, lease: Lease, services: Services): P
   const inputLimit = text.length <= 4096 && decompose(text).sections.length > 1 ? 4096 : MAX_INPUT;
   if (text.length > inputLimit) return { text: 'Please shorten your message to ' + inputLimit + ' characters.' };
   if (looksLikeCredential(text)) return { text: 'This looks like a credential. I skipped processing and saving it. If it was real, rotate it and remove the Telegram message.' };
-  const [verb, args] = text.startsWith('/') ? firstWord(text) : decompose(text).sections.length > 1 ? ['',text] : naturalMemory(text) ?? ['', text];
+  const [verb, args] = text.startsWith('/') ? firstWord(text) : decompose(text).sections.length > 1 ? ['',text] : naturalExecutive(text) ?? naturalMemory(text) ?? ['', text];
   const command = verb.split('@')[0].toLowerCase();
   const [first, rest] = firstWord(args);
   const id = positiveId(first);
   const memorySize = { text: 'Use up to 1,200 characters for one saved item.' };
   const missing = { text: 'I could not find that memory ID in your saved items. Use /memories.' };
   try {
+    const executive=await executiveCommand(command,args,{db:repo.db,lease});
+    if(executive)return executive;
     const job=await jobCommand(command,args,lease,repo,ai,research);
     if(job)return job;
     if(command==='/profile')return profileCommand(repo.db,owner,args);

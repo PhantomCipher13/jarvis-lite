@@ -10,7 +10,7 @@ interface Reply {text:string;changes?:Changes}
 const now=()=>Math.floor(Date.now()/1000);
 
 async function plan(objective:string,ai?:AIProvider):Promise<{steps:Step[];method:string}>{
-  for(const [prefix,tool] of [['research ','research.public'],['note ','memory.note'],['external draft ','external.write']]){
+  for(const [prefix,tool] of [['research ','research.public'],['note ','memory.note'],['task ','task.add'],['external draft ','external.write']]){
     if(objective.startsWith(prefix))return {steps:[{tool,input:objective.slice(prefix.length)}],method:'Owner request'};
   }
   const academic=/assignment|exam|study|academic/i.test(objective);
@@ -62,9 +62,11 @@ export async function jobCommand(command:string,args:string,lease:Lease,repo:Rep
   if(row.state==='running' && row.lease_until>now())return {text:'This job step is already running.'};
   if(row.state==='running' && (row.attempts>=2||tools[step.tool].retry==='never'))return stop('partially completed','Interrupted attempt. Its result is unknown. No automatic replay.');
   const payload=JSON.stringify([owner,id,row.cursor,step.tool,step.input]);
-  const hash=await fingerprint(payload);
+
   const approval=await db.prepare('SELECT hash,payload,expires,used FROM action_approvals WHERE owner=? AND job=? AND step=?').bind(owner,id,row.cursor).first<{hash:string;payload:string;expires:number;used:number|null}>();
-  const approved=command==='/approve' && match[2]===hash && approval?.hash===hash && approval.payload===payload && approval.used===null && approval.expires>now();
+  const reusable=approval && approval.payload===payload && approval.used===null && approval.expires>now();
+  const hash=reusable ? approval.hash : await fingerprint(JSON.stringify([payload,crypto.randomUUID()]));
+  const approved=Boolean(command==='/approve' && reusable && match[2]===hash);
   if(command==='/approve'&&!approved)return {text:'Approval expired, changed, used or incorrect. Use /run to inspect the current action.'};
   const decision=policy(step,true,approved);
   if(decision==='approval'){
@@ -83,11 +85,14 @@ export async function jobCommand(command:string,args:string,lease:Lease,repo:Rep
   }
   const tool=tools[step.tool];
   let output:Reply;
-  const started=Date.now();
+  let timer:ReturnType<typeof setTimeout>|undefined;
   try {
-    output=await tool.run(step.input,{db,owner,research});
-    if(Date.now()-started>tool.timeoutMs)throw Error('deadline');
+    // Tools return proposed writes. A late result cannot commit them after a timeout.
+    output=await Promise.race([tool.run(step.input,{db,lease,owner,research}),new Promise<never>((_,reject)=>{
+      timer=setTimeout(()=>reject(Error('deadline')),tool.timeoutMs);
+    })]);
   }catch{return stop(row.cursor?'partially completed':'failed','Tool unavailable or execution budget reached. No successful result was recorded.');}
+  finally{clearTimeout(timer);}
   const partial=step.tool==='research.public' && /excerpts only|no usable sources/i.test(output.text);
   const state=partial?'partially completed':row.cursor+1===steps.length?'completed':'pending';
   const results=[...JSON.parse(row.results),{tool:step.tool,status:partial?'partial':'completed',summary:output.text.slice(0,600)}];

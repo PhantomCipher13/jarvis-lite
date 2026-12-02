@@ -1,4 +1,8 @@
-# Security and privacy in the 0.2.1 candidate
+# Security and privacy
+
+The 0.3.0 owner profile references existing memory IDs and grants. Import previews are local and expire after 15 minutes. Jobs, tasks and reminder state are owner-scoped. An approval binds a job, step, owner and exact action to a unique hash with a ten-minute expiry. Renewal issues a fresh hash. Model proposals can only become displayed suggestions. Explicit internal writes commit with approval consumption and delivery staging. External-write adapters and autonomous notification delivery are disabled. [Executive boundaries](V030_RC1.md)
+
+## 0.2.1 baseline
 
 The Worker verifies the Telegram webhook secret and checks the numeric sender against the allowlist in a private chat before accessing D1 or calling a provider. Each deployer controls the bot, database and keys. Keep secrets in Wrangler secrets or the ignored local configuration. The project includes no production credentials.
 

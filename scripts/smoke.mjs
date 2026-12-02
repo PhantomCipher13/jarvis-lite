@@ -101,6 +101,13 @@ try {
   assert.equal(searches, 2);
   assert.equal((await update(11, '/usage')).status, 200);
   assert.match(replies.at(-1), /Search calls 2\/10/);
+  assert.equal((await update(12, '/task add Draft synthetic assignment | minutes=30')).status,200);
+  assert.equal((await update(12, '/task add Draft synthetic assignment | minutes=30')).status,200);
+  assert.equal((await db.prepare('SELECT count(*) n FROM executive_tasks').first()).n,1);
+  assert.equal((await update(13,'/today 2037-01-12 09:00-12:00')).status,200);
+  assert.match(replies.at(-1),/Suggested.*Draft synthetic assignment/);
+  assert.equal((await update(14,'/goal add Synthetic milestone goal')).status,200);
+  assert.equal((await db.prepare('SELECT count(*) n FROM executive_goals').first()).n,1);
   console.log('Runtime smoke passed for authenticated decisions, automatic research, D1 permissions, budgets and delivery replay.');
 } finally {
   await runtime.dispose();

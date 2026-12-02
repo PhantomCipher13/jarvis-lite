@@ -6,6 +6,7 @@ const cases = JSON.parse(readFileSync(new URL('../evaluation/cases.json', import
 const heldOut = JSON.parse(readFileSync(new URL('../evaluation/held-out.json', import.meta.url), 'utf8'));
 const phase1 = JSON.parse(readFileSync(new URL('../evaluation/phase1.json', import.meta.url),'utf8'));
 const rc2 = JSON.parse(readFileSync(new URL('../evaluation/rc2.json', import.meta.url),'utf8'));
+const executive = JSON.parse(readFileSync(new URL('../evaluation/v030.json',import.meta.url),'utf8'));
 const criteria = ['factualAccuracy', 'alternatives', 'riskAwareness', 'contextualRelevance', 'actionability', 'uncertainty', 'resourceEfficiency'];
 const args = process.argv.slice(2);
 
@@ -94,6 +95,7 @@ async function live(item, searchAllowed) {
       const saved = await send('/remember goal ' + item.background);
       const id = /#(\d+)/.exec(saved)?.[1];
       if (!id || !(await send('/share ' + id + ' gemini')).includes('Authorized')) throw new Error('Synthetic memory setup failed.');
+      if(item.field && !(await send('/profile link '+id+' '+item.field)).startsWith('Linked memory'))throw new Error('Synthetic profile setup failed.');
     }
     const start = performance.now();
     const turns = [];
@@ -125,7 +127,7 @@ async function live(item, searchAllowed) {
 try {
   if (!args.length) process.exitCode = offline();
   else if (args[0] === '--live' && (args.length === 2 || (args.length === 3 && args[2] === '--search'))) {
-    const item = [...cases,...heldOut,...phase1,...rc2].find(entry => entry.id === args[1]);
+    const item = [...cases,...heldOut,...phase1,...rc2,...executive].find(entry => entry.id === args[1]);
     if (!item) throw new Error('Unknown case. See evaluation/cases.json.');
     process.exitCode = await live(item, args[2] === '--search');
   } else throw new Error('Usage: node scripts/evaluate.mjs [--live CASE_ID [--search]]');

@@ -1,12 +1,13 @@
+import { taskCommand } from '../executive/tasks.ts';
 import { profileCommand, fields } from '../memory/profile.ts';
 import { preparePublicQuery } from '../research/query.ts';
 import type { ResearchProvider } from '../research/provider.ts';
-import type { Changes, Database } from '../memory/repository.ts';
+import type { Changes, Database, Lease } from '../memory/repository.ts';
 import { looksSensitive } from '../security/input.ts';
 
 export type Level=0|1|2|3;
 export interface Step {tool:string;input:string}
-interface Context {owner:string;db:Database;research?:ResearchProvider}
+interface Context {owner:string;db:Database;lease:Lease;research?:ResearchProvider}
 interface Result {text:string;changes?:Changes}
 interface Tool {
   description:string; schema:string; valid:(input:string)=>boolean; output:'text'; level:Level;
@@ -21,6 +22,8 @@ export const tools:Readonly<Record<string,Tool>>=Object.freeze({
     run:(s,c)=>profileCommand(c.db,c.owner,s)},
   'plan.suggest':{...local,description:'Show a proposed action to the owner',schema:'nonempty text <=320',valid:bounded,level:0,effect:'read',
     run:async s=>({text:'Suggestion: '+s})},
+  'task.add':{...local,description:'Create a single approved internal task',schema:'plain task title, 1–160 characters',valid:s=>bounded(s)&&s.length<=160&&!s.includes('|'),level:1,effect:'internal-write',
+    run:async(s,c)=>taskCommand('/task','add '+s,c)},
   'memory.note':{...local,description:'Save one approved local note',schema:'nonempty text <=320',valid:bounded,level:1,effect:'internal-write',
     run:async s=>({text:'Saved an unshared local note.',changes:{memory:{op:'save',category:'note',text:s}}})},
   'research.public':{...local,description:'Search the exact owner-supplied public question',schema:'public query <=320',valid:s=>{try{return bounded(s)&&!!preparePublicQuery(s);}catch{return false;}},

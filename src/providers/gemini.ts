@@ -7,7 +7,7 @@ function containsWebLink(text: string): boolean {
     || /\b[\w-]+(?:\.[\w-]+)*\.(?:com|org|net|edu|gov|io|dev|app|co|ai|in|uk|de|info|xyz|test)(?=[/?#\s.,:;!?)\]]|$)/i.test(text)
     || /\b[\w-]+(?:\.[\w-]+)*\.[a-z]{2,63}[/?#][^\s]*/i.test(text)
     || (/\b(?:sources?|verified|citations?|references?|according to)\b/i.test(text)
-      && /[\p{L}\d-]+\.[\p{L}]{2,63}\b/u.test(text));
+      && /[\p{L}\d-]+\.[\p{L}]{2,63}\b/u.test(text.replace(/\b(?:node|next|vue|nuxt)\.js\b/gi,'JavaScript runtime')));
 }
 
 export class GeminiProvider implements AIProvider {

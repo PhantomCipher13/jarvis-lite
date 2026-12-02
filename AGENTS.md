@@ -12,6 +12,10 @@ Reuse the TypeScript Worker, D1 repository and provider interfaces. Keep modules
 
 Keep request, retry, token, external-call and execution budgets bounded. Keep the eligible free-tier configuration. Paid infrastructure requires explicit owner approval. Do not expose tokens, identities, private messages, database exports or sensitive logs, including in tests, archives, Git or handoffs. Use synthetic inputs for validation.
 
+## Executive extensions
+
+Add new job tools through the typed registry and policy evaluator. Keep provider calls behind the existing budget wrappers. Only server-defined handlers may return writes, and each must bind the owner. Commit staged internal changes with the delivery lease. Validate changed approvals and interrupted jobs with local fixtures. Keep scheduler delivery disabled until a separate approved phase.
+
 ## Acceptance
 
 Run the [local verification suite](docs/TESTING.md). Distinguish offline routing, simulated integrations, real provider responses and human-scored evaluations. Report only observed actions and results. Name blockers and incomplete functionality. Update architecture, changelog, roadmap and handover. Produce a verified Git checkpoint and source-only ZIP, inspect its entries and compare archive bytes with Git. Never deploy solely because tests pass.

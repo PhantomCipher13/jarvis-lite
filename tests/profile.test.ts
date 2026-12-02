@@ -58,5 +58,6 @@ test('Gemini can omit an optional standalone link and still rejects a factual so
   const input={system:'advice',messages:[{role:'user' as const,text:'A project question'}],onValidation:(v:string)=>outcomes.push(v)};
   assert.match(await model.generateResponse(input),/Use a small test.*omitted/s);
   answer='Verified source: https://example.org/';await assert.rejects(model.generateResponse(input),/unverified link/);
+  answer='Your saved project references Node.js.';assert.equal(await model.generateResponse(input),answer);
   assert.deepEqual(outcomes,['removed optional link','withheld link']);
 });

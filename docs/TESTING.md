@@ -1,5 +1,9 @@
 # Verification and testing
 
+## 0.3.0 RC1 · 2 December 2026
+
+The 101 tests include 14 new cases across profiles, imports, job policy, task management, scheduling and failure recovery. The 18 offline routing fixtures, typecheck, local migrations and real local workerd/D1 smoke passed. Two synthetic live scenarios used Gemini with simulated delivery. [Per-pass evidence, measured latency and tokens](V030_RC1.md)
+
 ## Phase 1 RC2 verification · 30 November 2026
 
 87 tests and 18 routing fixtures passed. Strict typechecking, populated 0004 compatibility, local D1 migrations and the workerd smoke test passed. The dry-run bundle was 129.08 KiB (40.49 KiB gzip). [Independent review packet and live results](RC2_REPORT.md)

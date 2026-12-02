@@ -10,6 +10,10 @@ Open the directory containing this project's package.json and AGENTS.md as the r
 
 The archived Phase 1 RC1 is on fix/phase1-intelligence-rc. Verify the commit using git rev-parse HEAD or the Git archive comment. The 12 synthetic questions and reference checks were frozen at 278b903. See the [implementation and live results](PHASE1_REPORT.md) and [module interfaces](ARCHITECTURE.md). The original paid-to-free, decimal and compound-list defects now have regressions. The remaining priority is the unanswered numeric D1 lookup and overconfident commercial advice. The next implementation or rollout requires a separate owner decision.
 
+## 0.3.0 RC1 local handover
+
+Use feature/v0.3.0-executive for independent review. Pass A and Pass B are separate verified commits. The final ZIP embeds the Pass C commit. Keep v0.2.1-rc2 available independently. Verify the ledger against the exact release migration directory, since an older private deployment checkout can report no pending migrations even when the candidate contains additional files. [Release report and limitations](V030_RC1.md)
+
 ## RC2 operator handoff
 
 The new candidate is on fix/phase1-rc2-stabilization, based on RC1 at 3618903. Five fresh cases were frozen at 9c81b15. Read the [RC2 report](RC2_REPORT.md) and inspect the separate synthetic evaluation JSON before authorizing deployment. No production recovery bookmark has been obtained for this candidate.
