@@ -83,7 +83,7 @@ export async function plannerCommand(command:string,args:string,{db,lease}:Execu
     const proposed=(text:string)=>new Map([...text.matchAll(/^Suggested (\S+) #(\d+)/gm)].map(m=>[m[2],m[1]]));
     const before=proposed(previous.summary),after=proposed(summary);
     const moved=[...after].filter(([id,time])=>before.get(id)!==time).map(([id,time])=>'#'+id+' '+time);
-    const removed=[...before.keys()].filter(id=>!after.has(id)).map(id=>'#'+id);
+    const removed=[...before.keys()].filter(id=>!after.has(id)).map(id=>'#'+id+(tasks.some(t=>t.id===Number(id))?' (see deferral below)':' (no longer open)'));
     message='Replanned from '+previous.day+' '+previous.availability+' to '+input+'.\nNew or moved: '+(moved.join(', ')||'none')+'. Removed from suggestions: '+(removed.join(', ')||'none')+'.\n';
   }
   return mutation(message+summary,db.prepare('INSERT OR REPLACE INTO day_plans(owner,day,availability,summary) VALUES(?,?,?,?)').bind(owner,day,input,summary));

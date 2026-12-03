@@ -1,6 +1,7 @@
 import { Repository, type Database } from '../memory/repository.ts';
 import { localClock, settings } from '../executive/common.ts';
 import { following, quiet, type Recurrence } from './time.ts';
+import { summary } from '../executive/briefings.ts';
 import { owners, type Env } from '../config/env.ts';
 import { sendText } from '../telegram/messages.ts';
 
@@ -19,9 +20,8 @@ export async function renderLocal(db:Database,s:Schedule):Promise<string|null>{
     const rows=await new Repository(db).maintenance(s.owner,1);
     return 'Memory maintenance · first page, '+rows.length+' item(s) flagged. Inspect locally with /maintenance.';
   }
-  if(!['briefing','evening','weekly','unfinished'].includes(s.workflow))return null;
-  const tasks=await db.prepare("SELECT title FROM executive_tasks WHERE owner=? AND status='open' ORDER BY CASE WHEN due='' THEN '9999' ELSE due END,id LIMIT 3").bind(s.owner).all<{title:string}>();
-  return s.workflow+' · open tasks\n'+(tasks.results.map(t=>t.title).join('\n')||'No open tasks.');
+  if(s.workflow==='briefing'||s.workflow==='evening'||s.workflow==='weekly'||s.workflow==='unfinished')return summary(db,s.owner,s.workflow);
+  return null;
 }
 
 export async function tick(env:Env,fetcher:typeof fetch=fetch,clock=()=>Math.floor(Date.now()/1000),render?:Render){

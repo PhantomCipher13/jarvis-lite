@@ -119,6 +119,7 @@ export default {
   async scheduled(event: {cron?:string}, env: Env) {
     if(event.cron==='*/15 * * * *'){await tick(env);return;}
     await new Repository(env.DB).cleanup();
+    await env.DB.prepare("DELETE FROM review_obstacles WHERE day<date('now','-30 days')").run();
     await env.DB.prepare("DELETE FROM schedule_runs WHERE id IN (SELECT r.id FROM schedule_runs r JOIN schedules s ON s.id=r.schedule WHERE r.started<unixepoch()-30*86400 AND (s.next_at<>r.due OR s.enabled=0) LIMIT 100)").run();
     await new ResearchCache(env.DB).cleanup();
     await env.DB.prepare('DELETE FROM provider_usage WHERE created_at < ?').bind(Math.floor(Date.now()/1000) - 8*86400).run();
