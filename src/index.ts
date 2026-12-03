@@ -7,6 +7,7 @@ import { ResearchCache } from './research/cache.ts';
 import { GeminiProvider } from './providers/gemini.ts';
 import { TavilyResearchProvider } from './research/provider.ts';
 import { authenticates } from './security/input.ts';
+import { tick } from './scheduling/engine.ts';
 import { respond } from './telegram/commands.ts';
 import { chunks, numberedChunks, privateMessage, sendText, type InboundMessage } from './telegram/messages.ts';
 
@@ -115,8 +116,10 @@ export async function handle(request: Request, env: Env, fetcher: typeof fetch =
 
 export default {
   fetch(request: Request, env: Env) { return handle(request, env); },
-  async scheduled(_event: unknown, env: Env) {
+  async scheduled(event: {cron?:string}, env: Env) {
+    if(event.cron==='*/15 * * * *'){await tick(env);return;}
     await new Repository(env.DB).cleanup();
+    await env.DB.prepare("DELETE FROM schedule_runs WHERE id IN (SELECT r.id FROM schedule_runs r JOIN schedules s ON s.id=r.schedule WHERE r.started<unixepoch()-30*86400 AND (s.next_at<>r.due OR s.enabled=0) LIMIT 100)").run();
     await new ResearchCache(env.DB).cleanup();
     await env.DB.prepare('DELETE FROM provider_usage WHERE created_at < ?').bind(Math.floor(Date.now()/1000) - 8*86400).run();
   },

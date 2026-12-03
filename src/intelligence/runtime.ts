@@ -1,12 +1,12 @@
 import type { limits } from './budget.ts';
 import { MODES } from './routing.ts';
 
-export const VERSION = '0.3.0-rc.1';
+export const VERSION = '0.4.0-rc.1';
 
 export function capabilities(model: string, inference: boolean, search: boolean, history: boolean, days: number, policy: ReturnType<typeof limits>, brief = false) {
   if (brief) return 'JARVIS Lite '+VERSION+' on Cloudflare Workers. Gemini '+model+' '+(inference?'configured':'unavailable')+
     '; Tavily public research '+(search?'configured':'unavailable')+'; D1 memory, journal and idea vault available. Recent context '+(history?'opted in':'off')+
-    '. Only authorized record payloads are available to this call. Only the application can execute tools. Do not narrate actions or invent capabilities. Owner-directed jobs, local tasks, goals, daily plans and reminder storage are available. No calendar integration, reminder delivery, autonomous jobs or device access. Budget per update: '+policy.operations+' calls, '+policy.perCall+' output tokens/call, '+policy.milliseconds+' ms.';
+    '. Only authorized record payloads are available to this call. Only the application can execute tools. Do not narrate actions or invent capabilities. Owner-directed jobs, local tasks, goals, daily plans and reminder storage are available. Opt-in scheduled notifications require a schedule and owner consent. No calendar integration or device access. Budget per update: '+policy.operations+' calls, '+policy.perCall+' output tokens/call, '+policy.milliseconds+' ms.';
   return [
     'JARVIS Lite ' + VERSION + ' · Cloudflare Worker runtime · owner-authenticated Telegram.',
     'Gemini ' + model + (inference ? ' configured' : ' unavailable (key missing)') +
@@ -16,7 +16,7 @@ export function capabilities(model: string, inference: boolean, search: boolean,
     'Modes: ' + MODES.join(', ') + '. Consequential decisions can receive a budgeted second review.',
     'Limits per owner/day: ' + policy.models + ' model calls, ' + policy.searches + ' searches, ' + policy.tokens +
       ' output tokens. Per update: ' + policy.operations + ' external calls, ' + policy.perCall + ' tokens per generation, ' + policy.milliseconds + ' ms.',
-    'Owner-directed jobs, local tasks, goals, daily plans and reminder storage are available. Notifications are disabled. Public research and inference run only through the application. No calendar, autonomous jobs, local files, client contact or device monitoring.'
+    'Owner-directed jobs, local tasks, goals, daily plans and reminder storage are available. Scheduled notifications require /notifications on and an explicit schedule. Public research and inference run only through the application. No calendar, unrestricted autonomous jobs, local files, client contact or device monitoring.'
   ].join('\n');
 }
 

@@ -42,7 +42,7 @@ test('populated 0004 and 0005 survive interrupted migration and ledger-based res
     assert.deepEqual(selected(stopped),expected);
     stopped.exec('DROP INDEX memory_profile'); // Remove only the collision injected into the fixture.
     stopped.close();
-    const current=openTestDb(file);
+    const current=openTestDb(file,'0008_executive.sql');
     try {
       assert.equal(current.raw.prepare('SELECT count(*) n FROM test_migrations').get()!.n,8);
       assert.deepEqual(selected(current.raw),expected);

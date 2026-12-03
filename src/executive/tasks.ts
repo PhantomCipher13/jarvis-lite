@@ -19,7 +19,7 @@ export async function taskCommand(command:string,args:string,{db,lease}:Executiv
     requireInput(/^\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d)?(?:Z|[+-]\d\d:\d\d)$/.test(m[2]),'Include an explicit UTC offset or Z.');
     dateValue(m[2].slice(0,10));const due=Math.floor(Date.parse(m[2])/1000);requireInput(due>Date.now()/1000,'Reminder must have a valid future timestamp.');
     const zone=(await settings(db,owner)).timezone;
-    return mutation('Reminder stored for '+new Date(due*1000).toISOString()+'. Notification delivery is disabled.',db.prepare("INSERT OR REPLACE INTO task_reminders(owner,task,due_at,timezone,state,idempotency_key) VALUES(?,?,?,?,'pending',?)").bind(owner,id,due,zone,owner+'/'+id+'/'+due));
+    return mutation('Reminder stored for '+new Date(due*1000).toISOString()+'. To authorize delivery, use /schedule task '+id+' and /notifications on.',db.prepare("INSERT OR REPLACE INTO task_reminders(owner,task,due_at,timezone,state,idempotency_key) VALUES(?,?,?,?,'pending',?)").bind(owner,id,due,zone,owner+'/'+id+'/'+due));
   }
   const action=/^(add|edit|done|cancel|show)\s+(.+)$/s.exec(args);requireInput(action,'Use /task add TITLE | minutes=30 | due=YYYY-MM-DD or /task show|done|cancel ID. Edit with /task edit ID | title=... .');
   const create=action[1]==='add';

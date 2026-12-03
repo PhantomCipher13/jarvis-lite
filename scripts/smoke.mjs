@@ -108,7 +108,13 @@ try {
   assert.match(replies.at(-1),/Suggested.*Draft synthetic assignment/);
   assert.equal((await update(14,'/goal add Synthetic milestone goal')).status,200);
   assert.equal((await db.prepare('SELECT count(*) n FROM executive_goals').first()).n,1);
-  console.log('Runtime smoke passed for authenticated decisions, automatic research, D1 permissions, budgets and delivery replay.');
+  await db.prepare("INSERT INTO notification_settings(owner,enabled) VALUES('51',1)").run();
+  await db.prepare("INSERT INTO schedules(id,owner,workflow,input,timezone,recurrence,anchor,next_at,check_at,created,updated) VALUES(999,'51','reminder','Synthetic due reminder','Asia/Kolkata','once',unixepoch(),unixepoch(),unixepoch(),unixepoch(),unixepoch())").run();
+  const worker=await runtime.getWorker('jarvis-smoke');
+  await worker.scheduled({cron:'*/15 * * * *'});
+  await worker.scheduled({cron:'*/15 * * * *'});
+  assert.equal(replies.filter(text=>text==='Synthetic due reminder').length,1);
+  console.log('Runtime smoke passed for authenticated decisions, research, permissions, delivery replay and scheduled events.');
 } finally {
   await runtime.dispose();
 }

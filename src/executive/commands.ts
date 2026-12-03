@@ -1,4 +1,5 @@
 import { taskCommand } from './tasks.ts';
+import { schedulingCommand } from '../scheduling/commands.ts';
 import { goalCommand } from './goals.ts';
 import { plannerCommand } from './planner.ts';
 import { InputError, type ExecutiveContext } from './common.ts';
@@ -13,6 +14,7 @@ export function naturalExecutive(text:string):[string,string]|undefined{
 }
 export async function executiveCommand(command:string,args:string,ctx:ExecutiveContext){
   try{
+    if(['/schedules','/schedule','/notifications'].includes(command))return await schedulingCommand(command,args,ctx);
     if(['/tasks','/task','/reminder'].includes(command))return await taskCommand(command,args,ctx);
     if(['/goal','/goals','/milestone'].includes(command))return await goalCommand(command,args,ctx);
     if(['/today','/replan','/reviewday','/commitment','/planning'].includes(command))return await plannerCommand(command==='/reviewday'?'/review':command,args,ctx);
