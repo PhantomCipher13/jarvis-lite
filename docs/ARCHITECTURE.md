@@ -1,5 +1,9 @@
 # Architecture and module contracts
 
+## v0.4.0 scheduled entry point
+
+The quarter-hour cron calls scheduling/engine.ts. A D1 occurrence key, lease and current consent guard the read and dispatch stages. scheduling/workflows.ts defines the allowed workflows and runs public research through the existing tool policy, owner admission lease and ExecutionBudget. executive/briefings.ts builds deterministic summaries. The existing daily trigger performs cleanup. [Schema, lifecycle and limits](PROACTIVE.md)
+
 The stabilization pass preserves the Worker entry point and schema. Direct profile access diagnostics precede general contextual selection. Pending approvals retain the original absolute expiry until use or renewal after expiration. [Regression evidence](STABILIZATION.md)
 
 Telegram authentication, owner checks, per-user admission and a D1 delivery lease run first. Commands and a small grammar for explicit natural-language memory requests go to local handlers. The assignment handler decomposes recognized compound requests. Other text goes through the [router](../src/intelligence/routing.ts) and [orchestrator](../src/intelligence/orchestrator.ts).

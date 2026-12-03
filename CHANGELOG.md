@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0 development candidate · 3 December 2026
+
+Added opt-in schedules and quiet hours, daily and weekly executive summaries, bounded public lookups and durable dispatch status. Existing reminder rows require separate authorization to send. New migrations are 0009–0011. [Commands, tests and limits](docs/PROACTIVE.md)
+
 ## 0.3.0 RC1 stabilization · 2 December 2026
 
 Preserved the expiry of pending action approvals and stopped direct profile lookups from substituting unrelated records after revocation. Added a read-only GitHub Actions workflow and regression coverage for a populated upgrade and interrupted migration. [Review and rehearsal](docs/STABILIZATION.md)

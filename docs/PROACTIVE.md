@@ -29,3 +29,24 @@ Migration 0010 adds daily obstacle notes with 30-day cleanup. Pass B passed 111 
 ## Pass A evidence
 
 108 automated tests, 18 offline routing fixtures, strict TypeScript, local migrations and a workerd scheduled-event smoke passed. The smoke invoked the registered handler twice using an intercepted Telegram transport and recorded one notification. No live notification was sent. The bundle measured 190.82 KiB (58.04 KiB gzip). The historical 0008 regression is pinned to its target schema. The capability expectation tracks the new application version.
+
+## Bounded workflows and continuation
+
+The registry in src/scheduling/workflows.ts declares inputs, permitted reads, completion criteria, destination, budgets and time limits. Every workflow delivers only to the configured owner's private Telegram chat. Maintenance reports counts of issues among eligible records on the first page. It does not edit memories. Notifications, public search and incoming Telegram messages have separate authorization and accounting paths.
+
+To configure a public lookup, use `/schedule weekly 2030-02-01T18:00+05:30 research Cloudflare D1 limits` and enable notifications. The existing public-query validator and research tool run on the exact owner-supplied topic. The provider adapter can narrow a query to an official domain. No memories, task titles or conversation history enter the search. A lookup may reserve one Tavily call against the existing owner budget, zero Gemini calls and one notification attempt. Search output is labelled as excerpts. A model cannot create schedules or select arbitrary tools.
+
+Migration 0011 stores the intermediate public result until delivery finishes. A recovered prepared occurrence sends the stored result. A crash after starting a search or dispatch and before recording its result produces an unknown outcome on lease expiry. The owner can inspect /schedule status ID before deciding whether to schedule another attempt. Local summaries are rebuilt from eligible records. Consent and task eligibility are checked again before a send.
+
+## Final verification and remaining work
+
+| Evidence | Result |
+| --- | --- |
+| Baseline | Stabilized 0.3.0 at 144575475e9f985ea1b70331396ce69501219227, 104 automated tests |
+| Pass A | f4096c2e78a43ac21a75351e3ca939ea1ddf5d64, 108 tests |
+| Pass B | ff2cc5d9d45e8b77266f3bd85f48fc4eabccebb9, 111 tests |
+| Supplied Pass C requirements | 118 automated tests, 18/18 routing fixtures, strict TypeScript, local D1 and bundled workerd smoke passed. Bundle 204.53 KiB, gzip 61.72 KiB. |
+| Upgrade | Populated 0008 retained the legacy reminder and idempotency key, with zero new subscriptions or consent. Foreign-key checks passed. |
+| External services | Search and Telegram transports were intercepted in tests. Live proactive delivery, hosted CI, actual Cloudflare CPU and Android acceptance are unverified. |
+
+The source brief ended in C3 after completed and pending steps. The workflow checkpoints implement those two requirements. The rest of C3 and Pass D require the missing specification. Production remains on its previously deployed version. Keep the older release and its migration ledger separate. Before any proposed rollout, refresh account headroom, CI, active deployment, webhook and D1 bookmark, then request explicit authorization. For a local rollback on a clean checkout, switch to v0.3.0-rc.1-stabilized. A future production rollback must first disable the quarter-hour trigger and reconcile any in-flight dispatch, since the previous handler runs maintenance for every cron event. Preserve additive tables and later owner data.

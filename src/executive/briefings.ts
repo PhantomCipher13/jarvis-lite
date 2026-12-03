@@ -22,7 +22,8 @@ export async function summary(db:Database,owner:string,kind:Kind,at=new Date()){
   const groups=new Map<string,number>();
   for(const t of deadlines)groups.set(t.due,(groups.get(t.due)||0)+1);
   const clashes=[...groups].filter(([,n])=>n>1).map(([d,n])=>n+' deadlines on '+d);
-  const projects=[...new Set(visible.map(t=>t.project).filter(Boolean))].slice(0,6);
+  const projectRows=await db.prepare("SELECT text FROM memories WHERE owner=? AND category='project' AND confirmed=1 AND restricted=0 AND archived IS NULL AND (archive_after IS NULL OR archive_after>unixepoch()) ORDER BY CASE importance WHEN 'high' THEN 0 ELSE 1 END,updated_at DESC LIMIT 4").bind(owner).all<{text:string}>();
+  const projects=[...new Set([...visible.map(t=>t.project),...projectRows.results.map(r=>label(r.text))].filter(Boolean))].slice(0,6);
   const goals=(await db.prepare("SELECT m.text,s.title,s.progress,s.target FROM executive_goals g JOIN memories m ON m.owner=g.owner AND m.id=g.id LEFT JOIN milestones s ON s.owner=g.owner AND s.goal=g.id WHERE g.owner=? AND m.restricted=0 AND m.archived IS NULL AND (m.archive_after IS NULL OR m.archive_after>unixepoch()) ORDER BY g.id DESC,s.id LIMIT 8").bind(owner).all<{text:string;title:string|null;progress:number;target:number}>()).results;
   const lines=[kind+' · '+day+' · '+pref.timezone,
     'Open tasks '+visible.length+' · dependency-blocked '+(visible.length-ready.length),
@@ -33,7 +34,7 @@ export async function summary(db:Database,owner:string,kind:Kind,at=new Date()){
     lines.push('Unfinished high priorities: '+(visible.filter(t=>t.priority==='high').slice(0,5).map(t=>'#'+t.id+' '+t.title).join(', ')||'none recorded'));
     return lines.join('\n');
   }
-  lines.push('Recorded projects: '+(projects.join(', ')||'none on open tasks'),
+  lines.push('Recorded projects: '+(projects.join(', ')||'none recorded'),
     'Recorded goals and milestones: '+(goals.slice(0,4).map(g=>label(g.text)+(g.title?' · '+label(g.title)+' '+g.progress+'/'+g.target:' · no milestone')).join('; ')||'none'),
     'Confirmed commitments: '+(commitments.slice(0,5).map(c=>c.day+' '+hhmm(c.start)+'–'+hhmm(c.finish)+' '+label(c.title)).join('; ')||'none recorded'));
   if(kind==='briefing'){

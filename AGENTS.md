@@ -1,5 +1,7 @@
 # JARVIS development contract
 
+For scheduled workflows, preserve both owner consent gates, the current allowlist, the unique occurrence key and the dispatch fence. New scheduled tools require a declared input contract, privacy scope, limits and retry behavior. [Scheduling contract](docs/PROACTIVE.md)
+
 Release stabilization requires a private remote check, annotated tag verification, offline CI and a rehearsal against the populated production-compatible schema. Keep private recovery evidence in the operator workspace. [Stabilization procedure](docs/STABILIZATION.md)
 
 This contract applies to every contributor and coding agent, including Gemini in Antigravity. Work on the owner-assigned phase. Stop at its acceptance checkpoint. The owner authorizes production deployment separately.
@@ -16,7 +18,7 @@ Keep request, retry, token, external-call and execution budgets bounded. Keep th
 
 ## Executive extensions
 
-Add new job tools through the typed registry and policy evaluator. Keep provider calls behind the existing budget wrappers. Only server-defined handlers may return writes, and each must bind the owner. Commit staged internal changes with the delivery lease. Validate changed approvals and interrupted jobs with local fixtures. Keep scheduler delivery disabled until a separate approved phase.
+Add new job tools through the typed registry and policy evaluator. Keep provider calls behind the existing budget wrappers. Only server-defined handlers may return writes, and each must bind the owner. Commit staged internal changes with the delivery lease. Validate changed approvals and interrupted jobs with local fixtures. Production scheduling requires separate deployment approval and owner consent.
 
 ## Acceptance
 

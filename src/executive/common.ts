@@ -21,8 +21,14 @@ export interface Task {id:number;title:string;description:string;project:string;
 export async function settings(db:Database,owner:string){
   return await db.prepare('SELECT timezone,buffer FROM planner_settings WHERE owner=?').bind(owner).first<{timezone:string;buffer:number}>()??{timezone:'Asia/Kolkata',buffer:15};
 }
+const clockFormats=new Map<string,Intl.DateTimeFormat>();
 export function localClock(zone:string,at=new Date()){
-  const f=new Intl.DateTimeFormat('en-GB',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  let f=clockFormats.get(zone);
+  if(!f){
+    f=new Intl.DateTimeFormat('en-GB',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+    if(clockFormats.size>=8)clockFormats.clear();
+    clockFormats.set(zone,f);
+  }
   const v=Object.fromEntries(f.formatToParts(at).map(p=>[p.type,p.value]));
   return {day:v.year+'-'+v.month+'-'+v.day,minute:Number(v.hour)*60+Number(v.minute)};
 }

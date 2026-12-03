@@ -1,5 +1,9 @@
 # JARVIS Lite handover for Gemini in Antigravity
 
+## Proactive candidate · 3 December 2026
+
+Continue on feature/v0.4.0-proactive. The verified base is v0.3.0-rc.1-stabilized. GitHub origin and a read-only CI workflow are configured locally. Remote publication and hosted run status are outstanding. Obtain the missing continuation of the brief before starting Pass D. [Checkpoints, evidence and rollback](PROACTIVE.md)
+
 ## Current stabilization handoff
 
 Use the candidate on fix/v0.3.0-release-stabilization. Fresh production inspection found schema 0004. The pending sequence is 0005, 0006, 0007 and 0008. The earlier RC2-only instructions below describe a historical checkpoint. [Exact upgrade, rollback and Android checks](STABILIZATION.md)

@@ -1,5 +1,7 @@
 # JARVIS Lite 0.3.0 RC1
 
+The v0.4.0 development branch adds opt-in reminders, executive reviews and bounded scheduled public research. [Proactive commands and verification](docs/PROACTIVE.md)
+
 JARVIS Lite is a private Telegram assistant for development questions, decisions, project planning and lightweight web research. Each deployer supplies their own bot, Cloudflare Worker, D1 database and provider keys. After deployment you can use it from an Android phone with the setup computer switched off.
 
 Talk to it naturally. “Which project should I prioritize before exams?” selects an advisory workflow. “What are the current D1 limits?” selects public research. “Remember my goal is to ship a portfolio” saves a local goal and returns its ID. You decide which memories may inform future answers.

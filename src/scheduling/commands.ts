@@ -1,8 +1,7 @@
-import { clockMinute, timestamp } from './time.ts';
+import { clockMinute, following, timestamp, type Recurrence } from './time.ts';
 import { mutation, numberIn, requireInput, settings, type ExecutiveContext } from '../executive/common.ts';
-import { looksSensitive } from '../security/input.ts';
+import { definition, validWorkflow } from './workflows.ts';
 
-export const workflows=['reminder','deadline','briefing','evening','weekly','unfinished','maintenance'] as const;
 export async function schedulingCommand(command:string,args:string,{db,lease}:ExecutiveContext){
   const owner=lease.owner;
   if(command==='/notifications'){
@@ -24,19 +23,31 @@ export async function schedulingCommand(command:string,args:string,{db,lease}:Ex
   const control=/^(pause|resume|cancel|status|edit) (\d+)(?: (\S+))?$/.exec(args);
   if(control){
     const [,action,raw,time]=control,id=numberIn(raw,1,Number.MAX_SAFE_INTEGER);
-    const row=await db.prepare('SELECT * FROM schedules WHERE owner=? AND id=?').bind(owner,id).first<{cancelled:number;last_result:string;next_at:number}>();
+    const row=await db.prepare('SELECT * FROM schedules WHERE owner=? AND id=?').bind(owner,id).first<{cancelled:number;enabled:number;workflow:string;last_result:string;next_at:number;anchor:number;timezone:string;recurrence:Recurrence}>();
     requireInput(row,'No schedule with that ID in your account.');
     if(action==='status'){
-      const runs=await db.prepare('SELECT due,state,attempts FROM schedule_runs WHERE owner=? AND schedule=? ORDER BY due DESC LIMIT 5').bind(owner,id).all<{due:number;state:string;attempts:number}>();
-      return {text:'Schedule #'+id+' · '+row.last_result+'\n'+runs.results.map(r=>new Date(r.due*1000).toISOString()+' · '+r.state+' · attempts '+r.attempts).join('\n')};
+      const runs=await db.prepare('SELECT due,state,attempts,work_result FROM schedule_runs WHERE owner=? AND schedule=? ORDER BY due DESC LIMIT 5').bind(owner,id).all<{due:number;state:string;attempts:number;work_result:string}>();
+      return {text:'Schedule #'+id+' · '+row.last_result+'\n'+runs.results.map(r=>new Date(r.due*1000).toISOString()+' · '+r.state+' · attempts '+r.attempts+(r.work_result?' · '+r.work_result:'')).join('\n')};
     }
     requireInput(!row.cancelled,'Schedule was cancelled.');
     if(action==='edit'){
+      requireInput(row.workflow!=='deadline','Update the stored task reminder and link its new due time with /schedule task ID.');
       const next=timestamp(time||'');
       return mutation('Schedule time updated.',db.prepare("UPDATE schedules SET anchor=?,next_at=?,check_at=?,last_result='edited',updated=unixepoch() WHERE owner=? AND id=?").bind(next,next,next,owner,id));
     }
     requireInput(!time,'This control takes only an ID.');
-    if(action==='resume')requireInput(row.last_result!=='finished' && row.last_result!=='sent' && !(await db.prepare("SELECT id FROM schedule_runs WHERE schedule=? AND due=? AND state IN ('sent','unknown','failed','missed','skipped','quota')").bind(id,row.next_at).first()),'Edit the time before resuming this finished occurrence.');
+    if(action==='resume'){
+      if(!row.enabled){
+        const active=await db.prepare('SELECT count(*) n FROM schedules WHERE owner=? AND enabled=1 AND cancelled=0').bind(owner).first<{n:number}>();
+        requireInput((active?.n??0)<24,'Active schedule limit reached.');
+      }
+      const settled=await db.prepare("SELECT id FROM schedule_runs WHERE schedule=? AND due=? AND state IN ('sent','unknown','failed','missed','skipped','quota')").bind(id,row.next_at).first();
+      if(settled){
+        const next=following(row.anchor,row.timezone,row.recurrence,Math.max(row.next_at,Math.floor(Date.now()/1000)));
+        requireInput(next!==null,'Edit the time before resuming this finished one-time occurrence.');
+        return mutation('Recurring schedule resumed for its next occurrence.',db.prepare("UPDATE schedules SET enabled=1,next_at=?,check_at=?,last_result='resume',updated=unixepoch() WHERE owner=? AND id=?").bind(next,next,owner,id));
+      }
+    }
     return mutation('Schedule '+action+' recorded.',db.prepare('UPDATE schedules SET enabled=?,cancelled=?,last_result=?,updated=unixepoch() WHERE owner=? AND id=?').bind(Number(action==='resume'),Number(action==='cancel'),action,owner,id));
   }
   let workflow:string,input='',next:number,repeat='once';
@@ -51,8 +62,8 @@ export async function schedulingCommand(command:string,args:string,{db,lease}:Ex
     const m=/^(once|daily|weekly) (\S+) ([a-z]+)(?: (.+))?$/.exec(args);
     requireInput(m,'Use /schedule once|daily|weekly ISO_TIME WORKFLOW [TEXT], /schedule task ID, or /schedule pause|resume|cancel|status|edit ID.');
     [,repeat,,workflow]=m;input=(m[4]||'').trim();next=timestamp(m[2]);
-    requireInput(workflows.some(name=>name===workflow)&&workflow!=='deadline','Unknown workflow. Use /schedule task ID for a deadline.');
-    requireInput(workflow==='reminder'?input.length>0&&input.length<=240&&!looksSensitive(input):!input,'A reminder needs short non-sensitive text. Other workflows take no text.');
+    requireInput(definition(workflow)&&workflow!=='deadline','Unknown workflow. Use /schedule task ID for a deadline.');
+    requireInput(validWorkflow(workflow,input),'Invalid workflow input. Research requires an explicitly supplied public query. Reminders require short non-sensitive text.');
   }
   const count=await db.prepare('SELECT count(*) n FROM schedules WHERE owner=? AND cancelled=0 AND enabled=1').bind(owner).first<{n:number}>();
   requireInput((count?.n??0)<24,'Active schedule limit reached.');

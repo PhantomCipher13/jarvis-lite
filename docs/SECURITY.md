@@ -1,5 +1,9 @@
 # Security and privacy
 
+## Proactive notifications
+
+A scheduled occurrence is bound to one owner, due instant and declared workflow. Processing checks current allowlist membership, notification consent and schedule state. Public research uses the existing query validator and quota reservations. An ambiguous outbound result cannot automatically retry. Keep delivery tokens, chat identifiers, private notes and recovery records outside Git. [Scheduling boundaries](PROACTIVE.md)
+
 ## Executive release review
 
 Direct profile questions with no eligible field records return a local diagnostic. Re-inspecting an approval preserves its initial expiry. CI uses read-only repository permissions, immutable action revisions and synthetic inputs. Database recovery bookmarks, operator identifiers and credentials stay outside Git. [Review evidence](STABILIZATION.md)

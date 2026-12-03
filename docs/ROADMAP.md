@@ -1,5 +1,9 @@
 # Roadmap to 18 December 2026
 
+## Proactive phase · 3 December 2026
+
+Passes A, B and the supplied portion of C are locally verified. The brief ends during C3. Resolve the remaining scope before assigning Pass D. Production review also needs remote CI and Free-plan headroom. [Release evidence](PROACTIVE.md)
+
 ## Release decision · 2 December 2026
 
 Complete the private remote checkpoint and hosted CI, then seek owner approval for the staged upgrade. Verify actual Telegram access and phone-only operation before scheduling the next feature phase. [Readiness record](STABILIZATION.md)

@@ -256,15 +256,16 @@ export class Repository {
     return selected.slice(0,4);
   }
 
-  async maintenance(owner: string, page: number): Promise<{ id: number; issues: string[] }[]> {
+  async maintenance(owner: string, page: number, proactive = false): Promise<{ id: number; issues: string[] }[]> {
     const now = this.now();
+    const visible=(alias:'m'|'x')=>proactive ? ` AND ${alias}.restricted=0 AND (${alias}.archive_after IS NULL OR ${alias}.archive_after>unixepoch())` : '';
     const rows = await this.sql(`SELECT m.*,
-        (SELECT x.id FROM memories x WHERE x.owner = m.owner AND x.category = m.category AND x.archived IS NULL
+        (SELECT x.id FROM memories x WHERE x.owner = m.owner AND x.category = m.category AND x.archived IS NULL${visible('x')}
           AND lower(trim(x.text)) = lower(trim(m.text)) AND x.details = m.details AND x.id < m.id ORDER BY x.id LIMIT 1) AS duplicate,
-        (SELECT x.id FROM memories x WHERE x.owner = m.owner AND x.category = m.category AND x.archived IS NULL
+        (SELECT x.id FROM memories x WHERE x.owner = m.owner AND x.category = m.category AND x.archived IS NULL${visible('x')}
           AND m.topic <> '' AND x.topic = m.topic AND lower(trim(x.text)) <> lower(trim(m.text)) AND x.id <> m.id
           ORDER BY x.id LIMIT 1) AS conflict
-      FROM memories m WHERE m.owner = ? AND m.archived IS NULL ORDER BY m.id DESC LIMIT 10 OFFSET ?`,
+      FROM memories m WHERE m.owner = ? AND m.archived IS NULL${visible('m')} ORDER BY m.id DESC LIMIT 10 OFFSET ?`,
       owner, (page - 1) * 10).all<Detail & { duplicate: number | null; conflict: number | null }>();
     return rows.results.map(row => {
       const issues: string[] = [];

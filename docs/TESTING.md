@@ -1,5 +1,9 @@
 # Verification and testing
 
+## Proactive scheduling · 3 December 2026
+
+The 118 automated tests include the previous 104 plus 14 scheduling, review, migration and workflow regressions. The bundled workerd test invokes a cron event twice and observes one message on the fixture transport. The 18 offline routing fixtures remain separate from answer quality. Production scheduling, CPU and handset delivery require authorized live checks. [Results by pass](PROACTIVE.md)
+
 ## Stabilization evidence · 2 December 2026
 
 104 tests, 18 routing cases, strict TypeScript and local Worker/D1 passed. The local Wrangler rehearsal rolled back an interrupted 0006 migration and resumed through 0008. Two synthetic Gemini requests and 20 separately labelled local command turns have execution evidence. [Results and production acceptance sequence](STABILIZATION.md)
