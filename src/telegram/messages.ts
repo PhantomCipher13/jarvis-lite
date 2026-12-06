@@ -1,4 +1,6 @@
+import { voiceNote, type VoiceNote } from '../voice/audio.ts';
 export interface InboundMessage {
+  voice?: VoiceNote | null;
   owner: string;
   repliedRequest?: string;
   updateId: number;
@@ -18,8 +20,9 @@ export function privateMessage(update: unknown, allowed: Set<string>): InboundMe
   if (!Number.isSafeInteger(data.update_id) || (data.update_id as number) < 0 ||
       typeof msg.date !== 'number' || !Number.isSafeInteger(msg.date) || msg.date < now - 86_400 || msg.date > now + 300 ||
       !Number.isSafeInteger(sender.id) || sender.is_bot !== false || chat.type !== 'private' ||
-      chat.id !== sender.id || !allowed.has(String(sender.id)) || msg.business_connection_id ||
-      typeof msg.text !== 'string' || !msg.text.trim()) return null;
+      chat.id !== sender.id || !allowed.has(String(sender.id)) || msg.business_connection_id) return null;
+  if(msg.voice && !msg.text)return {owner:String(sender.id),updateId:data.update_id as number,text:'',voice:voiceNote(object(msg.voice))??null};
+  if(typeof msg.text !== 'string' || !msg.text.trim())return null;
   const parent = object(msg.reply_to_message);
   const repliedRequest = object(parent.from).id === sender.id && object(parent.chat).id === chat.id &&
     !parent.forward_origin && typeof parent.text === 'string' && parent.text.length <= 4096 ? parent.text.trim() : undefined;

@@ -11,6 +11,9 @@ import { tick } from './scheduling/engine.ts';
 import { respond } from './telegram/commands.ts';
 import { chunks, numberedChunks, privateMessage, sendText, type InboundMessage } from './telegram/messages.ts';
 
+import { deliverSpeech, preference, speechReady, spokenSummary, transcribe, voiceSettings } from './voice/worker.ts';
+import { naturalExecutive } from './executive/commands.ts';
+
 const BODY_LIMIT = 64 * 1024;
 const status = (code: number) => new Response(null, { status: code, headers: { 'Cache-Control': 'no-store' } });
 
@@ -46,6 +49,7 @@ async function processMessage(msg: InboundMessage, env: Env, fetcher: typeof fet
   if (claim.kind === 'busy') return status(503);
   const lease = claim.lease;
   try {
+    const deadline=Date.now()+limits(env).milliseconds;
     let reply: string;
     let cursor: number;
     let format = 1;
@@ -56,6 +60,21 @@ async function processMessage(msg: InboundMessage, env: Env, fetcher: typeof fet
     } else {
       const model = env.GEMINI_MODEL || DEFAULT_MODEL;
       const policy = limits(env);
+      let voiceNotice:string|undefined;
+      if(msg.voice!==undefined && !claim.limited){
+        if(!msg.voice)voiceNotice='Use an Ogg Opus voice note of up to 30 seconds and 384 KiB.';
+        else try{
+          msg.text=await transcribe(env,lease,msg.voice,fetcher,deadline);
+          policy.operations=Math.max(0,policy.operations-1);
+          policy.milliseconds=Math.max(0,deadline-Date.now());
+          if(msg.text.startsWith('/'))voiceNotice='Please type slash commands and approvals in Telegram.';
+          const parsed=naturalExecutive(msg.text);
+          if(parsed?.[0]==='/task'){
+            if(parsed[1].startsWith('add '))msg.text='/job task '+parsed[1].slice(4);
+            else voiceNotice='Please confirm task changes using a typed command.';
+          }
+        }catch{voiceNotice='Voice transcription unavailable. Check /voice or send your request as text.';}
+      }
       const budget = new ExecutionBudget(env.DB, lease, policy);
       const external = budget.fetcher(fetcher);
       const cache = new ResearchCache(env.DB);
@@ -67,6 +86,8 @@ async function processMessage(msg: InboundMessage, env: Env, fetcher: typeof fet
       };
       const result = claim.limited && msg.text.trim().toLowerCase()!=='/proactive stop'
         ? { text: 'Local request limit reached (' + MINUTE_LIMIT + '/minute, ' + DAY_LIMIT + '/UTC day). Try again after the window resets.' }
+        : voiceNotice ? {text:voiceNotice}
+        : msg.voice===undefined && /^\/voice(?:\s|$)/i.test(msg.text) ? await voiceSettings(env,lease,msg.text.slice(6).trim().toLowerCase())
         : await respond(msg.text, lease, {
           repo, model,
           ai, manifest, trace: budget.trace, repliedRequest: msg.repliedRequest,
@@ -84,7 +105,16 @@ async function processMessage(msg: InboundMessage, env: Env, fetcher: typeof fet
       await repo.stage(lease, reply, result.changes);
     }
     const parts = format ? numberedChunks(reply) : chunks(reply);
-    for (let i = cursor; i < parts.length; i++) {
+    let audioOnly=false;
+    if(msg.voice && speechReady(env) && cursor===0){
+      const mode=await preference(env,msg.owner);
+      if(mode==='both'||mode==='spoken'){
+        const summary=spokenSummary(reply);
+        const delivered=await deliverSpeech(env,lease,summary.text,fetcher,deadline);
+        audioOnly=delivered && mode==='spoken' && summary.full;
+      }
+    }
+    for (let i = audioOnly?parts.length:cursor; i < parts.length; i++) {
       await sendText(env.TELEGRAM_BOT_TOKEN, msg.owner, parts[i], fetcher);
       await repo.checkpoint(lease, i + 1);
     }
@@ -119,6 +149,7 @@ export default {
   async scheduled(event: {cron?:string}, env: Env) {
     if(event.cron==='*/15 * * * *'){await tick(env);return;}
     await new Repository(env.DB).cleanup();
+    await env.DB.prepare("DELETE FROM voice_attempts WHERE rowid IN (SELECT rowid FROM voice_attempts WHERE day<date('now','-8 days') LIMIT 64)").run();
     await env.DB.prepare("DELETE FROM review_obstacles WHERE rowid IN (SELECT rowid FROM review_obstacles WHERE day<date('now','-30 days') LIMIT 64)").run();
     await env.DB.prepare("DELETE FROM schedule_runs WHERE id IN (SELECT r.id FROM schedule_runs r JOIN schedules s ON s.id=r.schedule WHERE r.started<unixepoch()-30*86400 AND (s.next_at<>r.due OR s.enabled=0) LIMIT 100)").run();
     await env.DB.prepare("DELETE FROM focus_deferrals WHERE rowid IN (SELECT rowid FROM focus_deferrals WHERE day<date('now','-30 days') LIMIT 64)").run();

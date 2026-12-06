@@ -1,0 +1,13 @@
+# Voice and Calendar operator guide
+
+## Telegram voice
+
+Voice is off by default. Before enabling it, verify the existing account is eligible for Workers AI Free, check other account workloads and quotas, and obtain owner authorization. Keep billing on Free. Configure an AI binding named `AI` and `VOICE_ENABLED=1` in the private deployment config only. The checked-in config enables neither. Voice notes are sent to Cloudflare after webhook and owner authentication, private-chat checks and individual opt-in.
+
+Send `/voice` for status and today's reservations. Use `/voice text` for transcription with written replies, `/voice both` for a spoken cue and full writing, or `/voice spoken` for audio-only when the complete answer is safe to speak. Use `/voice off` to revoke. The owner can still type ordinary commands. A spoken task creation proposes an internal job. Review the displayed payload and authorize through the normal typed flow.
+
+Each note must be Ogg Opus, at most 30 seconds and 384 KiB. The Worker checks container framing, stream identity and duration before transcription. Raw audio stays in request memory. Telegram retains its own messages under its service policies. Transcripts enter the normal text privacy and retention rules. Cloudflare receives the note for Whisper inference. Aura-2 English uses its stock Draco voice. Only fixed cues and eligible short acknowledgements are synthesized. This keeps private records, citations and technical detail in the written reply. No individual voice is cloned.
+
+Speech attempts share the per-update provider allowance. Across owners, a conservative fixed local ceiling of 2,500 estimated neurons per UTC day covers this Worker's speech reservations. Attempts, including uncertain outcomes, count once per update and direction. Telegram transport has separate fixed call and byte bounds. Other Workers can consume the same account allowance. The application cannot measure account-wide billing or cancel a provider operation already accepted. Consult the provider dashboard before activation.
+
+The December 6 preflight established provider capabilities. Local verification uses synthetic Telegram updates, audio framing and speech responses. English task routing was exercised with a substituted transcript. Live English transcription accuracy, spoken delivery, accent and Hindi, Gujarati or mixed-language recognition require separate consent and a handset trial. [Whisper model](https://developers.cloudflare.com/workers-ai/models/whisper-large-v3-turbo/) · [Aura-2 model](https://developers.cloudflare.com/workers-ai/models/aura-2-en/)

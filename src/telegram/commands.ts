@@ -30,6 +30,7 @@ interface Reply { text: string; changes?: Changes }
 const HELP = `JARVIS Lite
 Send a question, a plan to critique, or a choice you are weighing. Public questions that need fresh facts can trigger Tavily research. Google may review free-tier inputs and outputs. Share only non-confidential information with either service.
 
+/voice — optional speech input and reply preferences
 /capabilities — configured features and limits
 /trace <request> — include execution details
 /plan <request> — authorize a resumable plan for 24 hours
