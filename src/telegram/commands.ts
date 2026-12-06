@@ -39,7 +39,7 @@ Send a question, a plan to critique, or a choice you are weighing. Public questi
 /today MINUTES · /replan MINUTES · /planning · /commitment · /reviewday · /reminder
 /notifications on|off · /schedules · /schedule status ID
 /briefing · /evening · /weekly · /unfinished · /obstacle TEXT
-/job OBJECTIVE · /jobs · /run ID · /approve ID HASH · /canceljob ID
+/job OBJECTIVE · /jobs · /run ID · /approve ID HASH · /canceljob ID · /answerjob ID TEXT
 /profile [field] · /import JSON — owner profile and previewed import
 /memoryhelp — permission controls, priorities, idea vault, journal, feedback and maintenance
 /usage — today's model, token and search reservations

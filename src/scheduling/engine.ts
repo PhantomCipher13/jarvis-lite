@@ -48,7 +48,7 @@ export async function tick(env:Env,fetcher:typeof fetch=fetch,clock=()=>Math.flo
     const search=s.workflow==='research',day=now-now%86400;
     const reserved=await db.prepare("UPDATE schedule_runs SET state=?,attempts=attempts+1,started=? WHERE id=? AND token=? AND "+allowed+" AND (SELECT coalesce(sum(attempts),0) FROM schedule_runs WHERE owner=? AND started>=?)<8").bind(search?'searching':'working',now,run.id,token,s.owner,day).run();
     if(!reserved.meta.changes){await finish('quota');return;}
-    const authorized=async()=>Boolean(await db.prepare('SELECT 1 FROM schedule_runs WHERE id=? AND token=? AND lease_until>? AND '+allowed).bind(run.id,token,clock()).first());
+    const authorized=async()=>owners(env.TELEGRAM_OWNER_IDS).has(s.owner)&&!await quietNow()&&Boolean(await db.prepare('SELECT 1 FROM schedule_runs WHERE id=? AND token=? AND lease_until>? AND '+allowed).bind(run.id,token,clock()).first());
     let timer:ReturnType<typeof setTimeout>|undefined;
     try{
       const work=search?researchWorkflow(env,s,run.id,fetcher,authorized):render?render(s,run.id):renderLocal(db,s);
@@ -64,6 +64,7 @@ export async function tick(env:Env,fetcher:typeof fetch=fetch,clock=()=>Math.flo
     }
   }
   if(!text){await finish('skipped');return;}
+  if(!owners(env.TELEGRAM_OWNER_IDS).has(s.owner)){await finish('skipped');return;}
   if(await quietNow()){await defer();return;}
   const ready=db.prepare("UPDATE schedule_runs SET state='dispatching' WHERE id=? AND token=? AND lease_until>? AND "+allowed+(s.workflow==='deadline'?' AND '+taskReady:''));
   const marked=await ready.bind(run.id,token,clock(),...(s.workflow==='deadline'?[s.owner,Number(s.input),s.next_at]:[])).run();

@@ -74,7 +74,7 @@ export class Repository {
     const now=this.now();
     await this.db.batch([...this.expiryStatements(now),
       this.sql('DELETE FROM action_approvals WHERE expires < ? - 86400',now),
-      this.sql('DELETE FROM executive_jobs WHERE expires < ? - 604800',now),
+      this.sql("DELETE FROM executive_jobs WHERE expires < ? - 604800 AND (needs_tool IS NULL OR state<>'pending')",now),
       this.sql('DELETE FROM import_previews WHERE expires_at<=?',now)]);
   }
 
