@@ -54,6 +54,6 @@ export class ResearchCache {
   }
 
   async cleanup(): Promise<void> {
-    await this.db.prepare("DELETE FROM research_cache WHERE expires_at <= ?").bind(this.now()).run();
+    await this.db.prepare("DELETE FROM research_cache WHERE rowid IN (SELECT rowid FROM research_cache WHERE expires_at <= ? LIMIT 64)").bind(this.now()).run();
   }
 }

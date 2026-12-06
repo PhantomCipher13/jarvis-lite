@@ -49,4 +49,37 @@ Migration 0011 stores the intermediate public result until delivery finishes. A 
 | Upgrade | Populated 0008 retained the legacy reminder and idempotency key, with zero new subscriptions or consent. Foreign-key checks passed. |
 | External services | Search and Telegram transports were intercepted in tests. Live proactive delivery, hosted CI, actual Cloudflare CPU and Android acceptance are unverified. |
 
-The source brief ended in C3 after completed and pending steps. The workflow checkpoints implement those two requirements. The rest of C3 and Pass D require the missing specification. Production remains on its previously deployed version. Keep the older release and its migration ledger separate. Before any proposed rollout, refresh account headroom, CI, active deployment, webhook and D1 bookmark, then request explicit authorization. For a local rollback on a clean checkout, switch to v0.3.0-rc.1-stabilized. A future production rollback must first disable the quarter-hour trigger and reconcile any in-flight dispatch, since the previous handler runs maintenance for every cron event. Preserve additive tables and later owner data.
+## RC1 operator reference · 6 December 2026
+
+The completed Pass C checkpoint is cc8eda8934a4f99f3da805d342b0c2df434df5bc (120 tests). The final Pass D checkpoint is identified by the annotated tag v0.4.0-rc.1. Its 127 tests, 18 routing fixtures, strict TypeScript, local D1 migration check and bundled workerd smoke all passed. The bundle was 221.01 KiB, or 66.01 KiB gzip. Telegram and provider HTTP were intercepted during this verification.
+
+| Owner command | What it does |
+| --- | --- |
+| /job task \| profile academic | Parks the missing task title, explains the decision and alternatives, and offers an independent profile-status read. /run ID executes the available step. |
+| /answerjob ID TEXT | Supplies the exact missing input for a research, task or note job. A resumed internal write still needs a fresh applicable approval. /jobs ID displays recorded results, remaining steps, unresolved input and local reservations. /canceljob ID closes the job. |
+| /focus on, /focus, /focus off | Enables, inspects or disables deterministic reviews. During opt-in, the planner records a deferral at most once per task per planned date. Repeated high-priority deferrals, open deadlines, shared goal target dates and capacity conflicts are review signals. |
+| /focus missed ID | Records the owner's report that a past commitment was missed. A past appointment alone supplies no evidence of attendance. |
+| /schedule daily ISO_TIME focus | Requests scheduled focus reviews. Focus opt-in, schedule consent and current notification permissions are required. |
+| /proactive | Shows the owner's emergency stop, notification consent, daily dispatch reservations and ceiling. |
+| /proactive stop or /proactive resume | Stops all proactive workflows for this owner or releases that stop. Resume preserves other consent settings. Interactive commands remain available. /notifications off also suspends notifications. Operators can set PROACTIVE_PAUSED=1 to disable quarter-hour execution across owners. |
+| /proactive limit N | Sets a UTC-day ceiling of 0–8 dispatch reservations, including sends with unknown acknowledgements. The default is eight. |
+| /proactive jobs | Shows recent occurrence outcomes, pending inputs and unresolved or unsuccessful jobs. /schedule status ID gives the occurrence history. |
+| /proactive retry ID | Explicitly allows one additional local preparation attempt for a known failed one-off schedule within 24 hours of its due time. Searches, cancelled work, previously dispatched work and unknown outcomes are ineligible. |
+
+### Recovery, permission and resource boundaries
+
+An unanswered question remains parked until answered or cancelled. Each incoming command performs bounded work. Independent reads continue on /run while the requested action waits. The assistance record has a blocker, decision, alternative and independent action and can be rendered through a future interface. No telephone or repeated escalation notification is involved. Model-generated suggestions cannot introduce an executable action. Public results are checkpointed before delivery staging. A crash before that checkpoint can leave an unknown outcome, which requires owner review.
+
+Interactive and scheduled consumers use the same owner ledger. A scheduled search can reserve at most one upstream call per occurrence and can use only the lower half of the configured daily search allowance. With just one search available per day, it is reserved for interactive use. Scheduled admission also stops at six owner requests per minute or 45 per UTC day, below the interactive limits of 12 and 90. Briefings and focus reviews use zero model calls. Reservations measure permission to attempt work. Provider billing and delivered notifications require separate evidence. Stop takes effect once recorded; it cannot recall an in-flight request. A held delivery lease may delay acknowledgement of the stop.
+
+Daily maintenance processes bounded batches of expired cache, temporary data and old execution state. An expired retention deadline archives the memory and revokes its provider grant. Permanent records are retained. Duplicate, conflict and age findings are suggestions for the owner. The batch size bounds mutations per statement; production CPU and rows scanned have not been benchmarked. A large backlog can span more than one cleanup.
+
+### Production upgrade and rollback
+
+1. Verify the private GitHub candidate commit, annotated tag and hosted CI. Windows Credential Manager denied vault access in the development process. The hosted checkpoint remains unverified.
+2. Reauthenticate to the intended Cloudflare account. Confirm Workers Free, headroom for two cron triggers, the existing Worker version and traffic, D1 binding and ledger, secret names, webhook and unfinished deliveries. Record the active version, cron configuration and a fresh D1 recovery bookmark privately.
+3. Prepare a private staging directory from the exact tagged source, preserve production bindings and secrets, and set PROACTIVE_PAUSED=1 for the initial rollout. Review the dry-run and pending migration names. The last observed production ledger ended at 0004 on 2 December; refresh it before acting. From 0004, expect 0005–0013. From 0011, expect only 0012 and 0013.
+4. Obtain explicit owner authorization before remote writes. Pause incoming owner activity and reconcile unfinished dispatches. From the staged candidate config run `wrangler d1 migrations apply DB --remote`, inspect the ledger, then deploy the verified Worker with the agreed configuration. Check the active version, health, webhook, owner access and preserved memory permissions. Enable proactive operation separately after the owner accepts the smoke test.
+5. For rollback, keep proactive execution paused, reconcile unknown sends, and remove the quarter-hour trigger before routing traffic to an older Worker whose handler treats every cron as cleanup. Roll traffic back to the privately recorded version, verify cron configuration again, then check health, webhook, binding and owner access. Keep additive schema and later owner data intact. A D1 restore needs a separate decision about records written since the bookmark.
+
+Local rollback to the immediately preceding Pass C uses `git switch --detach cc8eda8934a4f99f3da805d342b0c2df434df5bc` on a clean checkout. The release ZIP includes only committed source and documentation. Production scheduling, Android delivery, actual Cloudflare CPU and provider-billed consumption remain unverified.

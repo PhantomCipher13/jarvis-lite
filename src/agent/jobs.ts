@@ -122,7 +122,12 @@ export async function jobCommand(command:string,args:string,lease:Lease,repo:Rep
       const saved=await db.prepare('UPDATE executive_jobs SET prepared_public=? WHERE owner=? AND id=? AND token=? AND lease_until>unixepoch()').bind(output.text.slice(0,6000),owner,id,token).run();
       if(!saved.meta.changes)return {text:'Result checkpoint unavailable. Inspect /jobs before taking another action.'};
     }
-  }catch{return stop(row.cursor?'partially completed':'failed','Tool unavailable or execution budget reached. No successful result was recorded.');}
+  }catch(error){
+    const message=error instanceof Error?error.message:'';
+    const reason=/budget|quota/i.test(message)?'Execution budget exhausted.':
+      step.tool==='research.public'?'Public lookup did not produce a verified result. Its external outcome may be unknown. No automatic replay.':'Local tool failed or timed out.';
+    return stop(row.cursor?'partially completed':'failed',reason);
+  }
   finally{clearTimeout(timer);}
   const partial=step.tool==='research.public' && /excerpts only|no usable sources/i.test(output.text);
   const state=partial?'partially completed':row.cursor+1===steps.length&&!row.needs_tool?'completed':'pending';

@@ -7,7 +7,7 @@ function minute(s:string){const [h,m]=s.split(':').map(Number);requireInput(h<24
 function range(s:string){const m=/^(\d\d:\d\d)-(\d\d:\d\d)$/.exec(s);requireInput(m,'Use HH:MM-HH:MM.');
   const start=minute(m[1]),end=minute(m[2]);requireInput(end>start,'The end must follow the start on the same date.');return {start,end};}
 
-export function schedule(tasks:Task[],commitments:Commitment[],day:string,start:number,end:number,buffer:number,completed:Set<number>){
+export function schedule(tasks:Task[],commitments:Commitment[],day:string,start:number,end:number,buffer:number,completed:Set<number>,deferredIds:number[]=[]){
   const fixed=commitments.filter(c=>c.finish>start&&c.start<end).sort((a,b)=>a.start-b.start);
   const slots:{start:number;end:number}[]=[];let cursor=start, overlap=false;
   for(const c of fixed){if(c.start<cursor && cursor>start)overlap=true;if(c.start>cursor)slots.push({start:cursor,end:c.start});cursor=Math.max(cursor,c.finish);}
@@ -19,10 +19,10 @@ export function schedule(tasks:Task[],commitments:Commitment[],day:string,start:
   const scheduled:{id:number;start:number;end:number;title:string}[]=[];const finishes=new Map<number,number>();const deferred:string[]=[];
   while(remaining.length){
     const i=remaining.findIndex(t=>(JSON.parse(t.dependencies) as number[]).every(d=>completed.has(d)||finishes.has(d)));
-    if(i<0){deferred.push(...remaining.map(t=>'#'+t.id+' '+t.title+' · dependency unfinished or unavailable'));break;}
+    if(i<0){deferredIds.push(...remaining.map(t=>t.id));deferred.push(...remaining.map(t=>'#'+t.id+' '+t.title+' · dependency unfinished or unavailable'));break;}
     const t=remaining.splice(i,1)[0],earliest=Math.max(start,...(JSON.parse(t.dependencies) as number[]).map(d=>finishes.get(d)??start));
     const slot=slots.find(s=>s.end-Math.max(s.start,earliest)>=t.minutes);
-    if(!slot){deferred.push('#'+t.id+' '+t.title+' · needs '+t.minutes+' uninterrupted minutes');continue;}
+    if(!slot){deferredIds.push(t.id);deferred.push('#'+t.id+' '+t.title+' · needs '+t.minutes+' uninterrupted minutes');continue;}
     const at=Math.max(slot.start,earliest),until=at+t.minutes;
     if(at>slot.start)slots.splice(slots.indexOf(slot),0,{start:slot.start,end:at});
     slot.start=until;finishes.set(t.id,until);scheduled.push({id:t.id,start:at,end:until,title:t.title});
@@ -77,7 +77,8 @@ export async function plannerCommand(command:string,args:string,{db,lease}:Execu
   requireInput(offset(noon-86400000)===offset(noon+86400000),'Timezone offset changes near this date. Choose a day with unambiguous local times.');
   const source:ScheduleSource={commitments:async(o,d)=>(await db.prepare('SELECT start,finish,title FROM commitments WHERE owner=? AND day=?').bind(o,d).all<Commitment>()).results};
   const dependencies=(await db.prepare("SELECT DISTINCT t.id FROM executive_tasks p JOIN json_each(p.dependencies) j JOIN executive_tasks t ON t.owner=p.owner AND t.id=j.value WHERE p.owner=? AND p.status='open' AND t.status='done'").bind(owner).all<{id:number}>()).results;
-  const summary=schedule(tasks,await source.commitments(owner,day),day,start,end,prefs.buffer,new Set(dependencies.map(d=>d.id)));
+  const deferredIds:number[]=[];
+  const summary=schedule(tasks,await source.commitments(owner,day),day,start,end,prefs.buffer,new Set(dependencies.map(d=>d.id)),deferredIds);
   let message='';
   if(command==='/replan'&&previous){
     const proposed=(text:string)=>new Map([...text.matchAll(/^Suggested (\S+) #(\d+)/gm)].map(m=>[m[2],m[1]]));
@@ -86,5 +87,7 @@ export async function plannerCommand(command:string,args:string,{db,lease}:Execu
     const removed=[...before.keys()].filter(id=>!after.has(id)).map(id=>'#'+id+(tasks.some(t=>t.id===Number(id))?' (see deferral below)':' (no longer open)'));
     message='Replanned from '+previous.day+' '+previous.availability+' to '+input+'.\nNew or moved: '+(moved.join(', ')||'none')+'. Removed from suggestions: '+(removed.join(', ')||'none')+'.\n';
   }
-  return mutation(message+summary,db.prepare('INSERT OR REPLACE INTO day_plans(owner,day,availability,summary) VALUES(?,?,?,?)').bind(owner,day,input,summary));
+
+  const recordDeferrals=db.prepare('INSERT OR IGNORE INTO focus_deferrals(owner,task,day) SELECT ?,value,? FROM json_each(?) WHERE EXISTS(SELECT 1 FROM focus_settings WHERE owner=? AND enabled=1)').bind(owner,day,JSON.stringify(deferredIds),owner);
+  return mutation(message+summary,recordDeferrals,db.prepare('INSERT OR REPLACE INTO day_plans(owner,day,availability,summary,deferred_count) VALUES(?,?,?,?,?)').bind(owner,day,input,summary,deferredIds.length));
 }

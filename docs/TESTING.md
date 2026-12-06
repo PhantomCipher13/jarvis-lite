@@ -1,5 +1,9 @@
 # Verification and testing
 
+## RC1 verification · 6 December 2026
+
+127 automated tests, 18 offline routing fixtures, strict TypeScript, local D1 migration and bundled Worker checks passed. The populated 0011 upgrade exercises migrations 0012–0013. Regression coverage includes parked jobs, dispatch limits, stop, focus and bounded maintenance. The scheduled research fixture now requires two daily searches to leave one available for interactive requests. Budget exhaustion reports `quota`. The Worker smoke intercepts external transports. [Results and live-test limitations](PROACTIVE.md)
+
 ## Proactive scheduling · 3 December 2026
 
 The 118 automated tests include the previous 104 plus 14 scheduling, review, migration and workflow regressions. The bundled workerd test invokes a cron event twice and observes one message on the fixture transport. The 18 offline routing fixtures remain separate from answer quality. Production scheduling, CPU and handset delivery require authorized live checks. [Results by pass](PROACTIVE.md)

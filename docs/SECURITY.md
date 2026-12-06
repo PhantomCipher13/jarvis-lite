@@ -1,5 +1,9 @@
 # Security and privacy
 
+## RC1 stop and recovery boundaries
+
+Owner stop and the deployment pause guard proactive dispatch. An in-flight provider request or message can still finish. Unknown sends consume dispatch capacity and remain ineligible for retry. Focus reports use eligible owner records and require opt-in. Maintenance preserves permanent memory IDs, owners and restrictions. [Operational controls](PROACTIVE.md)
+
 ## Proactive notifications
 
 A scheduled occurrence is bound to one owner, due instant and declared workflow. Processing checks current allowlist membership, notification consent and schedule state. Public research uses the existing query validator and quota reservations. An ambiguous outbound result cannot automatically retry. Keep delivery tokens, chat identifiers, private notes and recovery records outside Git. [Scheduling boundaries](PROACTIVE.md)

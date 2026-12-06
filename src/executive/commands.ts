@@ -1,3 +1,5 @@
+import {focusCommand} from './focus.ts';
+import {proactiveControls} from '../scheduling/controls.ts';
 import { taskCommand } from './tasks.ts';
 import { reviewCommand } from './briefings.ts';
 import { schedulingCommand } from '../scheduling/commands.ts';
@@ -15,6 +17,8 @@ export function naturalExecutive(text:string):[string,string]|undefined{
 }
 export async function executiveCommand(command:string,args:string,ctx:ExecutiveContext){
   try{
+    if(command==='/focus')return await focusCommand(args,ctx);
+    if(command==='/proactive')return await proactiveControls(args,ctx);
     if(['/briefing','/evening','/weekly','/unfinished','/obstacle'].includes(command))return await reviewCommand(command,args,ctx);
     if(['/schedules','/schedule','/notifications'].includes(command))return await schedulingCommand(command,args,ctx);
     if(['/tasks','/task','/reminder'].includes(command))return await taskCommand(command,args,ctx);

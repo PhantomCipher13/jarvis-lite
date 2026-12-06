@@ -1,5 +1,9 @@
 # Architecture and module contracts
 
+## Continuation, focus and dispatch controls
+
+`src/agent/assistance.ts` describes blocked work and owner input. `src/agent/jobs.ts` persists step state, reservations and recoverable results. `src/executive/focus.ts` reads recorded commitments and deferrals. `src/scheduling/controls.ts` owns pause, dispatch accounting and retry eligibility. Extend workflows through the existing registry and execution budget. [Commands and recovery rules](PROACTIVE.md)
+
 ## v0.4.0 scheduled entry point
 
 The quarter-hour cron calls scheduling/engine.ts. A D1 occurrence key, lease and current consent guard the read and dispatch stages. scheduling/workflows.ts defines the allowed workflows and runs public research through the existing tool policy, owner admission lease and ExecutionBudget. executive/briefings.ts builds deterministic summaries. The existing daily trigger performs cleanup. [Schema, lifecycle and limits](PROACTIVE.md)

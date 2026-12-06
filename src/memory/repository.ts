@@ -61,21 +61,25 @@ export class Repository {
   private expiryStatements(now: number): Statement[] {
     return [
       this.sql(`UPDATE memories SET archived = 'owner retention period', share_provider = NULL
-        WHERE archived IS NULL AND archive_after <= ?`, now),
-      this.sql('DELETE FROM pending_plans WHERE expires_at <= ?', now),
-      this.sql('DELETE FROM turns WHERE created_at <= ? - 86400 * coalesce((SELECT retention_days FROM owner_settings WHERE owner = turns.owner),7)', now),
+        WHERE rowid IN (SELECT rowid FROM memories WHERE archived IS NULL AND archive_after <= ? LIMIT 64)`, now),
+      this.sql('DELETE FROM pending_plans WHERE rowid IN (SELECT rowid FROM pending_plans WHERE expires_at <= ? LIMIT 64)', now),
+      this.sql('DELETE FROM turns WHERE rowid IN (SELECT rowid FROM turns WHERE created_at <= ? - 86400 * coalesce((SELECT retention_days FROM owner_settings WHERE owner = turns.owner),7) LIMIT 64)', now),
       this.sql(`UPDATE deliveries SET state = 'done', reply = NULL, token = NULL, lease_until = 0
-                WHERE state <> 'done' AND created_at <= ? AND lease_until <= ?`, now - DAY, now),
-      this.sql('DELETE FROM deliveries WHERE created_at <= ?', now - 8 * DAY),
+                WHERE id IN (SELECT id FROM deliveries WHERE state <> 'done' AND created_at <= ? AND lease_until <= ? LIMIT 64)`, now - DAY, now),
+      this.sql('DELETE FROM deliveries WHERE id IN (SELECT id FROM deliveries WHERE created_at <= ? LIMIT 64)', now - 8 * DAY),
     ];
   }
 
   async cleanup(): Promise<void> {
     const now=this.now();
     await this.db.batch([...this.expiryStatements(now),
-      this.sql('DELETE FROM action_approvals WHERE expires < ? - 86400',now),
-      this.sql("DELETE FROM executive_jobs WHERE expires < ? - 604800 AND (needs_tool IS NULL OR state<>'pending')",now),
-      this.sql('DELETE FROM import_previews WHERE expires_at<=?',now)]);
+      this.sql(`UPDATE executive_jobs SET state=CASE WHEN cursor>0 OR state='running' THEN 'partially completed' ELSE 'failed' END,
+        reason=CASE WHEN state='running' THEN 'Execution deadline expired; interrupted outcome requires review.' ELSE 'Execution deadline expired.' END,
+        token=NULL,lease_until=0 WHERE rowid IN (SELECT rowid FROM executive_jobs WHERE expires<=? AND lease_until<=?
+        AND needs_tool IS NULL AND state IN ('pending','running','awaiting approval') LIMIT 64)`,now,now),
+      this.sql('DELETE FROM action_approvals WHERE rowid IN (SELECT rowid FROM action_approvals WHERE expires < ? - 86400 LIMIT 64)',now),
+      this.sql("DELETE FROM executive_jobs WHERE rowid IN (SELECT rowid FROM executive_jobs WHERE expires < ? - 604800 AND (needs_tool IS NULL OR state<>'pending') LIMIT 64)",now),
+      this.sql('DELETE FROM import_previews WHERE rowid IN (SELECT rowid FROM import_previews WHERE expires_at<=? LIMIT 64)',now)]);
   }
 
   async claim(owner: string, updateId: number, perMinute = 12, perDay = 90): Promise<Claim> {

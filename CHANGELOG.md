@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0 RC1 · 6 December 2026
+
+Added durable job assistance and recovery in migration 0012. Migration 0013 adds opt-in focus tracking, proactive stop controls and bounded dispatch accounting. Scheduled searches reserve capacity for interactive use. Cleanup now handles stale jobs and temporary records in bounded batches. [Verification and upgrade procedure](docs/PROACTIVE.md)
+
 ## 0.4.0 development candidate · 3 December 2026
 
 Added opt-in schedules and quiet hours, daily and weekly executive summaries, bounded public lookups and durable dispatch status. Existing reminder rows require separate authorization to send. New migrations are 0009–0011. [Commands, tests and limits](docs/PROACTIVE.md)

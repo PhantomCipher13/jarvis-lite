@@ -37,6 +37,7 @@ Send a question, a plan to critique, or a choice you are weighing. Public questi
 /context status or /context days <1–7> — inspect context or set retention
 /task add TITLE | minutes=30 · /tasks · /goal · /goals · /milestone
 /today MINUTES · /replan MINUTES · /planning · /commitment · /reviewday · /reminder
+/focus on|off · /proactive stop|resume|jobs|limit N|retry ID
 /notifications on|off · /schedules · /schedule status ID
 /briefing · /evening · /weekly · /unfinished · /obstacle TEXT
 /job OBJECTIVE · /jobs · /run ID · /approve ID HASH · /canceljob ID · /answerjob ID TEXT

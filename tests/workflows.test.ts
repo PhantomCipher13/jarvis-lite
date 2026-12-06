@@ -2,13 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {session} from './support/session.ts';
 import {tick} from '../src/scheduling/engine.ts';
+import {ExecutionBudget,limits} from '../src/intelligence/budget.ts';
 import {definition,registry} from '../src/scheduling/workflows.ts';
 
 const due=Date.parse('2037-05-05T08:00Z')/1000;
 const command='/schedule once 2037-05-05T08:00Z research Cloudflare D1 limits';
 function fixture(){
   const h=session();
-  const env={DB:h.db,TELEGRAM_OWNER_IDS:'1',TELEGRAM_BOT_TOKEN:'fixture',TELEGRAM_WEBHOOK_SECRET:'fixture',TAVILY_API_KEY:'fixture',MAX_SEARCHES_PER_DAY:'1'};
+  const env={DB:h.db,TELEGRAM_OWNER_IDS:'1',TELEGRAM_BOT_TOKEN:'fixture',TELEGRAM_WEBHOOK_SECRET:'fixture',TAVILY_API_KEY:'fixture',MAX_SEARCHES_PER_DAY:'2'};
   const outbound:{host:string;body:Record<string,unknown>}[]=[];
   const fake:typeof fetch=async (url,init)=>{
     const host=new URL(String(url)).hostname;
@@ -50,6 +51,19 @@ test('shared provider quota and disabled notifications stop outbound research',a
     await h.cmd(command);await h.run();assert.equal(h.outbound.length,0);
     await h.cmd('/notifications on');h.env.MAX_SEARCHES_PER_DAY='0';
     await h.run();await h.run();assert.equal(h.outbound.length,0);
-    assert.equal(h.raw.prepare('SELECT state FROM schedule_runs').get()!.state,'failed');
+    assert.equal(h.raw.prepare('SELECT state FROM schedule_runs').get()!.state,'quota');
+  }finally{h.close();}
+});
+
+test('scheduled lookup leaves capacity for an interactive search on the same owner ledger',async()=>{
+  const h=fixture();try{
+    await h.cmd(command);await h.cmd(command);await h.cmd('/notifications on');
+    await h.run();await h.run();
+    assert.equal(h.outbound.filter(e=>e.host==='api.tavily.com').length,1);
+    assert.equal(h.raw.prepare("SELECT count(*) n FROM schedule_runs WHERE state='quota'").get()!.n,1);
+    const claim=await h.repo.claim('1',100);assert.equal(claim.kind,'work');
+    const budget=new ExecutionBudget(h.db,claim.lease,limits(h.env));
+    assert.equal(await budget.research({research:async()=> 'interactive result'}).research('Public sample'),'interactive result');
+    assert.equal(h.raw.prepare("SELECT count(*) n FROM provider_usage WHERE kind='search'").get()!.n,2);
   }finally{h.close();}
 });

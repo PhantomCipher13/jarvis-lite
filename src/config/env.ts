@@ -2,6 +2,7 @@ import type { Database } from '../memory/repository.ts';
 
 export interface Env {
   DB: Database;
+  PROACTIVE_PAUSED?: string;
   TELEGRAM_BOT_TOKEN: string;
   TELEGRAM_WEBHOOK_SECRET: string;
   TELEGRAM_OWNER_IDS: string;

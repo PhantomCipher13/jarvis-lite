@@ -65,7 +65,7 @@ async function processMessage(msg: InboundMessage, env: Env, fetcher: typeof fet
         const settings = await repo.settings(msg.owner);
         return capabilities(model, !!ai, !!search, !!settings.history_enabled, settings.retention_days, policy, brief);
       };
-      const result = claim.limited
+      const result = claim.limited && msg.text.trim().toLowerCase()!=='/proactive stop'
         ? { text: 'Local request limit reached (' + MINUTE_LIMIT + '/minute, ' + DAY_LIMIT + '/UTC day). Try again after the window resets.' }
         : await respond(msg.text, lease, {
           repo, model,
@@ -119,9 +119,10 @@ export default {
   async scheduled(event: {cron?:string}, env: Env) {
     if(event.cron==='*/15 * * * *'){await tick(env);return;}
     await new Repository(env.DB).cleanup();
-    await env.DB.prepare("DELETE FROM review_obstacles WHERE day<date('now','-30 days')").run();
+    await env.DB.prepare("DELETE FROM review_obstacles WHERE rowid IN (SELECT rowid FROM review_obstacles WHERE day<date('now','-30 days') LIMIT 64)").run();
     await env.DB.prepare("DELETE FROM schedule_runs WHERE id IN (SELECT r.id FROM schedule_runs r JOIN schedules s ON s.id=r.schedule WHERE r.started<unixepoch()-30*86400 AND (s.next_at<>r.due OR s.enabled=0) LIMIT 100)").run();
+    await env.DB.prepare("DELETE FROM focus_deferrals WHERE rowid IN (SELECT rowid FROM focus_deferrals WHERE day<date('now','-30 days') LIMIT 64)").run();
     await new ResearchCache(env.DB).cleanup();
-    await env.DB.prepare('DELETE FROM provider_usage WHERE created_at < ?').bind(Math.floor(Date.now()/1000) - 8*86400).run();
+    await env.DB.prepare('DELETE FROM provider_usage WHERE rowid IN (SELECT rowid FROM provider_usage WHERE created_at < ? LIMIT 64)').bind(Math.floor(Date.now()/1000) - 8*86400).run();
   },
 };

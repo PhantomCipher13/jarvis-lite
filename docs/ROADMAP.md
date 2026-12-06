@@ -1,8 +1,8 @@
 # Roadmap to 18 December 2026
 
-## Proactive phase · 3 December 2026
+## Proactive phase · 6 December 2026
 
-Passes A, B and the supplied portion of C are locally verified. The brief ends during C3. Resolve the remaining scope before assigning Pass D. Production review also needs remote CI and Free-plan headroom. [Release evidence](PROACTIVE.md)
+Passes A–D are locally verified for v0.4.0 RC1. The next release gate is authenticated remote verification and hosted CI, followed by owner review of the migration plan and Free-plan headroom. Production changes require explicit approval. v0.5.0 awaits acceptance of this checkpoint. [Release evidence](PROACTIVE.md)
 
 ## Release decision · 2 December 2026
 
