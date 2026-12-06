@@ -1,5 +1,5 @@
 import type { Changes, Database, Lease, Statement } from '../memory/repository.ts';
-export interface ExecutiveContext {db:Database;lease:Lease}
+export interface ExecutiveContext {db:Database;lease:Lease;calendar?:import('../calendar/availability.ts').CalendarSource}
 export interface Reply {text:string;changes?:Changes}
 export class InputError extends Error {}
 export function requireInput(value:unknown,message:string):asserts value {if(!value)throw new InputError(message);}

@@ -7,14 +7,14 @@ const nextDay=(date:string,delta:number)=>new Date(Date.parse(date+'T12:00:00Z')
 const hhmm=(n:number)=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
 const label=(s:string)=>looksSensitive(s)?'[private item]':s.replace(/[\r\n]+/g,' ').slice(0,100);
 type Kind='briefing'|'evening'|'weekly'|'unfinished';
-export async function summary(db:Database,owner:string,kind:Kind,at=new Date()){
+export async function summary(db:Database,owner:string,kind:Kind,at=new Date(),calendar?:ExecutiveContext['calendar']){
   const pref=await settings(db,owner),today=localClock(pref.timezone,at),day=today.day;
   const windowStart=kind==='weekly'?nextDay(day,-6):day;
   const horizon=nextDay(day,kind==='weekly'?7:1);
   const open=(await db.prepare("SELECT id,title,project,priority,status,due,minutes,dependencies FROM executive_tasks WHERE owner=? AND status='open' ORDER BY CASE WHEN due='' THEN '9999' ELSE due END,CASE priority WHEN 'high' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END,id LIMIT 60").bind(owner).all<Task>()).results;
   const visible=open.map(t=>({...t,title:label(t.title),project:label(t.project)}));
   const commitments=(await db.prepare('SELECT day,start,finish,title FROM commitments WHERE owner=? AND day BETWEEN ? AND ? ORDER BY day,start LIMIT 25').bind(owner,day,horizon).all<Commitment&{day:string}>()).results;
-  const todayFixed=commitments.filter(c=>c.day===day).map(c=>({...c,title:label(c.title)}));
+  const todayFixed:Commitment[]=commitments.filter(c=>c.day===day).map(c=>({...c,title:label(c.title)}));
   const deps=(await db.prepare("SELECT DISTINCT t.id FROM executive_tasks p JOIN json_each(p.dependencies) d JOIN executive_tasks t ON t.owner=p.owner AND t.id=d.value WHERE p.owner=? AND p.status='open' AND t.status='done'").bind(owner).all<{id:number}>()).results;
   const done=new Set(deps.map(d=>d.id));
   const ready=visible.filter(t=>(JSON.parse(t.dependencies) as number[]).every(id=>done.has(id)));
@@ -38,6 +38,8 @@ export async function summary(db:Database,owner:string,kind:Kind,at=new Date()){
     'Recorded goals and milestones: '+(goals.slice(0,4).map(g=>label(g.text)+(g.title?' · '+label(g.title)+' '+g.progress+'/'+g.target:' · no milestone')).join('; ')||'none'),
     'Confirmed commitments: '+(commitments.slice(0,5).map(c=>c.day+' '+hhmm(c.start)+'–'+hhmm(c.finish)+' '+label(c.title)).join('; ')||'none recorded'));
   if(kind==='briefing'){
+    const external=await calendar?.(owner,day,pref.timezone);
+    if(external?.notice){lines.push(external.notice);todayFixed.push(...external.blocks);lines.push(...external.blocks.slice(0,8).map(b=>'Busy '+hhmm(b.start)+'–'+hhmm(b.finish)));}
     const reminders=(await db.prepare("SELECT t.title,r.due_at FROM task_reminders r JOIN executive_tasks t ON t.owner=r.owner AND t.id=r.task WHERE r.owner=? AND r.state='pending' AND t.status='open' AND r.due_at BETWEEN ? AND ? ORDER BY r.due_at LIMIT 4").bind(owner,Math.floor(at.getTime()/1000),Math.floor(at.getTime()/1000)+86400).all<{title:string;due_at:number}>()).results;
     lines.push('Reminders in next 24h: '+(reminders.map(r=>label(r.title)).join(', ')||'none recorded'));
     const saved=await db.prepare('SELECT summary FROM day_plans WHERE owner=? AND day=?').bind(owner,day).first<{summary:string}>();
@@ -62,11 +64,11 @@ export async function summary(db:Database,owner:string,kind:Kind,at=new Date()){
   }
   return lines.join('\n');
 }
-export async function reviewCommand(command:string,args:string,{db,lease}:ExecutiveContext){
+export async function reviewCommand(command:string,args:string,{db,lease,calendar}:ExecutiveContext){
   if(command==='/obstacle'){
     requireInput(args.length>0&&args.length<=200&&!looksSensitive(args),'Use /obstacle followed by a short non-sensitive update of up to 200 characters.');
     const {timezone}=await settings(db,lease.owner);
     return mutation('Today’s obstacle updated.',db.prepare('INSERT OR REPLACE INTO review_obstacles(owner,day,note) VALUES(?,?,?)').bind(lease.owner,localClock(timezone).day,args));
   }
-  return {text:await summary(db,lease.owner,command.slice(1) as Kind)};
+  return {text:await summary(db,lease.owner,command.slice(1) as Kind,new Date(),calendar)};
 }

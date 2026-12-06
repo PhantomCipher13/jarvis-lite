@@ -12,6 +12,8 @@ import { respond } from './telegram/commands.ts';
 import { chunks, numberedChunks, privateMessage, sendText, type InboundMessage } from './telegram/messages.ts';
 
 import { deliverSpeech, preference, speechReady, spokenSummary, transcribe, voiceSettings } from './voice/worker.ts';
+import { callback, calendarCommand } from './calendar/oauth.ts';
+import { calendarSource } from './calendar/availability.ts';
 import { naturalExecutive } from './executive/commands.ts';
 
 const BODY_LIMIT = 64 * 1024;
@@ -88,8 +90,9 @@ async function processMessage(msg: InboundMessage, env: Env, fetcher: typeof fet
         ? { text: 'Local request limit reached (' + MINUTE_LIMIT + '/minute, ' + DAY_LIMIT + '/UTC day). Try again after the window resets.' }
         : voiceNotice ? {text:voiceNotice}
         : msg.voice===undefined && /^\/voice(?:\s|$)/i.test(msg.text) ? await voiceSettings(env,lease,msg.text.slice(6).trim().toLowerCase())
+        : msg.voice===undefined && /^\/calendar(?:\s|$)/i.test(msg.text) ? await calendarCommand(env,lease,msg.text.slice(9).trim(),external)
         : await respond(msg.text, lease, {
-          repo, model,
+          repo, model, calendar:calendarSource(env,external,policy.operations,deadline,lease.updateId),
           ai, manifest, trace: budget.trace, repliedRequest: msg.repliedRequest,
           research: search && { research: async query => {
             const cached = await cache.get(msg.owner, query, policy.cacheSeconds);
@@ -128,6 +131,7 @@ async function processMessage(msg: InboundMessage, env: Env, fetcher: typeof fet
 
 export async function handle(request: Request, env: Env, fetcher: typeof fetch = fetch): Promise<Response> {
   const path = new URL(request.url).pathname;
+  if(path==='/calendar/callback'){try{return await callback(request,env);}catch{return status(400);}}
   if (path === '/health' && request.method === 'GET') return Response.json({ service: 'jarvis-lite', status: 'ok' });
   if (path !== '/telegram') return status(404);
   if (request.method !== 'POST') return status(405);
@@ -149,6 +153,8 @@ export default {
   async scheduled(event: {cron?:string}, env: Env) {
     if(event.cron==='*/15 * * * *'){await tick(env);return;}
     await new Repository(env.DB).cleanup();
+    await env.DB.prepare('DELETE FROM calendar_sessions WHERE expires<=unixepoch()').run();
+    await env.DB.prepare("DELETE FROM calendar_usage WHERE rowid IN (SELECT rowid FROM calendar_usage WHERE day<date('now','-8 days') LIMIT 64)").run();
     await env.DB.prepare("DELETE FROM voice_attempts WHERE rowid IN (SELECT rowid FROM voice_attempts WHERE day<date('now','-8 days') LIMIT 64)").run();
     await env.DB.prepare("DELETE FROM review_obstacles WHERE rowid IN (SELECT rowid FROM review_obstacles WHERE day<date('now','-30 days') LIMIT 64)").run();
     await env.DB.prepare("DELETE FROM schedule_runs WHERE id IN (SELECT r.id FROM schedule_runs r JOIN schedules s ON s.id=r.schedule WHERE r.started<unixepoch()-30*86400 AND (s.next_at<>r.due OR s.enabled=0) LIMIT 100)").run();

@@ -2,6 +2,11 @@ import type { Database } from '../memory/repository.ts';
 
 export interface Env {
   DB: Database;
+  CALENDAR_ENABLED?: string;
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
+  CALENDAR_ENCRYPTION_KEY?: string;
+  CALENDAR_REDIRECT_URI?: string;
   VOICE_ENABLED?: string;
   AI?: import('../voice/worker.ts').SpeechBinding;
   PROACTIVE_PAUSED?: string;

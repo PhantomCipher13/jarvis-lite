@@ -12,6 +12,7 @@ export function schedule(tasks:Task[],commitments:Commitment[],day:string,start:
   const slots:{start:number;end:number}[]=[];let cursor=start, overlap=false;
   for(const c of fixed){if(c.start<cursor && cursor>start)overlap=true;if(c.start>cursor)slots.push({start:cursor,end:c.start});cursor=Math.max(cursor,c.finish);}
   if(cursor<end)slots.push({start:cursor,end});
+  const available=slots.reduce((n,s)=>n+s.end-s.start,0);
   let reserve=buffer;
   for(const slot of [...slots].reverse()){const take=Math.min(reserve,slot.end-slot.start);slot.end-=take;reserve-=take;}
   const ranks:Record<string,number>={high:3,normal:2,low:1};
@@ -28,12 +29,13 @@ export function schedule(tasks:Task[],commitments:Commitment[],day:string,start:
     slot.start=until;finishes.set(t.id,until);scheduled.push({id:t.id,start:at,end:until,title:t.title});
   }
   return [day+' · '+hhmm(start)+'–'+hhmm(end)+' · buffer reserved '+(buffer-reserve)+' min',
+    'Available after commitments and buffer: '+Math.max(0,available-buffer)+' min',
     ...fixed.map(c=>'Confirmed '+hhmm(c.start)+'–'+hhmm(c.finish)+' '+c.title),overlap?'Fixed commitments overlap. Review their times.':'',
     ...scheduled.sort((a,b)=>a.start-b.start).map(s=>'Suggested '+hhmm(s.start)+'–'+hhmm(s.end)+' #'+s.id+' '+s.title),
     ...deferred.map(t=>'Deferred '+t),!tasks.length?'No open tasks.':''].filter(Boolean).join('\n');
 }
 
-export async function plannerCommand(command:string,args:string,{db,lease}:ExecutiveContext){
+export async function plannerCommand(command:string,args:string,{db,lease,calendar}:ExecutiveContext){
   const owner=lease.owner;
   const prefs=await settings(db,owner), clock=localClock(prefs.timezone);
   if(command==='/planning'){
@@ -78,7 +80,9 @@ export async function plannerCommand(command:string,args:string,{db,lease}:Execu
   const source:ScheduleSource={commitments:async(o,d)=>(await db.prepare('SELECT start,finish,title FROM commitments WHERE owner=? AND day=?').bind(o,d).all<Commitment>()).results};
   const dependencies=(await db.prepare("SELECT DISTINCT t.id FROM executive_tasks p JOIN json_each(p.dependencies) j JOIN executive_tasks t ON t.owner=p.owner AND t.id=j.value WHERE p.owner=? AND p.status='open' AND t.status='done'").bind(owner).all<{id:number}>()).results;
   const deferredIds:number[]=[];
-  const summary=schedule(tasks,await source.commitments(owner,day),day,start,end,prefs.buffer,new Set(dependencies.map(d=>d.id)),deferredIds);
+  const availability=await calendar?.(owner,day,prefs.timezone);
+  const fixed=[...await source.commitments(owner,day),...(availability?.blocks??[])];
+  const summary=schedule(tasks,fixed,day,start,end,prefs.buffer,new Set(dependencies.map(d=>d.id)),deferredIds);
   let message='';
   if(command==='/replan'&&previous){
     const proposed=(text:string)=>new Map([...text.matchAll(/^Suggested (\S+) #(\d+)/gm)].map(m=>[m[2],m[1]]));
@@ -89,5 +93,5 @@ export async function plannerCommand(command:string,args:string,{db,lease}:Execu
   }
 
   const recordDeferrals=db.prepare('INSERT OR IGNORE INTO focus_deferrals(owner,task,day) SELECT ?,value,? FROM json_each(?) WHERE EXISTS(SELECT 1 FROM focus_settings WHERE owner=? AND enabled=1)').bind(owner,day,JSON.stringify(deferredIds),owner);
-  return mutation(message+summary,recordDeferrals,db.prepare('INSERT OR REPLACE INTO day_plans(owner,day,availability,summary,deferred_count) VALUES(?,?,?,?,?)').bind(owner,day,input,summary,deferredIds.length));
+  return mutation([availability?.notice,message+summary].filter(Boolean).join('\n'),recordDeferrals,db.prepare('INSERT OR REPLACE INTO day_plans(owner,day,availability,summary,deferred_count) VALUES(?,?,?,?,?)').bind(owner,day,input,summary,deferredIds.length));
 }

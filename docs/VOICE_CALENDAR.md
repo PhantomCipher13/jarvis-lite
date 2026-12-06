@@ -1,5 +1,16 @@
 # Voice and Calendar operator guide
 
+## Google Calendar
+
+The checked-in Worker has Calendar disabled. For a separately authorized rollout, use the existing Google project or a dedicated approved OAuth web application. Verify Calendar API eligibility without activating billing. Enable Google Calendar API, register the intended owner as an external Testing user if applicable, set the exact HTTPS redirect URI to the existing Worker's `/calendar/callback` path and request only `https://www.googleapis.com/auth/calendar.freebusy`. Verify that edge logs, traces and analytics omit callback query strings, tokens and private request bodies before activation.
+
+Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `CALENDAR_ENCRYPTION_KEY` privately with Wrangler secret prompts. The encryption secret is an independently generated 32-byte random key encoded in base64. Retain it in the owner's secret manager. Configure `CALENDAR_REDIRECT_URI` and `CALENDAR_ENABLED=1` only in the approved deployment config. Disconnect existing grants before replacing the encryption key.
+
+Type `/calendar connect` privately, check the selected Google account and authorize the free/busy scope. Type the confirmation from the callback page into the same owner's chat within ten minutes. State and proof are single-use. PKCE protects the code exchange. Codes and refresh tokens are encrypted with AES-GCM and bound to the owner and purpose. Access tokens remain in request memory. External Testing refresh tokens commonly expire after seven days. Reconnect when prompted. `/calendar disconnect` erases the local grant and attempts Google revocation. If Google cannot confirm, remove the connection in the Google Account dashboard.
+
+`/today`, `/replan` and the interactive `/briefing` consult only the primary calendar for one local day. Google expands recurring events and accounts for cancellations and busy all-day events in free/busy. The Worker never requests titles, descriptions or attendees. It clips intervals to the day, preserves a buffer and defers tasks that do not fit. Manual commitments remain available if Google fails. Clock-change dates retain the planner's conservative handling. Scheduled briefings keep their zero-provider contract. A plan lookup reserves up to two HTTP calls, including refresh, with 16 planning calls per owner per UTC day. [Google free/busy](https://developers.google.com/workspace/calendar/api/v3/reference/freebusy/query) · [Google OAuth](https://developers.google.com/identity/protocols/oauth2/web-server)
+
+
 ## Telegram voice
 
 Voice is off by default. Before enabling it, verify the existing account is eligible for Workers AI Free, check other account workloads and quotas, and obtain owner authorization. Keep billing on Free. Configure an AI binding named `AI` and `VOICE_ENABLED=1` in the private deployment config only. The checked-in config enables neither. Voice notes are sent to Cloudflare after webhook and owner authentication, private-chat checks and individual opt-in.

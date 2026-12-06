@@ -15,6 +15,7 @@ import type { ResearchProvider } from '../research/provider.ts';
 import { looksLikeCredential, looksSensitive } from '../security/input.ts';
 
 interface Services {
+  calendar?:import('../calendar/availability.ts').CalendarSource;
   repo: Repository;
   ai?: AIProvider;
   research?: ResearchProvider;
@@ -30,6 +31,7 @@ interface Reply { text: string; changes?: Changes }
 const HELP = `JARVIS Lite
 Send a question, a plan to critique, or a choice you are weighing. Public questions that need fresh facts can trigger Tavily research. Google may review free-tier inputs and outputs. Share only non-confidential information with either service.
 
+/calendar — connect or disconnect read-only availability
 /voice — optional speech input and reply preferences
 /capabilities — configured features and limits
 /trace <request> — include execution details
@@ -101,7 +103,7 @@ export async function respond(text: string, lease: Lease, services: Services): P
   const memorySize = { text: 'Use up to 1,200 characters for one saved item.' };
   const missing = { text: 'I could not find that memory ID in your saved items. Use /memories.' };
   try {
-    const executive=await executiveCommand(command,args,{db:repo.db,lease});
+    const executive=await executiveCommand(command,args,{db:repo.db,lease,calendar:services.calendar});
     if(executive)return executive;
     const job=await jobCommand(command,args,lease,repo,ai,research);
     if(job)return job;

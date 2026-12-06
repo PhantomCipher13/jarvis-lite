@@ -26,9 +26,10 @@ async function reserve(env:Env,lease:Lease,kind:'listen'|'speak',units:number){
     AND EXISTS(SELECT 1 FROM voice_preferences WHERE owner=? AND (?='listen' OR mode IN ('both','spoken')))
     AND (SELECT coalesce(sum(units),0) FROM voice_attempts WHERE day=CURRENT_DATE)+?<=2500
     AND (SELECT count(*) FROM provider_usage WHERE owner=? AND update_id=?)
-      +(SELECT count(*) FROM voice_attempts WHERE owner=? AND update_id=?)<?`)
+      +(SELECT count(*) FROM voice_attempts WHERE owner=? AND update_id=?)
+      +(SELECT count(*) FROM calendar_usage WHERE owner=? AND update_id=?)<?`)
     .bind(lease.owner,lease.updateId,kind,units,lease.owner,lease.updateId,lease.token,kind==='listen'?'work':'send',
-      lease.owner,kind,units,lease.owner,lease.updateId,lease.owner,lease.updateId,cap).run();
+      lease.owner,kind,units,lease.owner,lease.updateId,lease.owner,lease.updateId,lease.owner,lease.updateId,cap).run();
   return result.meta.changes===1;
 }
 
