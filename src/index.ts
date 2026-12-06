@@ -11,8 +11,9 @@ import { tick } from './scheduling/engine.ts';
 import { respond } from './telegram/commands.ts';
 import { chunks, numberedChunks, privateMessage, sendText, type InboundMessage } from './telegram/messages.ts';
 
+import { publicAnswer } from './voice/public.ts';
 import { deliverSpeech, preference, speechReady, spokenSummary, transcribe, voiceSettings } from './voice/worker.ts';
-import { callback, calendarCommand } from './calendar/oauth.ts';
+import { callback, calendarCommand, configured } from './calendar/oauth.ts';
 import { calendarSource } from './calendar/availability.ts';
 import { naturalExecutive } from './executive/commands.ts';
 
@@ -52,6 +53,8 @@ async function processMessage(msg: InboundMessage, env: Env, fetcher: typeof fet
   const lease = claim.lease;
   try {
     const deadline=Date.now()+limits(env).milliseconds;
+    let spokenRequest='';
+    let publicSpeech:string|undefined;
     let reply: string;
     let cursor: number;
     let format = 1;
@@ -67,6 +70,7 @@ async function processMessage(msg: InboundMessage, env: Env, fetcher: typeof fet
         if(!msg.voice)voiceNotice='Use an Ogg Opus voice note of up to 30 seconds and 384 KiB.';
         else try{
           msg.text=await transcribe(env,lease,msg.voice,fetcher,deadline);
+          spokenRequest=msg.text;
           policy.operations=Math.max(0,policy.operations-1);
           policy.milliseconds=Math.max(0,deadline-Date.now());
           if(msg.text.startsWith('/'))voiceNotice='Please type slash commands and approvals in Telegram.';
@@ -84,11 +88,16 @@ async function processMessage(msg: InboundMessage, env: Env, fetcher: typeof fet
       const ai = env.GEMINI_API_KEY ? budget.model(new GeminiProvider(env.GEMINI_API_KEY, model, external)) : undefined;
       const manifest = async (brief = false) => {
         const settings = await repo.settings(msg.owner);
-        return capabilities(model, !!ai, !!search, !!settings.history_enabled, settings.retention_days, policy, brief);
+        const voice=speechReady(env)?(await preference(env,msg.owner)??'off'):'disabled';
+        const calendar=configured(env)?(await env.DB.prepare('SELECT 1 FROM calendar_grants WHERE owner=?').bind(msg.owner).first()?'connected':'disconnected'):'disabled';
+        return capabilities(model, !!ai, !!search, !!settings.history_enabled, settings.retention_days, policy, brief)+'\nVoice: '+voice+'. Read-only Calendar: '+calendar+'.';
       };
-      const result = claim.limited && msg.text.trim().toLowerCase()!=='/proactive stop'
+      const publicQuestion=spokenRequest.match(/^public voice question[\s,:-]+(.+)$/i)?.[1];
+      const revoke=msg.voice===undefined&&['/proactive stop','/voice off','/calendar disconnect'].includes(msg.text.trim().toLowerCase());
+      const result = claim.limited && !revoke
         ? { text: 'Local request limit reached (' + MINUTE_LIMIT + '/minute, ' + DAY_LIMIT + '/UTC day). Try again after the window resets.' }
         : voiceNotice ? {text:voiceNotice}
+        : publicQuestion ? await publicAnswer(publicQuestion,ai)
         : msg.voice===undefined && /^\/voice(?:\s|$)/i.test(msg.text) ? await voiceSettings(env,lease,msg.text.slice(6).trim().toLowerCase())
         : msg.voice===undefined && /^\/calendar(?:\s|$)/i.test(msg.text) ? await calendarCommand(env,lease,msg.text.slice(9).trim(),external)
         : await respond(msg.text, lease, {
@@ -103,20 +112,21 @@ async function processMessage(msg: InboundMessage, env: Env, fetcher: typeof fet
           } },
           usage:() => budget.report(), clearCache:() => cache.clear(msg.owner),
         });
+      publicSpeech='spoken' in result && typeof result.spoken==='string'?result.spoken:undefined;
       reply = result.text;
       cursor = 0;
-      await repo.stage(lease, reply, result.changes);
+      await repo.stage(lease, reply, 'changes' in result?result.changes:undefined);
     }
     const parts = format ? numberedChunks(reply) : chunks(reply);
     let audioOnly=false;
-    if(msg.voice && speechReady(env) && cursor===0){
+    if(spokenRequest && speechReady(env) && cursor===0)try{
       const mode=await preference(env,msg.owner);
       if(mode==='both'||mode==='spoken'){
-        const summary=spokenSummary(reply);
+        const summary=publicSpeech?{text:publicSpeech,full:true}:spokenSummary(reply,spokenRequest);
         const delivered=await deliverSpeech(env,lease,summary.text,fetcher,deadline);
         audioOnly=delivered && mode==='spoken' && summary.full;
       }
-    }
+    }catch{ /* The staged written reply remains available if optional audio fails. */ }
     for (let i = audioOnly?parts.length:cursor; i < parts.length; i++) {
       await sendText(env.TELEGRAM_BOT_TOKEN, msg.owner, parts[i], fetcher);
       await repo.checkpoint(lease, i + 1);
@@ -153,7 +163,7 @@ export default {
   async scheduled(event: {cron?:string}, env: Env) {
     if(event.cron==='*/15 * * * *'){await tick(env);return;}
     await new Repository(env.DB).cleanup();
-    await env.DB.prepare('DELETE FROM calendar_sessions WHERE expires<=unixepoch()').run();
+    await env.DB.prepare('DELETE FROM calendar_sessions WHERE rowid IN (SELECT rowid FROM calendar_sessions WHERE expires<=unixepoch() LIMIT 64)').run();
     await env.DB.prepare("DELETE FROM calendar_usage WHERE rowid IN (SELECT rowid FROM calendar_usage WHERE day<date('now','-8 days') LIMIT 64)").run();
     await env.DB.prepare("DELETE FROM voice_attempts WHERE rowid IN (SELECT rowid FROM voice_attempts WHERE day<date('now','-8 days') LIMIT 64)").run();
     await env.DB.prepare("DELETE FROM review_obstacles WHERE rowid IN (SELECT rowid FROM review_obstacles WHERE day<date('now','-30 days') LIMIT 64)").run();

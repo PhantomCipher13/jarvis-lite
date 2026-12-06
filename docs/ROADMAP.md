@@ -1,5 +1,9 @@
 # Roadmap to 18 December 2026
 
+## Voice and Calendar candidate · 6 December 2026
+
+Local RC1 is ready for owner publication. Next gates are hosted CI, account-specific Free eligibility, a fresh production migration ledger and a recovery bookmark. After separate rollout approval, run synthetic speech, Calendar and Android acceptance and record real latency and usage. [Acceptance steps](VOICE_CALENDAR.md)
+
 ## Proactive phase · 6 December 2026
 
 Passes A–D are locally verified for v0.4.0 RC1. The next release gate is authenticated remote verification and hosted CI, followed by owner review of the migration plan and Free-plan headroom. Production changes require explicit approval. v0.5.0 awaits acceptance of this checkpoint. [Release evidence](PROACTIVE.md)

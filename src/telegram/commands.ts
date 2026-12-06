@@ -1,3 +1,4 @@
+import { eveningPlan, eveningRequest } from '../executive/evening.ts';
 import { answer } from '../agent/assistant.ts';
 import { naturalExecutive, executiveCommand } from '../executive/commands.ts';
 import { jobCommand } from '../agent/jobs.ts';
@@ -96,6 +97,7 @@ export async function respond(text: string, lease: Lease, services: Services): P
   const inputLimit = text.length <= 4096 && decompose(text).sections.length > 1 ? 4096 : MAX_INPUT;
   if (text.length > inputLimit) return { text: 'Please shorten your message to ' + inputLimit + ' characters.' };
   if (looksLikeCredential(text)) return { text: 'This looks like a credential. I skipped processing and saving it. If it was real, rotate it and remove the Telegram message.' };
+  if(eveningRequest(text))return eveningPlan(text,{db:repo.db,lease,calendar:services.calendar});
   const [verb, args] = text.startsWith('/') ? firstWord(text) : decompose(text).sections.length > 1 ? ['',text] : naturalExecutive(text) ?? naturalMemory(text) ?? ['', text];
   const command = verb.split('@')[0].toLowerCase();
   const [first, rest] = firstWord(args);

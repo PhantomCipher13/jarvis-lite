@@ -1,5 +1,7 @@
 # JARVIS development contract
 
+Speech and Calendar use the existing owner gate and host-bound tool policy. Preserve delivery staging before audio, the public-question isolation boundary, PKCE plus Telegram confirmation, encrypted owner-bound token envelopes and manual planning fallback. Exercise the compiled Worker for transport changes. [Integration contract](docs/VOICE_CALENDAR.md)
+
 For continuation and retry changes, preserve completed external results, the unknown-outcome fence, current owner consent and the interactive share of the search budget. Keep focus analysis opt-in and grounded in recorded activity. See the [RC1 controls and rehearsal](docs/PROACTIVE.md).
 
 For scheduled workflows, preserve both owner consent gates, the current allowlist, the unique occurrence key and the dispatch fence. New scheduled tools require a declared input contract, privacy scope, limits and retry behavior. [Scheduling contract](docs/PROACTIVE.md)

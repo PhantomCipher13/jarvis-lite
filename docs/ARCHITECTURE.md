@@ -1,5 +1,11 @@
 # Architecture and module contracts
 
+## Voice and Calendar in 0.5.0 RC1
+
+The webhook authenticates the private owner before creating a bounded voice request. The speech adapter validates Ogg Opus, reserves usage, transcribes and feeds the existing command pipeline. Public spoken questions explicitly use an isolated inference request. Delivery staging precedes synthesis. The tool policy reserves speech and free/busy operations for the host with a current grant. Model-created jobs cannot select them.
+
+The Calendar callback consumes hashed state. A one-use confirmation in the originating chat gates the Google exchange. AES-GCM envelopes bind tokens to an owner and purpose. CalendarSource supplies labelled busy intervals to the manual planner and interactive briefing. Evening planning ranks matching recorded tasks within their deadline groups and preserves dependencies and buffers. [Setup and lifecycle](VOICE_CALENDAR.md)
+
 ## Continuation, focus and dispatch controls
 
 `src/agent/assistance.ts` describes blocked work and owner input. `src/agent/jobs.ts` persists step state, reservations and recoverable results. `src/executive/focus.ts` reads recorded commitments and deferrals. `src/scheduling/controls.ts` owns pause, dispatch accounting and retry eligibility. Extend workflows through the existing registry and execution budget. [Commands and recovery rules](PROACTIVE.md)

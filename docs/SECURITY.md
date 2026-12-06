@@ -1,5 +1,9 @@
 # Security and privacy
 
+## Voice and Calendar
+
+Raw audio stays in request memory. Fixed Telegram endpoints and validated file paths use manual redirect handling. Audio reservations survive failed delivery. Cited answers and owner records remain written. Public spoken questions use isolated model context. OAuth uses one-use state, PKCE, ten-minute expiry, confirmation in the original owner's chat and separately managed authenticated encryption. The planner requests only occupied intervals. Disable URL query logging on the callback and keep the encryption key outside Git. [Security and revocation procedure](VOICE_CALENDAR.md)
+
 ## RC1 stop and recovery boundaries
 
 Owner stop and the deployment pause guard proactive dispatch. An in-flight provider request or message can still finish. Unknown sends consume dispatch capacity and remain ineligible for retry. Focus reports use eligible owner records and require opt-in. Maintenance preserves permanent memory IDs, owners and restrictions. [Operational controls](PROACTIVE.md)

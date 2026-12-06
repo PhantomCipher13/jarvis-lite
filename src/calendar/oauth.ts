@@ -1,5 +1,6 @@
 import { owners,type Env } from '../config/env.ts';
 import type { Lease } from '../memory/repository.ts';
+import { limits } from '../intelligence/budget.ts';
 import { readBytes } from '../voice/audio.ts';
 import { digest,nonce,seal,unseal } from './secrets.ts';
 
@@ -14,7 +15,7 @@ export function configured(env:Env){
   }catch{return false;}
 }
 export async function tokenRequest(env:Env,params:Record<string,string>,fetcher:typeof fetch){
-  const response=await fetcher(TOKEN,{method:'POST',headers,redirect:'error',signal:AbortSignal.timeout(4500),
+  const response=await fetcher(TOKEN,{method:'POST',headers,redirect:'manual',signal:AbortSignal.timeout(4500),
     body:new URLSearchParams({...params,client_id:env.GOOGLE_CLIENT_ID!,client_secret:env.GOOGLE_CLIENT_SECRET!})});
   if(!response.ok){if(response.status===400){
     const detail=await readBytes(new Response(response.body),4096);
@@ -23,6 +24,11 @@ export async function tokenRequest(env:Env,params:Record<string,string>,fetcher:
   const data=JSON.parse(new TextDecoder().decode(await readBytes(response,16384)));
   if(data.scope!==undefined&&data.scope!==SCOPE)throw Error('Unexpected grant scope');
   return data;
+}
+export async function shortAccess(key:string,owner:string,data:{access_token?:unknown;expires_in?:unknown}){
+  const life=Number(data.expires_in);
+  if(typeof data.access_token!=='string'||!data.access_token||data.access_token.length>4096||!Number.isFinite(life)||life<=60)return {box:null,until:0};
+  return {box:await seal(key,owner+':access',data.access_token),until:Math.floor(Date.now()/1000)+Math.min(3600,Math.floor(life))-60};
 }
 export class ExpiredGrant extends Error {}
 interface Session {owner:string;state:string;verifier:string;code:string}
@@ -46,12 +52,19 @@ export async function callback(request:Request,env:Env){
 export async function calendarCommand(env:Env,lease:Lease,args:string,fetcher:typeof fetch){
   const db=env.DB,owner=lease.owner,secret=env.CALENDAR_ENCRYPTION_KEY;
   const grant=await db.prepare('SELECT envelope FROM calendar_grants WHERE owner=?').bind(owner).first<{envelope:string}>();
+  async function admitTokenCall(){
+    if(limits(env).operations<1||limits(env).milliseconds<1)return false;
+    const result=await db.prepare(`INSERT OR IGNORE INTO calendar_usage(owner,update_id,slot) SELECT ?,?,0
+      WHERE (SELECT count(*) FROM calendar_usage WHERE owner=? AND day=CURRENT_DATE)<16`).bind(owner,lease.updateId,owner).run();
+    return result.meta.changes===1;
+  }
   if(args==='disconnect'){
     await db.batch([db.prepare('DELETE FROM calendar_sessions WHERE owner=?').bind(owner),db.prepare('DELETE FROM calendar_grants WHERE owner=?').bind(owner)]);
     if(!grant)return {text:'Calendar disconnected locally.'};
     try{
+      if(!await admitTokenCall())throw Error('Local call budget');
       const token=await unseal(secret!,owner+':refresh',grant.envelope);
-      const response=await fetcher('https://oauth2.googleapis.com/revoke',{method:'POST',headers,redirect:'error',signal:AbortSignal.timeout(4500),body:new URLSearchParams({token})});
+      const response=await fetcher('https://oauth2.googleapis.com/revoke',{method:'POST',headers,redirect:'manual',signal:AbortSignal.timeout(4500),body:new URLSearchParams({token})});
       if(!response.ok)throw Error();
       return {text:'Calendar disconnected. Google acknowledged revocation.'};
     }catch{return {text:'Calendar disconnected locally. Google revocation was unconfirmed. Remove the app in your Google Account connections.'};}
@@ -74,12 +87,14 @@ export async function calendarCommand(env:Env,lease:Lease,args:string,fetcher:ty
       .bind(owner,proof).first<Session>();
     if(!row)return {text:'Confirmation expired, invalid or already used. Use /calendar connect.'};
     try{
+      if(!await admitTokenCall())throw Error('Local call budget');
       const data=await tokenRequest(env,{grant_type:'authorization_code',redirect_uri:env.CALENDAR_REDIRECT_URI!,
         code_verifier:await unseal(secret!,owner+':verifier',row.verifier),code:await unseal(secret!,owner+':code',row.code)},fetcher);
       if(data.scope!==SCOPE||typeof data.refresh_token!=='string'||!data.refresh_token||data.refresh_token.length>4096)throw Error();
       const box=await seal(secret!,owner+':refresh',data.refresh_token);
-      const result=await db.batch([db.prepare('INSERT OR IGNORE INTO calendar_grants(owner,envelope) SELECT owner,? FROM calendar_sessions WHERE owner=? AND state=? AND expires>unixepoch() AND claimed=1')
-        .bind(box,owner,row.state),db.prepare('DELETE FROM calendar_sessions WHERE owner=? AND state=?').bind(owner,row.state)]);
+      const access=await shortAccess(secret!,owner,data);
+      const result=await db.batch([db.prepare('INSERT OR IGNORE INTO calendar_grants(owner,envelope,access_box,access_until) SELECT owner,?,?,? FROM calendar_sessions WHERE owner=? AND state=? AND expires>unixepoch() AND claimed=1')
+        .bind(box,access.box,access.until,owner,row.state),db.prepare('DELETE FROM calendar_sessions WHERE owner=? AND state=?').bind(owner,row.state)]);
       return {text:result[0].meta.changes===1?'Calendar connected for primary-calendar availability.':'Authorization changed. Use /calendar to inspect.'};
     }catch{return {text:'Calendar authorization failed. Use /calendar connect to start again.'};}
   }

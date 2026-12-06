@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0 RC1 · 6 December 2026
+
+Added opt-in Telegram voice, owner-confirmed read-only Google Calendar, and combined evening planning. Additive migrations 0014–0016 introduce voice preferences and reservations, encrypted Calendar authorization, and short-lived encrypted access-token caching. Existing deployments require explicit setup. [Commands, verification and rollback](docs/VOICE_CALENDAR.md)
+
 ## 0.4.0 RC1 · 6 December 2026
 
 Added durable job assistance and recovery in migration 0012. Migration 0013 adds opt-in focus tracking, proactive stop controls and bounded dispatch accounting. Scheduled searches reserve capacity for interactive use. Cleanup now handles stale jobs and temporary records in bounded batches. [Verification and upgrade procedure](docs/PROACTIVE.md)

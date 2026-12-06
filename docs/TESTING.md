@@ -1,5 +1,9 @@
 # Verification and testing
 
+## Voice and Calendar RC1 · 6 December 2026
+
+The original 127 tests remain. The version assertion follows 0.5.0-rc.1. New tests cover voice authentication, permissions, provider budgets, replay, synthesis failure, cross-owner OAuth proof, expired and revoked grants, timezone conversion, populated upgrades and the compound evening workflow. Local workerd exercises the OAuth callback, code exchange and planning using an intercepted Google transport. Node mocks accept a redirect value that workerd rejects. All new HTTP adapters use manual redirects and reject unsuccessful status codes. [Evidence by pass and live checks](VOICE_CALENDAR.md)
+
 ## RC1 verification · 6 December 2026
 
 127 automated tests, 18 offline routing fixtures, strict TypeScript, local D1 migration and bundled Worker checks passed. The populated 0011 upgrade exercises migrations 0012–0013. Regression coverage includes parked jobs, dispatch limits, stop, focus and bounded maintenance. The scheduled research fixture now requires two daily searches to leave one available for interactive requests. Budget exhaustion reports `quota`. The Worker smoke intercepts external transports. [Results and live-test limitations](PROACTIVE.md)

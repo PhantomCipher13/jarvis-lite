@@ -1,4 +1,6 @@
-# JARVIS Lite 0.3.0 RC1
+# JARVIS Lite 0.5.0 RC1
+
+The locally verified candidate adds opt-in Telegram speech and read-only primary Calendar availability. Both integrations require private setup and owner consent. [Setup, test evidence and rollback](docs/VOICE_CALENDAR.md)
 
 The v0.4.0 development branch adds opt-in reminders, executive reviews and bounded scheduled public research. [Proactive commands and verification](docs/PROACTIVE.md)
 
@@ -6,7 +8,7 @@ JARVIS Lite is a private Telegram assistant for development questions, decisions
 
 Talk to it naturally. “Which project should I prioritize before exams?” selects an advisory workflow. “What are the current D1 limits?” selects public research. “Remember my goal is to ship a portfolio” saves a local goal and returns its ID. You decide which memories may inform future answers.
 
-**Current candidate.** 0.3.0 RC1 adds permission-scoped owner profiles, bounded jobs and local executive planning. [Commands, verification and operational limits](docs/V030_RC1.md)
+**Executive baseline.** 0.3.0 RC1 adds permission-scoped owner profiles, bounded jobs and local executive planning. [Commands, verification and operational limits](docs/V030_RC1.md)
 
 **Previous release status.** RC2 passed 87 tests and the local Worker smoke check. Actual replies from six synthetic scenarios are ready for independent review. The last confirmed production release was 0.2.0. [RC2 results](docs/RC2_REPORT.md) · [RC1 results](docs/PHASE1_REPORT.md)
 

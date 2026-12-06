@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import test,{type TestContext} from 'node:test';
 import { openTestDb } from './support/sqlite.ts';
 import { Repository } from '../src/memory/repository.ts';
@@ -7,6 +10,20 @@ import { calendarSource,intervals } from '../src/calendar/availability.ts';
 import { seal } from '../src/calendar/secrets.ts';
 import { plannerCommand } from '../src/executive/planner.ts';
 import type { Env } from '../src/config/env.ts';
+test('0013 populated upgrade preserves restricted records, settings and dispatch limits with both integrations off',()=>{
+  const dir=mkdtempSync(join(tmpdir(),'jarvis-voice-upgrade-')),file=join(dir,'staging.sqlite');
+  try{
+    const old=openTestDb(file,'0013_focus_controls.sql');
+    old.raw.exec("INSERT INTO memories(owner,id,category,text,created_at,updated_at,source,restricted) VALUES('71',16,'note','Synthetic only',1,2,'owner',1); INSERT INTO notification_settings(owner,enabled,daily_limit) VALUES('71',0,3)");
+    const memory=old.raw.prepare('SELECT * FROM memories').get(),settings=old.raw.prepare('SELECT * FROM notification_settings').get();old.close();
+    const current=openTestDb(file);
+    try{
+      assert.deepEqual(current.raw.prepare('SELECT * FROM memories').get(),memory);assert.deepEqual(current.raw.prepare('SELECT * FROM notification_settings').get(),settings);
+      for(const table of ['voice_preferences','calendar_grants','calendar_sessions','calendar_usage','voice_attempts'])assert.equal(current.raw.prepare('SELECT count(*) n FROM '+table).get()!.n,0);
+      assert.deepEqual(current.raw.prepare('PRAGMA foreign_key_check').all(),[]);
+    }finally{current.close();}
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});
 function setup(t:TestContext){
   const s=openTestDb();t.after(s.close);
   const env:Env={DB:s.db,CALENDAR_ENABLED:'1',CALENDAR_ENCRYPTION_KEY:btoa('x'.repeat(32)),GOOGLE_CLIENT_ID:'fixture',
@@ -50,7 +67,7 @@ test('calendar PKCE callback and Telegram confirmation bind one owner, expiry an
 });
 test('primary free/busy respects zone, clips all-day intervals, blocks overload, suppresses details and falls back after revocation',async t=>{
   const h=setup(t);const box=await seal(h.env.CALENDAR_ENCRYPTION_KEY!,'71:refresh','refresh-fixture');
-  h.raw.prepare('INSERT INTO calendar_grants VALUES(?,?)').run('71',box);
+  h.raw.prepare('INSERT INTO calendar_grants(owner,envelope) VALUES(?,?)').run('71',box);
   h.raw.exec("INSERT INTO executive_tasks(owner,id,title,priority,status,minutes,created,updated) VALUES('71',1,'Synthetic academic assignment','high','open',80,1,1)");
   const lease={owner:'71',updateId:44,token:'test',memoryId:5};
   const get=(id:number,max=3)=>calendarSource(h.env,h.http,max,Date.now()+10000,id);

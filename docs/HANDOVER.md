@@ -1,5 +1,9 @@
 # JARVIS Lite handover for Gemini in Antigravity
 
+## Voice and Calendar RC1 · 6 December 2026
+
+Continue on feature/v0.5.0-voice-calendar. Pass A is 897f4631 and Pass B is 48576305. The annotated v0.5.0-rc.1 tag identifies the unified release. The owner will publish the branch and tag. The configured GitHub origin returned “Repository not found” in the owner's session. Hosted CI and live provider acceptance are outstanding. [Operator setup, acceptance checks and rollback](VOICE_CALENDAR.md)
+
 ## Proactive candidate · 6 December 2026
 
 Continue on feature/v0.4.0-proactive. The verified base is v0.3.0-rc.1-stabilized. GitHub origin and a read-only CI workflow are configured locally. Remote publication and hosted run status are outstanding. Pass C is preserved at cc8eda8934a4f99f3da805d342b0c2df434df5bc. The annotated v0.4.0-rc.1 tag identifies the completed Pass D checkpoint. Verify the remote checkpoint and hosted CI, then obtain owner acceptance before starting v0.5.0. [Checkpoints, evidence and rollback](PROACTIVE.md)

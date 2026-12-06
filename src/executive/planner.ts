@@ -7,7 +7,7 @@ function minute(s:string){const [h,m]=s.split(':').map(Number);requireInput(h<24
 function range(s:string){const m=/^(\d\d:\d\d)-(\d\d:\d\d)$/.exec(s);requireInput(m,'Use HH:MM-HH:MM.');
   const start=minute(m[1]),end=minute(m[2]);requireInput(end>start,'The end must follow the start on the same date.');return {start,end};}
 
-export function schedule(tasks:Task[],commitments:Commitment[],day:string,start:number,end:number,buffer:number,completed:Set<number>,deferredIds:number[]=[]){
+export function schedule(tasks:Task[],commitments:Commitment[],day:string,start:number,end:number,buffer:number,completed:Set<number>,deferredIds:number[]=[],preferred:Set<number>=new Set()){
   const fixed=commitments.filter(c=>c.finish>start&&c.start<end).sort((a,b)=>a.start-b.start);
   const slots:{start:number;end:number}[]=[];let cursor=start, overlap=false;
   for(const c of fixed){if(c.start<cursor && cursor>start)overlap=true;if(c.start>cursor)slots.push({start:cursor,end:c.start});cursor=Math.max(cursor,c.finish);}
@@ -16,7 +16,7 @@ export function schedule(tasks:Task[],commitments:Commitment[],day:string,start:
   let reserve=buffer;
   for(const slot of [...slots].reverse()){const take=Math.min(reserve,slot.end-slot.start);slot.end-=take;reserve-=take;}
   const ranks:Record<string,number>={high:3,normal:2,low:1};
-  const remaining=tasks.slice().sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||ranks[b.priority]-ranks[a.priority]||a.id-b.id);
+  const remaining=tasks.slice().sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||Number(preferred.has(b.id))-Number(preferred.has(a.id))||ranks[b.priority]-ranks[a.priority]||a.id-b.id);
   const scheduled:{id:number;start:number;end:number;title:string}[]=[];const finishes=new Map<number,number>();const deferred:string[]=[];
   while(remaining.length){
     const i=remaining.findIndex(t=>(JSON.parse(t.dependencies) as number[]).every(d=>completed.has(d)||finishes.has(d)));
@@ -35,7 +35,7 @@ export function schedule(tasks:Task[],commitments:Commitment[],day:string,start:
     ...deferred.map(t=>'Deferred '+t),!tasks.length?'No open tasks.':''].filter(Boolean).join('\n');
 }
 
-export async function plannerCommand(command:string,args:string,{db,lease,calendar}:ExecutiveContext){
+export async function plannerCommand(command:string,args:string,{db,lease,calendar}:ExecutiveContext,requestedTasks=''){
   const owner=lease.owner;
   const prefs=await settings(db,owner), clock=localClock(prefs.timezone);
   if(command==='/planning'){
@@ -82,7 +82,13 @@ export async function plannerCommand(command:string,args:string,{db,lease,calend
   const deferredIds:number[]=[];
   const availability=await calendar?.(owner,day,prefs.timezone);
   const fixed=[...await source.commitments(owner,day),...(availability?.blocks??[])];
-  const summary=schedule(tasks,fixed,day,start,end,prefs.buffer,new Set(dependencies.map(d=>d.id)),deferredIds);
+  const words=new Set(requestedTasks.toLowerCase().match(/[\p{L}\d]+/gu)??[]);
+  const preferred=new Set(tasks.filter(t=>{
+    const title=t.title.toLowerCase().match(/[\p{L}\d]+/gu)??[];
+    return title.length>0&&title.every(w=>words.has(w));
+  }).map(t=>t.id));
+  const focus=requestedTasks?(preferred.size?'Requested tasks matched: '+[...preferred].map(id=>'#'+id).join(', ')+'. Earlier deadlines and dependencies still apply.':'No exact recorded task title matched. Showing the existing queue.'):'';
+  const summary=schedule(tasks,fixed,day,start,end,prefs.buffer,new Set(dependencies.map(d=>d.id)),deferredIds,preferred);
   let message='';
   if(command==='/replan'&&previous){
     const proposed=(text:string)=>new Map([...text.matchAll(/^Suggested (\S+) #(\d+)/gm)].map(m=>[m[2],m[1]]));
@@ -93,5 +99,5 @@ export async function plannerCommand(command:string,args:string,{db,lease,calend
   }
 
   const recordDeferrals=db.prepare('INSERT OR IGNORE INTO focus_deferrals(owner,task,day) SELECT ?,value,? FROM json_each(?) WHERE EXISTS(SELECT 1 FROM focus_settings WHERE owner=? AND enabled=1)').bind(owner,day,JSON.stringify(deferredIds),owner);
-  return mutation([availability?.notice,message+summary].filter(Boolean).join('\n'),recordDeferrals,db.prepare('INSERT OR REPLACE INTO day_plans(owner,day,availability,summary,deferred_count) VALUES(?,?,?,?,?)').bind(owner,day,input,summary,deferredIds.length));
+  return mutation([availability?.notice,focus,message+summary].filter(Boolean).join('\n'),recordDeferrals,db.prepare('INSERT OR REPLACE INTO day_plans(owner,day,availability,summary,deferred_count) VALUES(?,?,?,?,?)').bind(owner,day,input,summary,deferredIds.length));
 }

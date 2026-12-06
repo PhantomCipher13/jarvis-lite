@@ -31,6 +31,27 @@ export function validateOpus(bytes:Uint8Array,note:VoiceNote){
   const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
   const ascii=(at:number,n:number)=>String.fromCharCode(...bytes.subarray(at,at+n));
   let at=0,serial=0,page=0,end=false,final=0n;
+  // Count decoded Opus frame time as well as inspecting container timestamps.
+  // Only a packet prefix is needed, including when a packet spans Ogg pages.
+  const prefix=new Uint8Array(19);
+  let packet=0,packetBytes=0,samples=0,preSkip=0;
+  function finishPacket(){
+    if(packet===0){
+      if(packetBytes<19||String.fromCharCode(...prefix.subarray(0,8))!=='OpusHead')throw Error('Missing Opus header');
+      preSkip=prefix[10]+256*prefix[11];if(preSkip>5760)throw Error('Invalid pre-skip');
+    }else if(packet===1){
+      if(packetBytes<16||String.fromCharCode(...prefix.subarray(0,8))!=='OpusTags')throw Error('Missing Opus tags');
+    }else{
+      if(!packetBytes)throw Error('Empty frame');
+      const toc=prefix[0],mode=(toc>>3)&3,code=toc&3;
+      const frame=toc&128?120<<mode:(toc&96)===96?(toc&8?960:480):[480,960,1920,2880][mode];
+      const count=code===0?1:code===3?(packetBytes>1?prefix[1]&63:0):2;
+      if(!count||frame*count>5760)throw Error('Invalid Opus frame count');
+      samples+=frame*count;
+      if(samples>48000*(MAX_SECONDS+1)+preSkip)throw Error('Audio frame duration limit');
+    }
+    packet++;packetBytes=0;
+  }
   while(at<bytes.length){
     if(end||at+27>bytes.length||ascii(at,4)!=='OggS'||bytes[at+4]!==0)throw Error('Invalid Ogg');
     const flags=bytes[at+5],count=bytes[at+26],start=at+27+count;
@@ -43,9 +64,17 @@ export function validateOpus(bytes:Uint8Array,note:VoiceNote){
         bytes[start+9]<1||bytes[start+9]>2)throw Error('Invalid Opus');
       serial=id;
     }else if(id!==serial||(flags&2))throw Error('Multiple streams');
+    if(!!(flags&1)!==(packetBytes>0))throw Error('Broken packet continuation');
+    let pos=start;
+    for(let i=0;i<count;i++){
+      const size=bytes[at+27+i],copy=Math.min(size,prefix.length-packetBytes);
+      if(copy>0)prefix.set(bytes.subarray(pos,pos+copy),packetBytes);
+      packetBytes+=size;pos+=size;
+      if(size<255)finishPacket();
+    }
     final=view.getBigInt64(at+6,true);
     if(final>BigInt(48000*(MAX_SECONDS+1)))throw Error('Duration limit');
     end=!!(flags&4);at=start+length;page++;
   }
-  if(!end||page<2||final<=0n||Math.abs(Number(final)/48000-note.seconds)>1)throw Error('Invalid duration');
+  if(!end||packet<3||packetBytes||final<=0n||Number(final)>samples||Math.abs((samples-preSkip)/48000-note.seconds)>1||Math.abs((Number(final)-preSkip)/48000-note.seconds)>1)throw Error('Invalid duration');
 }

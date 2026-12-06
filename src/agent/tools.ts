@@ -39,7 +39,19 @@ export function validStep(value:unknown):value is Step {
   const s=value as Step;
   return Object.keys(s).length===2 && typeof s.tool==='string' && Object.hasOwn(tools,s.tool) && typeof s.input==='string' && tools[s.tool].valid(s.input);
 }
-export function policy(step:Step,ownerAuthenticated:boolean,approval:boolean){
+// Host integrations accept a narrow input and a live grant. Job plans cannot
+// supply a grant or use a host integration as a persisted step.
+const integrations=Object.freeze({
+  'voice.transcribe':{scope:'voice-input',valid:(s:string)=>s==='owner-note'},
+  'voice.synthesize':{scope:'voice-output',valid:(s:string)=>s==='safe-summary'},
+  'calendar.availability':{scope:'primary-freebusy',valid:(s:string)=>/^\d{4}-\d{2}-\d{2}$/.test(s)}
+});
+export const toolRegistry=Object.freeze({...tools,...integrations});
+export function policy(step:Step,ownerAuthenticated:boolean,approval:boolean,scope?:string){
+  if(Object.hasOwn(integrations,step.tool)){
+    const tool=toolRegistry[step.tool as keyof typeof integrations];
+    return ownerAuthenticated&&scope===tool.scope&&tool.valid(step.input)?'allowed':'denied';
+  }
   if(!ownerAuthenticated||!validStep(step))return 'denied';
   const t=tools[step.tool];
   if(t.level===3)return 'disabled';

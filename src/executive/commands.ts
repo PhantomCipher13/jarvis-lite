@@ -8,6 +8,7 @@ import { plannerCommand } from './planner.ts';
 import { InputError, type ExecutiveContext } from './common.ts';
 
 export function naturalExecutive(text:string):[string,string]|undefined{
+  if(/^(?:show|list) (?:me )?my open tasks[.!?]?$/i.test(text))return ['/tasks',''];
   let m=/^(?:add|create) (?:a )?task[: ]+(.+)$/i.exec(text);
   if(m)return ['/task','add '+m[1]];
   m=/^(complete|cancel) task #?(\d+)[.!]?$/i.exec(text);

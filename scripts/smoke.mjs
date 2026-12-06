@@ -13,6 +13,15 @@ let searches = 0;
 
 async function outbound(request) {
   const host = new URL(request.url).hostname;
+  if(host==='oauth2.googleapis.com'){
+    assert.equal(new URL(request.url).pathname,'/token');
+    const params=new URLSearchParams(await request.text());assert.equal(params.get('grant_type'),'authorization_code');
+    return Response.json({scope:'https://www.googleapis.com/auth/calendar.freebusy',refresh_token:'fixture-refresh',access_token:'fixture-access',expires_in:3600});
+  }
+  if(host==='www.googleapis.com'){
+    assert.equal(new URL(request.url).pathname,'/calendar/v3/freeBusy');
+    assert.deepEqual((await request.json()).items,[{id:'primary'}]);return Response.json({calendars:{primary:{busy:[]}}});
+  }
   const body = await request.json();
   if (host === 'api.telegram.org') {
     assert.equal(body.chat_id, '51');
@@ -49,6 +58,8 @@ const runtime = new Miniflare({
       env: {
         DB: { type: 'd1', id: '00000000-0000-0000-0000-000000000001' },
         TELEGRAM_WEBHOOK_SECRET: binding(webhookSecret), TELEGRAM_OWNER_IDS: binding('51'),
+        CALENDAR_ENABLED: binding('1'), GOOGLE_CLIENT_ID: binding('fixture'), GOOGLE_CLIENT_SECRET: binding('fixture'),
+        CALENDAR_ENCRYPTION_KEY: binding(btoa('x'.repeat(32))), CALENDAR_REDIRECT_URI: binding('https://local.test/calendar/callback'),
         TELEGRAM_BOT_TOKEN: binding('fixture'), GEMINI_API_KEY: binding('fixture'), TAVILY_API_KEY: binding('fixture'),
       },
     },
@@ -114,7 +125,18 @@ try {
   await worker.scheduled({cron:'*/15 * * * *'});
   await worker.scheduled({cron:'*/15 * * * *'});
   assert.equal(replies.filter(text=>text==='Synthetic due reminder').length,1);
-  console.log('Runtime smoke passed for authenticated decisions, research, permissions, delivery replay and scheduled events.');
+  // Advance the synthetic admission window before exercising the OAuth round trip.
+  await db.prepare('UPDATE deliveries SET created_at=created_at-90').run();
+  assert.equal((await update(15,'/calendar connect')).status,200);
+  const state=new URL(replies.at(-1).split('\n').at(-1)).searchParams.get('state');
+  const redirect='https://local.test/calendar/callback?state='+state+'&code=synthetic-code';
+  const browser=await runtime.dispatchFetch(redirect);assert.equal(browser.status,200);
+  assert.equal((await runtime.dispatchFetch(redirect)).status,400);
+  const proof=(await browser.text()).split(' ').pop();
+  assert.equal((await update(16,'/calendar confirm '+proof)).status,200);assert.match(replies.at(-1),/Calendar connected/);
+  assert.equal((await update(17,'/replan 2037-01-12 09:00-12:00')).status,200);assert.match(replies.at(-1),/Calendar availability checked/);
+  assert.equal((await update(18,'/voice')).status,200);assert.match(replies.at(-1),/unavailable/);
+  console.log('Runtime smoke passed for authenticated decisions, research, permissions, replay, scheduled events, Calendar OAuth and free/busy planning.');
 } finally {
   await runtime.dispose();
 }
