@@ -89,7 +89,8 @@ export async function orchestrate(question: string, deps: IntelligenceServices):
     authorized_background: records.map(m => ({category:m.category, text:m.text.slice(0,1400)})) }) : question;
   const messages = [...history, {role:'user' as const, text:content}];
   const maxOutputTokens = depth === 'quick' ? 360 : depth === 'deep' ? 1200 : 800;
-  const draft = checkedAdvice(question, await ai.generateResponse({system, messages, maxOutputTokens, attachedRecords:records.length}));
+  const publicQuestion=!history.length&&!records.length&&!profile&&!deps.advisoryOnly&&!deps.extra&&!deps.findings&&!deps.decision&&!plan.needsReview?question:undefined;
+  const draft = checkedAdvice(question, await ai.generateResponse({system, messages, maxOutputTokens, attachedRecords:records.length,publicQuestion,complexity:plan.needsReview?'consequential':depth==='quick'?'routine':'standard'}));
   if (!plan.needsReview) return {text:draft, rememberTurn:records.length === 0, answered:true};
   try {
     const text = await ai.generateResponse({

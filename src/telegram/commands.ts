@@ -34,6 +34,7 @@ Send a question, a plan to critique, or a choice you are weighing. Public questi
 
 /calendar — connect or disconnect read-only availability
 /voice — optional speech input and reply preferences
+/providers — inspect provider configuration, health and optional public inference consent
 /capabilities — configured features and limits
 /trace <request> — include execution details
 /plan <request> — authorize a resumable plan for 24 hours

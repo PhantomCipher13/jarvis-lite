@@ -1,6 +1,6 @@
 import type { Env } from '../config/env.ts';
 import type { Database, Lease } from '../memory/repository.ts';
-import { ProviderError, TemporaryModelError, type AIProvider } from '../providers/types.ts';
+import { ProviderError, type AIRequest, type AIProvider } from '../providers/types.ts';
 import type { ResearchProvider } from '../research/provider.ts';
 
 import { Execution } from './runtime.ts';
@@ -26,7 +26,6 @@ type Limits = ReturnType<typeof limits>;
 
 export class ExecutionBudget {
   readonly trace = new Execution();
-  private attachedRecords = 0;
   readonly db: Database;
   readonly lease: Lease;
   readonly limits: Limits;
@@ -45,10 +44,6 @@ export class ExecutionBudget {
       if (remaining <= 0) this.trace.budgetBlocked = true;
       if (remaining <= 0) throw new ProviderError('Execution time budget reached. Try a narrower question.');
       const timer = AbortSignal.timeout(remaining);
-      if (new URL(String(input)).hostname === 'generativelanguage.googleapis.com') {
-        this.trace.modelAttempts++;
-        this.trace.memory = Math.max(this.trace.memory,this.attachedRecords);
-      }
       if (new URL(String(input)).hostname === 'api.tavily.com') this.trace.searchAttempted = true;
       return fetcher(input, { ...init, signal: init?.signal ? AbortSignal.any([timer, init.signal]) : timer }).catch(error => {
         if (timer.aborted) this.trace.budgetBlocked = true;
@@ -57,52 +52,51 @@ export class ExecutionBudget {
     };
   }
 
-  private async reserve(kind: 'model' | 'search', tokens: number, saveAnswer = false) {
+  private async reserve(kind: 'model' | 'search', tokens: number, saveAnswer = false, provider='tavily', units=0) {
     if (Date.now() >= this.deadline) throw new ProviderError('Execution time budget reached.');
     const { owner, updateId, token } = this.lease;
     const now = Math.floor(Date.now() / 1000);
     const day = now - now % 86400;
     const cap = kind === 'model' ? this.limits.models : this.limits.searches;
-    const row = await this.db.prepare(`INSERT INTO provider_usage (owner,update_id,created_at,kind,output_tokens)
-      SELECT ?,?,?,?,? WHERE EXISTS
+    const row = await this.db.prepare(`INSERT INTO provider_usage (owner,update_id,created_at,kind,output_tokens,provider,units,outcome)
+      SELECT ?,?,?,?,?,?,?,'reserved' WHERE EXISTS
         (SELECT 1 FROM deliveries WHERE owner=? AND update_id=? AND token=? AND state='work' AND lease_until>?)
       AND (SELECT count(*) FROM provider_usage WHERE owner=? AND update_id=?) < ?
       AND (SELECT count(*) FROM provider_usage WHERE owner=? AND created_at>=? AND kind=?) < ?
-      AND (SELECT coalesce(sum(output_tokens),0) FROM provider_usage WHERE owner=? AND created_at>=?) + ? <= ?`)
-      .bind(owner, updateId, now, kind, tokens, owner, updateId, token, now, owner, updateId,
+      AND (SELECT coalesce(sum(output_tokens),0) FROM provider_usage WHERE owner=? AND created_at>=?) + ? <= ?
+      AND (?<>'workers-ai' OR (EXISTS(SELECT 1 FROM inference_consent WHERE owner=?) AND
+        (SELECT coalesce(sum(units),0) FROM provider_usage WHERE provider='workers-ai' AND created_at>=?)+?<=1800)) RETURNING rowid AS id`)
+      .bind(owner, updateId, now, kind, tokens, provider,units,owner, updateId, token, now, owner, updateId,
         this.limits.operations - Number(saveAnswer), owner, day, kind, cap - Number(saveAnswer),
-        owner, day, tokens + (saveAnswer ? Math.min(1200, this.limits.perCall) : 0), this.limits.tokens).run();
-    if (row.meta.changes !== 1) throw new ProviderError('Local execution or daily provider budget reached. Check /usage.');
+        owner, day, tokens + (saveAnswer ? Math.min(1200, this.limits.perCall) : 0), this.limits.tokens,provider,owner,day,units).first<{id:number}>();
+    if (!row) throw new ProviderError('Local execution or daily provider budget reached. Check /usage.');
+    return row.id;
   }
 
-  model(provider: AIProvider): AIProvider {
-    return { generateResponse: async request => {
-      const tokens = Math.min(request.maxOutputTokens ?? 1200, this.limits.perCall);
-      if (!tokens) this.trace.budgetBlocked = true;
-      if (!tokens) throw new ProviderError('The model output budget is zero. Check /usage.');
-      const attempt = async () => {
-        try { await this.reserve('model', tokens, request.purpose === 'classification'); }
-        catch (error) { this.trace.budgetBlocked = true; throw error; }
-        try {
-          this.attachedRecords = request.attachedRecords ?? 0;
-          let incomplete = false;
-          const text = await provider.generateResponse({ ...request, onValidation:outcome=>{this.trace.validation=outcome;request.onValidation?.(outcome);}, maxOutputTokens: tokens, onIncomplete: () => {
-            incomplete = true; this.trace.incomplete = true; request.onIncomplete?.();
-          } });
-          this.trace.modelResults++;
-          if (request.purpose === 'review' && !incomplete) this.trace.reviewed = true;
-          return text;
-        } catch (error) { this.trace.providerFailure = true; throw error; }
-      };
-      try { return await attempt(); } catch (error) {
-        if (!(error instanceof TemporaryModelError) || this.trace.modelRetried || request.purpose === 'classification' || this.deadline-Date.now()<1000) throw error;
-        const priorAttempts = this.trace.modelAttempts;
-        try { return await attempt(); } catch (second) {
-          if (priorAttempts === this.trace.modelAttempts && this.trace.budgetBlocked) throw error;
-          throw second;
-        } finally { this.trace.modelRetried = this.trace.modelAttempts > priorAttempts; }
-      }
-    } };
+  async infer(providerId:string,provider:AIProvider,request:AIRequest,units:number){
+    const tokens=Math.min(request.maxOutputTokens??1200,this.limits.perCall);
+    let id:number;
+    try{
+      if(tokens<=0)throw new ProviderError('The model output budget is zero. Check /usage.');
+      id=await this.reserve('model',tokens,request.purpose==='classification',providerId,units);
+    }catch(e){this.trace.budgetBlocked=true;throw e;}
+    const started=Date.now();
+    this.trace.modelAttempts++;
+    this.trace.memory=Math.max(this.trace.memory,request.attachedRecords??0);
+    let incomplete=false,outcome='failed';
+    try{
+      const text=await provider.generateResponse({...request,maxOutputTokens:tokens,
+        onValidation:v=>{this.trace.validation=v;request.onValidation?.(v);},
+        onIncomplete:()=>{incomplete=true;this.trace.incomplete=true;request.onIncomplete?.();}});
+      outcome=incomplete?'shortened':'answered';
+      this.trace.modelResults++;
+      this.trace.contributors.push({provider:providerId,purpose:request.purpose??'answer'});
+      if(request.purpose==='review'&&!incomplete)this.trace.reviewed=true;
+      return text;
+    }catch(e){this.trace.providerFailure=true;throw e;}
+    finally{
+      await this.db.prepare('UPDATE provider_usage SET outcome=?,elapsed_ms=? WHERE rowid=?').bind(outcome,Date.now()-started,id).run();
+    }
   }
 
   research(provider: ResearchProvider): ResearchProvider {
@@ -123,10 +117,12 @@ export class ExecutionBudget {
       count(CASE WHEN kind='search' THEN 1 END) AS searches, coalesce(sum(output_tokens),0) AS tokens
       FROM provider_usage WHERE owner=? AND created_at>=?`).bind(this.lease.owner, now - now % 86400)
       .first<{models:number; searches:number; tokens:number}>();
+    const byProvider=await this.db.prepare("SELECT coalesce(provider,'gemini') AS name,count(*) AS calls,sum(output_tokens) AS tokens, sum(CASE WHEN outcome IN ('answered','shortened') THEN 1 ELSE 0 END) AS replies FROM provider_usage WHERE owner=? AND kind='model' AND created_at>=? GROUP BY coalesce(provider,'gemini')").bind(this.lease.owner,now-now%86400).all<{name:string;calls:number;tokens:number;replies:number}>();
     return ['Local reservations today (UTC)', 'Model calls ' + usage?.models + '/' + this.limits.models,
       'Search calls ' + usage?.searches + '/' + this.limits.searches,
       'Output tokens reserved ' + usage?.tokens + '/' + this.limits.tokens,
       'Per message: ' + this.limits.operations + ' external calls, ' + this.limits.milliseconds + ' ms.',
+      ...byProvider.results.map(r=>r.name+': '+r.calls+' attempts reserved, '+r.tokens+' tokens reserved, '+r.replies+' recorded responses.'),
       'Provider dashboards show actual billed usage.'].join('\n');
   }
 }

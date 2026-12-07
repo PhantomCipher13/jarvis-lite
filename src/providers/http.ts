@@ -26,8 +26,13 @@ export async function postJson(fetcher: typeof fetch, request: JsonPost): Promis
       redirect: "manual",
     });
     if (!response.ok) {
-      if (service === "Gemini" && response.status === 503 && !response.headers.has("Retry-After")) {
-        throw new TemporaryModelError("Gemini is temporarily unavailable (HTTP 503). Try again later.");
+      if(service==='Gemini' && [408,429,432,433,502,503,504].includes(response.status)){
+        const quota=[429,432,433].includes(response.status);
+        const retry=response.headers.get('Retry-After');
+        const delay=retry && /^\d+$/.test(retry)?Number(retry):retry?Math.ceil((Date.parse(retry)-Date.now())/1000):0;
+        const seconds=Math.min(86400,Math.max(quota?300:30,Number.isFinite(delay)?delay:0));
+        throw new TemporaryModelError(quota?'Gemini reached a rate or usage limit. Check the account quota and try again later.':
+          'Gemini is temporarily unavailable (HTTP '+response.status+'). Try again later.',seconds,!quota&&!retry);
       }
       if ([429, 432, 433].includes(response.status)) {
         throw new ProviderError(`${service} reached a rate or usage limit. Check the account quota and try again later.`);
@@ -59,6 +64,7 @@ export async function postJson(fetcher: typeof fetch, request: JsonPost): Promis
     return JSON.parse(text+decoder.decode());
   } catch (error) {
     if (error instanceof ProviderError) throw error;
+    if(service==='Gemini'&&(controller.signal.aborted||error instanceof Error&&['TimeoutError','AbortError'].includes(error.name)))throw new TemporaryModelError('Gemini timed out. Try again later.');
     if (controller.signal.aborted) throw new ProviderError(`${service} timed out. Try again later.`);
     throw new ProviderError(`${service} returned no usable response. Try again later.`);
   } finally {
