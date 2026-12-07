@@ -292,3 +292,26 @@ test('routine arithmetic uses exact integer operations without inference during 
   }
   assert.equal(h.received.filter(x=>x.host!==telegram).length,0);
 });
+
+test('both providers failing preserves authorized continuation, cooldowns and deterministic commands',async t=>{
+  const h=setup(t);dual(h);let workersCalls=0;
+  h.env.AI={async run(){workersCalls++;throw Object.assign(Error('private upstream body'),{status:503});}};
+  await h.msg(1,'/providers on');h.state.modelStatus=429;
+  await h.msg(2,'/plan Explain photosynthesis');
+  assert.equal(workersCalls,1);assert.equal(h.calls(google).length,1);
+  assert.match(h.latestReply(),/Unfinished sections: 1/);assert.doesNotMatch(h.latestReply(),/private upstream body/);
+  await h.msg(3,'/continue');assert.match(h.latestReply(),/cooldown/);
+  assert.equal(h.raw.prepare('SELECT count(*) n FROM model_health WHERE cooldown_until>unixepoch()').get()!.n,2);
+  await h.msg(4,'/task add Synthetic offline work');await h.msg(5,'/tasks');assert.match(h.latestReply(),/Synthetic offline work/);
+  await h.msg(6,'/profile');assert.match(h.latestReply(),/profile link/);await h.msg(7,'/briefing');assert.match(h.latestReply(),/Suggested priorities/);
+  await h.msg(8,'/usage');assert.match(h.latestReply(),/workers-ai: 1 attempts reserved/);
+  assert.equal(h.calls(google).length,1);assert.equal(workersCalls,1);
+});
+test('a recovered work lease never repeats a prior unacknowledged inference reservation',async t=>{
+  const h=setup(t);
+  h.raw.prepare("INSERT INTO provider_usage(owner,update_id,created_at,kind,output_tokens,provider,outcome) VALUES('71',8,unixepoch(),'model',360,'gemini','reserved')").run();
+  await h.msg(8,'/plan Explain photosynthesis');
+  assert.match(h.latestReply(),/interrupted.*not replayed/s);assert.match(h.latestReply(),/Unfinished sections/);
+  assert.equal(h.calls(google).length,0);
+  await h.msg(9,'/continue');assert.equal(h.calls(google).length,1);assert.doesNotMatch(h.latestReply(),/Unfinished sections/);
+});

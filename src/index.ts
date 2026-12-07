@@ -103,7 +103,7 @@ async function processMessage(msg: InboundMessage, env: Env, fetcher: typeof fet
         : msg.voice===undefined && /^\/voice(?:\s|$)/i.test(msg.text) ? await voiceSettings(env,lease,msg.text.slice(6).trim().toLowerCase())
         : msg.voice===undefined && /^\/calendar(?:\s|$)/i.test(msg.text) ? await calendarCommand(env,lease,msg.text.slice(9).trim(),external)
         : await respond(msg.text, lease, {
-          repo, model, calendar:calendarSource(env,external,policy.operations,deadline,lease.updateId),
+          repo, model:registry.order.filter(id=>registry.adapters[id]).map(id=>id==='gemini'?model:'Workers AI public text').join(' then '), calendar:calendarSource(env,external,policy.operations,deadline,lease.updateId),
           ai, manifest, trace: budget.trace, repliedRequest: msg.repliedRequest,
           research: search && { research: async query => {
             const cached = await cache.get(msg.owner, query, policy.cacheSeconds);

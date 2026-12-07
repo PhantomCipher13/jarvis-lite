@@ -64,7 +64,7 @@ export async function assignment(input:string, deps:IntelligenceServices, trace:
   const research = todo.find(lookup);
   if (research) {
     try {
-      if (!deps.research) throw new ProviderError('Live research needs the TAVILY_API_KEY secret. No search was run.');
+      if (!deps.research) throw new ProviderError('Live research needs the TAVILY_API_KEY secret. No search was run. Current research could not be verified.');
       const report = await deps.research.research(preparePublicQuery(research.text,true));
       output.push((multipart ? research.id+'. ' : '') + report);
       if (trace.sources) {

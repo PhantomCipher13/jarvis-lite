@@ -75,6 +75,10 @@ export class ExecutionBudget {
 
   async infer(providerId:string,provider:AIProvider,request:AIRequest,units:number){
     const tokens=Math.min(request.maxOutputTokens??1200,this.limits.perCall);
+    if(!this.trace.modelAttempts && await this.db.prepare("SELECT 1 FROM provider_usage WHERE owner=? AND update_id=? AND kind='model' LIMIT 1").bind(this.lease.owner,this.lease.updateId).first()){
+      this.trace.providerFailure=true;
+      throw new ProviderError('An earlier attempt for this delivery was interrupted. The model call was not replayed. Inspect /usage before requesting a fresh answer.');
+    }
     let id:number;
     try{
       if(tokens<=0)throw new ProviderError('The model output budget is zero. Check /usage.');
@@ -107,7 +111,11 @@ export class ExecutionBudget {
         const text = await provider.research(query);
         this.trace.searchSucceeded = true;
         return text;
-      } catch (error) { this.trace.providerFailure = true; throw error; }
+      } catch (error) {
+        this.trace.providerFailure = true;
+        if(error instanceof ProviderError)throw new ProviderError(error.message+' Current research could not be verified.');
+        throw error;
+      }
     } };
   }
 

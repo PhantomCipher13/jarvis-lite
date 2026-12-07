@@ -63,15 +63,16 @@ export async function orchestrate(question: string, deps: IntelligenceServices):
   if (plan.clarification) return local(plan.clarification);
   if (!deps.advisoryOnly && plan.mode === 'memory') return local('Use /memoryhelp to manage records locally, or say “show my projects” or “remember that …”.');
   if (!deps.advisoryOnly && plan.needsResearch) {
-    if (!deps.research) return local('Live research needs the TAVILY_API_KEY secret. No search was run.');
+    if (!deps.research) return local('Live research needs the TAVILY_API_KEY secret. No search was run. Current research could not be verified.');
     return local(await deps.research.research(preparePublicQuery(question, true)));
   }
   if (looksSensitive(question)) return local('I kept this message local. Remove sensitive details before asking the cloud model, or use /remember to save a local note.');
-  if (!deps.ai) return local('Chat needs the GEMINI_API_KEY secret. Memory commands are available.');
-  const ai = deps.ai;
+
   const field=fieldFor(question);
   const profile=field ? await deps.profile?.(field) : undefined;
   if(profile && !profile.records.length && /what (?:do you know|can you tell me|is|are)|summari[sz]e|tell me about/i.test(question))return {text:profile.status,rememberTurn:false,answered:true};
+  if(!deps.ai)return local('Inference is unavailable. Use /profile and /view for local records, /tasks for work, or /providers for setup.');
+  const ai=deps.ai;
   const mode = deps.advisoryOnly && ['research','memory','quick'].includes(plan.mode) ? 'analytical' : !deps.advisoryOnly && plan.needsClassification ? await classify(ai, question) : plan.mode;
   const depth = mode !== 'quick' && plan.depth === 'quick' ? 'standard' : plan.depth;
   const guidance = selectGuidance(question, mode, depth);
