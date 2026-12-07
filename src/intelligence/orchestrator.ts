@@ -4,6 +4,7 @@ import type { ResearchProvider } from '../research/provider.ts';
 import { preparePublicQuery } from '../research/query.ts';
 import { looksSensitive } from '../security/input.ts';
 import { decisionGuide } from '../agent/assistant.ts';
+import { calculate } from './calculation.ts';
 import { route, type Mode } from './routing.ts';
 import { fieldFor } from '../memory/profile.ts';
 import { checkedAdvice, evidenceDiscipline } from './evidence.ts';
@@ -57,6 +58,8 @@ export async function orchestrate(question: string, deps: IntelligenceServices):
   if (/\b(?:offline only|keep (?:this|it) (?:private|local)|(?:do not|don't|never) (?:send|share|upload))\b/i.test(question)) {
     return local('I kept this request local. Use the memory commands to work with your records.');
   }
+  const number=calculate(question);
+  if(number!==undefined)return {text:number,rememberTurn:false,answered:true};
   if (plan.clarification) return local(plan.clarification);
   if (!deps.advisoryOnly && plan.mode === 'memory') return local('Use /memoryhelp to manage records locally, or say “show my projects” or “remember that …”.');
   if (!deps.advisoryOnly && plan.needsResearch) {
@@ -90,7 +93,7 @@ export async function orchestrate(question: string, deps: IntelligenceServices):
   const messages = [...history, {role:'user' as const, text:content}];
   const maxOutputTokens = depth === 'quick' ? 360 : depth === 'deep' ? 1200 : 800;
   const publicQuestion=!history.length&&!records.length&&!profile&&!deps.advisoryOnly&&!deps.extra&&!deps.findings&&!deps.decision&&!plan.needsReview?question:undefined;
-  const draft = checkedAdvice(question, await ai.generateResponse({system, messages, maxOutputTokens, attachedRecords:records.length,publicQuestion,complexity:plan.needsReview?'consequential':depth==='quick'?'routine':'standard'}));
+  const draft = checkedAdvice(question, await ai.generateResponse({system, messages, maxOutputTokens, attachedRecords:records.length,publicQuestion,complexity:plan.needsReview||depth==='deep'?'consequential':depth==='quick'?'routine':'standard'}));
   if (!plan.needsReview) return {text:draft, rememberTurn:records.length === 0, answered:true};
   try {
     const text = await ai.generateResponse({

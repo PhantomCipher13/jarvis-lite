@@ -274,3 +274,21 @@ test('one-time memory grants, history, explicit restrictions and other owners ca
   await h.msg(7,'/context on');await h.msg(8,'Explain a compact pilot');h.state.modelStatus=429;
   await h.msg(9,'Explain photosynthesis');assert.equal(prompts.length,0);
 });
+
+test('configured order, measured latency and remaining account allocation guide public inference',async t=>{
+  const h=setup(t),prompts=dual(h);await h.msg(1,'/providers on');
+  h.raw.exec("INSERT INTO model_health(provider,latency_ms) VALUES('gemini',1300),('workers-ai',250)");
+  await h.msg(2,'Hello there');assert.equal(prompts.length,1);assert.equal(h.calls(google).length,0);
+  await h.msg(3,'Explain photosynthesis');assert.equal(h.calls(google).length,1);
+  Object.assign(h.env,{PRIMARY_INFERENCE:'workers-ai',SECONDARY_INFERENCE:'gemini'});
+  await h.msg(4,'Explain basic chemistry');assert.equal(prompts.length,2);
+  h.raw.exec("UPDATE provider_usage SET units=1800 WHERE provider='workers-ai'");
+  await h.msg(5,'Explain basic chemistry');assert.equal(prompts.length,2);assert.equal(h.calls(google).length,2);
+});
+test('routine arithmetic uses exact integer operations without inference during a provider outage',async t=>{
+  const h=setup(t);h.state.modelStatus=503;
+  for(const [i,q,value] of [[1,'Calculate 987654321 times 987654321','975461057789971041'],[2,'What is -4 divided by 6?','-2/3'],[3,'7 / 0','Division by zero is undefined.']] as const){
+    await h.msg(i,q);assert.equal(h.latestReply(),value);
+  }
+  assert.equal(h.received.filter(x=>x.host!==telegram).length,0);
+});

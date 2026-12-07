@@ -38,20 +38,40 @@ export class ModelRegistry implements AIProvider {
   }
   async generateResponse(request:AIRequest){
     const {budget,env}=this;
-    const portable=publicEnvelope(request);
+    let portable=publicEnvelope(request);
     const health=(await env.DB.prepare('SELECT * FROM model_health').all<Health>()).results;
+    const workersEnabled=!!portable&&!!this.adapters['workers-ai']&&this.order.includes('workers-ai')&&await this.consent();
+    let unitsLeft=0;
+    if(workersEnabled&&portable){
+      const usage=await env.DB.prepare(`SELECT
+        coalesce(sum(CASE WHEN owner=? THEN output_tokens ELSE 0 END),0) AS tokens,
+        coalesce(sum(CASE WHEN provider='workers-ai' THEN units ELSE 0 END),0) AS units
+        FROM provider_usage WHERE created_at>=unixepoch('now','start of day')`).bind(budget.lease.owner).first<{tokens:number;units:number}>();
+      const remaining=budget.limits.tokens-(usage?.tokens??0);
+      unitsLeft=1800-(usage?.units??0);
+      if(remaining<1)portable=undefined;
+      else portable={...portable,maxOutputTokens:Math.min(portable.maxOutputTokens??800,remaining,budget.limits.perCall)};
+    }
     const candidates:Candidate[]=[];
     for(const id of this.order){
       const adapter=this.adapters[id];if(!adapter)continue;
       const h=health.find(r=>r.provider===id);
       if(h&&Math.max(h.cooldown_until,h.probe_until)>Date.now()/1000)continue;
-      if(id==='workers-ai'&&(!portable||!await this.consent()))continue;
+      if(id==='workers-ai'&&(!portable||!workersEnabled||neuronReservation(portable)>unitsLeft))continue;
       const body=id==='workers-ai'?portable!:request;
       candidates.push({id,adapter,request:body,units:id==='workers-ai'?neuronReservation(body):0});
     }
     if(!candidates.length){
       budget.trace.providerFailure=true;
       throw new ProviderError('No authorized inference provider is available for this request. Check /providers and retry after cooldown. Local commands remain available.');
+    }
+    // Prefer the configured reasoning model for standard requests. For small
+    // public questions use observed latency only when both routes have samples.
+    if(candidates.length===2){
+      const elapsed=(id:Name)=>health.find(h=>h.provider===id)?.latency_ms??0;
+      const [firstMs,nextMs]=candidates.map(c=>elapsed(c.id));
+      const timeLeft=budget.deadline-Date.now();
+      if(firstMs>0&&nextMs>0&&nextMs*1.25<firstMs&&(request.complexity==='routine'||firstMs>=timeLeft&&nextMs<timeLeft))candidates.reverse();
     }
     const first=candidates[0];
     const run=async(c:Candidate)=>{
@@ -71,7 +91,8 @@ export class ModelRegistry implements AIProvider {
       ON CONFLICT(provider) DO UPDATE SET cooldown_until=max(cooldown_until,excluded.cooldown_until),probe_until=0`).bind(id,e.cooldownSeconds).run();
     try{return await run(first);}catch(error){
       if(!(error instanceof TemporaryModelError))throw error;
-      const next=candidates[1]??(error.retrySame?first:undefined);
+      const recovering=health.some(h=>h.provider===first.id&&h.cooldown_until>0);
+      const next=candidates[1]??(error.retrySame&&!recovering?first:undefined);
       if(next!==first)await cool(first.id,error);
       if(!next||budget.trace.modelRetried||request.purpose==='classification'||budget.deadline-Date.now()<1000){
         if(next===first)await cool(first.id,error);throw error;
