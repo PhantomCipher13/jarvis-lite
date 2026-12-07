@@ -34,6 +34,7 @@ export class GeminiProvider implements AIProvider {
         generationConfig: { maxOutputTokens: request.maxOutputTokens ?? 1200 },
       },
     });
+    if(isRecord(data)&&isRecord(data.usageMetadata))request.onUsage?.(data.usageMetadata.promptTokenCount,data.usageMetadata.candidatesTokenCount);
     const candidate = isRecord(data) && Array.isArray(data.candidates) ? data.candidates[0] : null;
     if (!isRecord(candidate) || !["STOP", "MAX_TOKENS"].includes(String(candidate.finishReason))) {
       throw new ProviderError("Gemini could not provide a complete answer. Try a narrower or rephrased question.");

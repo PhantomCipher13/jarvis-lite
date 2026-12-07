@@ -7,6 +7,7 @@ export interface AIRequest {
   attachedRecords?: number;
   onValidation?: (outcome:"removed optional link"|"withheld link")=>void;
   onIncomplete?: () => void;
+  onUsage?: (input:unknown,output:unknown)=>void;
   system: string;
   messages: { role: "user" | "assistant"; text: string }[];
 }

@@ -248,7 +248,7 @@ test('a transient error cannot exceed remaining model, output, operation or time
 function dual(h:ReturnType<typeof setup>){
   const prompts:Record<string,unknown>[]=[];
   Object.assign(h.env,{WORKERS_INFERENCE_ENABLED:'1',SECONDARY_INFERENCE:'workers-ai'});
-  h.env.AI={async run(_model,input){prompts.push(input);return {response:'A synthetic public answer.'};}};
+  h.env.AI={async run(_model,input){prompts.push(input);return {response:'A synthetic public answer.',usage:{prompt_tokens:33,completion_tokens:7}};}};
   return prompts;
 }
 test('public fallback uses an isolated envelope, records each provider and does not replay inference',async t=>{
@@ -261,6 +261,7 @@ test('public fallback uses an isolated envelope, records each provider and does 
   assert.doesNotMatch(JSON.stringify(prompts),/D1|Calendar:|recent context/i);
   await h.msg(2,'Explain photosynthesis');
   assert.equal(prompts.length,1);
+  assert.deepEqual({...h.raw.prepare("SELECT reported_input,reported_output FROM provider_usage WHERE provider='workers-ai'").get()},{reported_input:33,reported_output:7});
   assert.deepEqual(h.raw.prepare('SELECT provider,outcome FROM provider_usage ORDER BY rowid').all().map(r=>[r.provider,r.outcome]),[['gemini','failed'],['workers-ai','answered']]);
   await h.msg(3,'/providers off');await h.msg(4,'Explain photosynthesis');assert.equal(prompts.length,1);
 });
@@ -314,4 +315,26 @@ test('a recovered work lease never repeats a prior unacknowledged inference rese
   assert.match(h.latestReply(),/interrupted.*not replayed/s);assert.match(h.latestReply(),/Unfinished sections/);
   assert.equal(h.calls(google).length,0);
   await h.msg(9,'/continue');assert.equal(h.calls(google).length,1);assert.doesNotMatch(h.latestReply(),/Unfinished sections/);
+});
+
+test('time limit or exhausted per-update slots preclude fallback; filtered output cannot trigger another provider',async t=>{
+  for(const cap of [{MAX_EXTERNAL_CALLS_PER_UPDATE:'1'},{MAX_EXECUTION_MS:'500'}]){
+    const h=setup(t),prompts=dual(h);Object.assign(h.env,cap);await h.msg(1,'/providers on');
+    h.state.modelStatus=503;await h.msg(2,'Explain photosynthesis');assert.equal(prompts.length,0);assert.equal(h.calls(google).length,1);
+  }
+  const h=setup(t),prompts=dual(h);await h.msg(1,'/providers on');
+  h.state.modelText='The answer is verified at https://example.org/fake';await h.msg(2,'Explain photosynthesis');
+  assert.match(h.latestReply(),/unverified link/);assert.equal(prompts.length,0);
+});
+test('a provider timeout switches once and an alternate failure cannot bounce back',async t=>{
+  const h=setup(t);dual(h);Object.assign(h.env,{PRIMARY_INFERENCE:'workers-ai',SECONDARY_INFERENCE:'gemini'});
+  let tries=0;h.env.AI={async run(){tries++;throw Object.assign(Error('hidden'),{httpStatusCode:504});}};
+  await h.msg(1,'/providers on');h.state.modelStatus=503;await h.msg(2,'Explain photosynthesis');
+  assert.equal(tries,1);assert.equal(h.calls(google).length,1);assert.match(h.latestReply(),/Unfinished sections/);
+  assert.equal(h.raw.prepare('SELECT count(*) n FROM provider_usage').get()!.n,2);
+});
+test('shared token headroom admits a smaller authorized public response',async t=>{
+  const h=setup(t),prompts=dual(h);h.env.MAX_OUTPUT_TOKENS_PER_DAY='128';await h.msg(1,'/providers on');
+  await h.msg(2,'Explain photosynthesis');assert.equal(h.calls(google).length,0);assert.equal(prompts[0]?.max_tokens,128);
+  await h.msg(3,'Explain photosynthesis');assert.equal(prompts.length,1);assert.equal(h.calls(google).length,0);
 });

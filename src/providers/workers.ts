@@ -9,7 +9,7 @@ const instruction='Answer this standalone public question accurately and concise
 export function publicEnvelope(request:AIRequest):AIRequest|undefined {
   if(!request.publicQuestion||request.purpose||request.complexity==='consequential'||request.attachedRecords||
     request.messages.length!==1||request.messages[0].role!=='user'||request.messages[0].text!==request.publicQuestion)return;
-  if(/\b(?:calendar|profile|memories|confidential|credentials?|password|internal|private)\b/i.test(request.publicQuestion))return;
+  if(/\b(?:calendar|appointment|attendee|meeting|profile|memories|confidential|credentials?|password|internal|private)\b/i.test(request.publicQuestion))return;
   try{
     const question=preparePublicQuery(request.publicQuestion);
     return {system:instruction,messages:[{role:'user',text:question}],maxOutputTokens:Math.min(800,request.maxOutputTokens??800),
@@ -34,8 +34,10 @@ export function workersProvider(ai:NonNullable<Env['AI']>,deadline:number):AIPro
         messages:[{role:'system',content:request.system},...request.messages.map(m=>({role:m.role,content:m.text}))],
         max_tokens:request.maxOutputTokens,stream:false
       },{signal:controller.signal})]);
+      if(isRecord(data)&&isRecord(data.usage))request.onUsage?.(data.usage.prompt_tokens,data.usage.completion_tokens);
       if(!isRecord(data)||typeof data.response!=='string'||!data.response.trim()||data.response.length>12000)
         throw new ProviderError('Workers AI returned no usable answer.');
+      if(data.finish_reason!==undefined&&!['stop','length'].includes(String(data.finish_reason))||Array.isArray(data.tool_calls)&&data.tool_calls.length)throw new ProviderError('Workers AI returned an unsupported completion.');
       const text=validatedText(data.response.trim(),request);
       if(data.finish_reason==='length'||(isRecord(data.usage)&&Number(data.usage.completion_tokens)>=request.maxOutputTokens!)){
         request.onIncomplete?.();return text+'\n\n[Generation shortened at the model output limit.]';

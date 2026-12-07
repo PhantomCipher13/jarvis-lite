@@ -1,5 +1,61 @@
 # Inference and research
 
+## v0.6.0 RC1 · 7 December 2026
+
+### Operator setup
+
+The default route is Gemini alone. Neither the existing speech binding nor an owner's voice preference authorizes text inference through Cloudflare. Keep the production configuration unchanged until deployment and provider activation are approved separately.
+
+1. In the intended account, verify Workers Free, access to the selected model, remaining account-wide neurons, other AI consumers and absence of paid billing or prepaid Gateway credits. Retain the existing Gemini free-tier and data-use checks. Wrangler did not confirm an authenticated account during RC verification.
+2. For a separately approved rollout, bind Workers AI as `AI` in the private Worker configuration. Set `PRIMARY_INFERENCE=gemini`, `SECONDARY_INFERENCE=workers-ai` and `WORKERS_INFERENCE_ENABLED=1`. The adapter pins `@cf/meta/llama-3.3-70b-instruct-fp8-fast`. Supported route names are `gemini` and `workers-ai`. Use `none` to omit a role. Reversing the two names prefers Workers AI for permitted public text while leaving Gemini available for its private or specialist workflows.
+3. The owner checks `/providers` and types `/providers on` in their authenticated private Telegram chat. This allows standalone public questions and omits all stored context from the alternate payload. The operator flag alone grants no owner permission. `/providers off` revokes future reservations. To disable this provider across owners remove the flag from the private deployment configuration.
+4. Inspect `/capabilities`, `/trace QUESTION` and `/usage`. With Workers AI in the configured order, model-assisted replies identify contributors and their roles. A classification, a draft answer, evidence synthesis and critical review have different purposes. Final application validation and delivery are separate events.
+
+### Routing, limits and recovery
+
+Both model adapters implement `AIProvider.generateResponse(AIRequest): Promise<string>`. The request includes a bounded output limit, role-tagged messages, purpose, sensitivity-related attachment count, optional public question and completion/usage callbacks. Legacy call sites without an explicit public envelope are Gemini-only. The alternate input contains a fixed system instruction and the single validated public question. Classification, review, selected memory, history, compound instructions, Calendar context, job planning, evidence synthesis and isolated public-voice inference retain their original destination constraints. Review for consequential decisions remains selective.
+
+The registry filters candidates by role, binding, permission, requested capability and persistent health. For public tasks it checks remaining output tokens and the account-wide local Workers AI reservation pool. When both providers have samples, a routine question may use the route with materially lower observed latency. Standard reasoning follows the configured order unless the other route fits the remaining budget better. Latency is a weighted average of successful calls, and provides no initial estimate for a new route. Quality routing uses task and adapter capability rules. It has no live answer-quality score.
+
+The original daily model, output-token, per-update operation and wall-clock limits remain authoritative. A lease-guarded D1 reservation precedes each call, including retries. Recovery can use one additional inference attempt per update. HTTP quota errors skip immediate same-provider retry. A transient 503 without a retry instruction can retry once when no eligible alternative exists. Cooldowns survive Worker restarts. The minimum transient cooldown is 30 seconds and quota cooldown is 300 seconds. Gemini Retry-After extends that window up to one day. A later authorized request can acquire one recovery probe. Output validation failures cannot trigger a second provider. After an interrupted work lease the application does not replay an existing model reservation for the same Telegram update. A staged reply can still finish delivery. Use the displayed continuation instructions for unfinished work, or inspect `/jobs` for a durable job.
+
+`provider_usage` records destination, attempt outcome, elapsed time and reserved tokens. Returned input/output token counts are stored separately when provided. Missing values stay unknown. Historic pre-0017 model rows are attributable to Gemini, with unknown outcomes and actual usage. Prompt contents and credentials are excluded from this ledger. Provider dashboards remain authoritative for billed usage.
+
+### Provider assessment
+
+| Candidate | Evidence and release decision |
+| --- | --- |
+| Gemini Flash-Lite | Existing integration and prior project evaluations support keeping Gemini as the default for reasoning, review and provider-granted records. Google's Free terms can involve product improvement and human review. Confirm the project's current quota and eligibility independently. [Pricing](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite) · [Terms](https://aistudio.google.com/docs/terms) |
+| Workers AI Llama 3.3 70B FP8 Fast | Cloudflare documents a messages-based text interface. Meta publishes instruction-following and reasoning benchmarks for the source model. These inform suitability for a bounded public answer. They do not establish JARVIS answer quality for Cloudflare's quantized deployment. This is the optional implemented adapter. [Cloudflare model](https://developers.cloudflare.com/workers-ai/models/llama-3.3-70b-instruct-fp8-fast/) · [Meta model card](https://huggingface.co/meta-llama/Llama-3.3-70B-Instruct) |
+| Workers AI Gemma 4 26B A4B | The documented 9,091 input and 27,273 output neurons per million tokens are lower than the selected Llama model's published rates. It is a future cost comparison if live acceptance justifies another adapter. No JARVIS execution or comparative quality result exists for this candidate. [Model](https://developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it/) · [Pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) |
+
+Workers AI publishes 10,000 free neurons per UTC day across the account. For the selected Llama endpoint the published rates are 26,668 neurons per million input tokens and 204,805 per million output tokens. A hypothetical 400-input/120-output-token response is about 35.25 neurons. The application reserves conservatively from UTF-8 bytes plus template overhead and the maximum output allowance. Its inference pool is 1,800 estimated neurons per UTC day across owners of this D1, separate from the existing 2,500 estimated speech pool. Other services can consume the same account allowance. No paid billing was activated and no real model consumption was measured during this phase. [Cloudflare pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/)
+
+Cloudflare describes standard stateless inference as processing content as needed for delivery, subject to legal and safety exceptions. It describes operational metadata retention and states that customer content is excluded from model training. Gateway logging, caching and stateful services have separate retention implications. The adapter uses the native binding. The model's own license also applies. [Cloudflare data usage](https://developers.cloudflare.com/workers-ai/platform/data-usage/) · [Model terms](https://huggingface.co/meta-llama/Llama-3.3-70B-Instruct)
+
+### Future local inference interface
+
+A laptop adapter would implement the same text request and validated result contract, declare supported purposes and destination-specific permissions, and report actual usage when known. It needs authenticated transport, a reachability deadline, an independent budget and explicit owner grants. All routing and reservations belong to the Worker. No local endpoint, background listener or remote-execution facility is part of this release.
+
+### Release evidence and rollback
+
+| Local checkpoint | Automated tests |
+| --- | ---: |
+| A · a39cd0e1 · adapter registry, permissions and accounting | 138 |
+| B · 17aa5d54 · routing and deterministic arithmetic | 140 |
+| C · 4c8a7cb8 · interruption and outage recovery | 142 |
+| D · annotated tag v0.6.0-rc.1 · final integration | 147 |
+
+All four checkpoints passed strict TypeScript, 18 offline routing fixtures, local D1 and bundled workerd verification on Node 24.19.0. The final dry run measured 272.43 KiB, 80.73 KiB gzip. A fresh ledger recorded migrations 0001–0018. A populated 0016 fixture retained legacy usage, restricted memory and voice preferences with zero alternate-provider grants. Worker integration exercised an intercepted 503 outage, two bounded attempts, duplicate delivery, cooldown and working arithmetic. Earlier voice, Calendar, reminder, authorization and continuation regressions also passed. Secondary-provider payloads and failures were simulated. Current account eligibility, live comparative quality, provider latency, actual neuron consumption and production readiness remain open.
+
+The configured GitHub origin and read-only Actions workflow were retained. The local remote-tracking ref for v0.5.0 matched 70ff2ca6. The remote query required credentials and Windows Credential Manager supplied none to this process. The owner handles publication. From the repository root use `git push --atomic origin refs/heads/feature/v0.6.0-model-resilience refs/tags/v0.6.0-rc.1`, then verify the remote branch, peeled tag and hosted CI.
+
+Before deployment, refresh the live migration ledger, active Worker version, cron settings and D1 recovery bookmark. From v0.5.0 schema 0016 apply 0017 and 0018 in order after approval. If production is still at the historically observed 0004, rehearse the entire intervening sequence from that schema. The migrations preserve existing grants and data. Start with Gemini alone and smoke-test authenticated text, permission enforcement and usage before considering a model switch.
+
+For a local rollback from a clean checkout use `git switch --detach v0.5.0-rc.1`. For a future production rollback disable alternate inference, keep new D1 rows and route traffic to the previously recorded Worker version. Preserve the older proactive-trigger safeguards if the rollback target predates scheduling. Database restore requires separate reconciliation of newer owner writes. After owner acceptance freeze major features and proceed to security review, hosted CI and authorized integration acceptance. A bounded synthetic quality check should record matched questions, outputs, latency, quota deltas and unsupported claims for each eligible provider before broader activation.
+
+## Earlier provider setup
+
 Provider documentation checked on 24–26 November 2026. Account eligibility, quotas and billing settings must be checked in each deployer's own account.
 
 ## Gemini for conversation and decisions

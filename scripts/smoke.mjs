@@ -9,6 +9,7 @@ const migrations = new URL('../migrations/', import.meta.url);
 const webhookSecret = 'local-runtime-fixture'.padEnd(40, 'x');
 const replies = [];
 let modelCalls = 0;
+let unavailable=false;
 let searches = 0;
 
 async function outbound(request) {
@@ -30,6 +31,7 @@ async function outbound(request) {
   }
   if (host === 'generativelanguage.googleapis.com') {
     modelCalls++;
+    if(unavailable)return new Response(null,{status:503});
     if (body.systemInstruction.parts[0].text.includes('supplied evidence')) {
       const text = JSON.stringify({claims:[{source:1,answer:'D1 uses SQL.',quote:'D1 uses SQL.'}]});
       return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text}]}}]});
@@ -136,7 +138,16 @@ try {
   assert.equal((await update(16,'/calendar confirm '+proof)).status,200);assert.match(replies.at(-1),/Calendar connected/);
   assert.equal((await update(17,'/replan 2037-01-12 09:00-12:00')).status,200);assert.match(replies.at(-1),/Calendar availability checked/);
   assert.equal((await update(18,'/voice')).status,200);assert.match(replies.at(-1),/unavailable/);
-  console.log('Runtime smoke passed for authenticated decisions, research, permissions, replay, scheduled events, Calendar OAuth and free/busy planning.');
+  unavailable=true;
+  const before=modelCalls;
+  assert.equal((await update(19,'/plan Explain photosynthesis')).status,200);assert.match(replies.at(-1),/Unfinished sections/);
+  assert.equal(modelCalls,before+2);
+  assert.equal((await update(19,'/plan Explain photosynthesis')).status,200);
+  assert.equal((await update(20,'/providers')).status,200);assert.match(replies.at(-1),/cooling down/);
+  assert.equal((await update(21,'Calculate 84 divided by 2')).status,200);assert.equal(replies.at(-1),'42');
+  assert.equal(modelCalls,before+2);
+  assert.equal((await db.prepare("SELECT count(*) n FROM provider_usage WHERE update_id=19 AND provider='gemini' AND outcome='failed'").first()).n,2);
+  console.log('Runtime smoke passed for authenticated decisions, research, permissions, replay, scheduled events, Calendar OAuth, free/busy planning and bounded provider outage recovery.');
 } finally {
   await runtime.dispose();
 }

@@ -1,5 +1,9 @@
 # Architecture and module contracts
 
+## Model routing and recovery in 0.6.0 RC1
+
+The webhook constructs a request-scoped `ModelRegistry`. The orchestrator marks a standalone question eligible only when it requires no history, attachments, profile, review or compound context. `publicEnvelope` independently validates the question and builds the Workers AI input from scratch. Capability and permission checks precede resource and latency selection. `ExecutionBudget.infer` atomically reserves a slot and output allowance under the delivery lease. The provider registry owns cooldown and one recovery attempt. Both adapters use the same link validator. D1 stores numeric usage and health metadata. [Interfaces, routing and limits](provider.md)
+
 ## Voice and Calendar in 0.5.0 RC1
 
 The webhook authenticates the private owner before creating a bounded voice request. The speech adapter validates Ogg Opus, reserves usage, transcribes and feeds the existing command pipeline. Public spoken questions explicitly use an isolated inference request. Delivery staging precedes synthesis. The tool policy reserves speech and free/busy operations for the host with a current grant. Model-created jobs cannot select them.

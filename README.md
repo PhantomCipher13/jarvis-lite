@@ -1,6 +1,8 @@
-# JARVIS Lite 0.5.0 RC1
+# JARVIS Lite 0.6.0 RC1
 
-The locally verified candidate adds opt-in Telegram speech and read-only primary Calendar availability. Both integrations require private setup and owner consent. [Setup, test evidence and rollback](docs/VOICE_CALENDAR.md)
+Gemini remains the default. The candidate adds opt-in public inference fallback, health-aware routing, local arithmetic and provider-specific accounting. [Model setup, permissions and release evidence](docs/provider.md)
+
+The v0.5.0 baseline added opt-in Telegram speech and read-only primary Calendar availability. Both integrations require private setup and owner consent. [Setup, test evidence and rollback](docs/VOICE_CALENDAR.md)
 
 The v0.4.0 development branch adds opt-in reminders, executive reviews and bounded scheduled public research. [Proactive commands and verification](docs/PROACTIVE.md)
 

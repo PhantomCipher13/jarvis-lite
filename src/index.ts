@@ -116,7 +116,7 @@ async function processMessage(msg: InboundMessage, env: Env, fetcher: typeof fet
         });
       publicSpeech='spoken' in result && typeof result.spoken==='string'?result.spoken:undefined;
       reply = result.text;
-      if(budget.trace.contributors.some(c=>c.provider==='workers-ai'))reply+='\n\nInference: '+budget.trace.contributors.map(c=>c.purpose+' by '+c.provider).join(', ')+'.';
+      if(registry.order.includes('workers-ai')&&budget.trace.contributors.length)reply+='\n\nInference: '+budget.trace.contributors.map(c=>c.purpose+' by '+c.provider).join(', ')+'.';
       cursor = 0;
       await repo.stage(lease, reply, 'changes' in result?result.changes:undefined);
     }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0 RC1 · 7 December 2026
+
+Added permission-scoped model selection, a Workers AI text adapter, independent model reservations and provider-reported token counts, bounded failover, cooldown and recovery. Routine integer arithmetic runs locally. Interrupted delivery recovery preserves authorized work. Migrations 0017 and 0018 are additive. [Provider setup and verification](docs/provider.md)
+
 ## 0.5.0 RC1 · 6 December 2026
 
 Added opt-in Telegram voice, owner-confirmed read-only Google Calendar, and combined evening planning. Additive migrations 0014–0016 introduce voice preferences and reservations, encrypted Calendar authorization, and short-lived encrypted access-token caching. Existing deployments require explicit setup. [Commands, verification and rollback](docs/VOICE_CALENDAR.md)

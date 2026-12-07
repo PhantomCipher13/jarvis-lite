@@ -88,8 +88,11 @@ export class ExecutionBudget {
     this.trace.modelAttempts++;
     this.trace.memory=Math.max(this.trace.memory,request.attachedRecords??0);
     let incomplete=false,outcome='failed';
+    let inputTokens:number|null=null,outputTokens:number|null=null;
+    const count=(v:unknown)=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0?v:null;
     try{
       const text=await provider.generateResponse({...request,maxOutputTokens:tokens,
+        onUsage:(input,output)=>{inputTokens=count(input);outputTokens=count(output);},
         onValidation:v=>{this.trace.validation=v;request.onValidation?.(v);},
         onIncomplete:()=>{incomplete=true;this.trace.incomplete=true;request.onIncomplete?.();}});
       outcome=incomplete?'shortened':'answered';
@@ -99,7 +102,7 @@ export class ExecutionBudget {
       return text;
     }catch(e){this.trace.providerFailure=true;throw e;}
     finally{
-      await this.db.prepare('UPDATE provider_usage SET outcome=?,elapsed_ms=? WHERE rowid=?').bind(outcome,Date.now()-started,id).run();
+      await this.db.prepare('UPDATE provider_usage SET outcome=?,elapsed_ms=?,reported_input=?,reported_output=? WHERE rowid=?').bind(outcome,Date.now()-started,inputTokens,outputTokens,id).run();
     }
   }
 
@@ -125,12 +128,12 @@ export class ExecutionBudget {
       count(CASE WHEN kind='search' THEN 1 END) AS searches, coalesce(sum(output_tokens),0) AS tokens
       FROM provider_usage WHERE owner=? AND created_at>=?`).bind(this.lease.owner, now - now % 86400)
       .first<{models:number; searches:number; tokens:number}>();
-    const byProvider=await this.db.prepare("SELECT coalesce(provider,'gemini') AS name,count(*) AS calls,sum(output_tokens) AS tokens, sum(CASE WHEN outcome IN ('answered','shortened') THEN 1 ELSE 0 END) AS replies FROM provider_usage WHERE owner=? AND kind='model' AND created_at>=? GROUP BY coalesce(provider,'gemini')").bind(this.lease.owner,now-now%86400).all<{name:string;calls:number;tokens:number;replies:number}>();
+    const byProvider=await this.db.prepare("SELECT coalesce(provider,'gemini') AS name,count(*) AS calls,count(reported_output) AS measured,sum(reported_input) AS observedInput,sum(reported_output) AS observedOutput,sum(output_tokens) AS tokens, sum(CASE WHEN outcome IN ('answered','shortened') THEN 1 ELSE 0 END) AS replies FROM provider_usage WHERE owner=? AND kind='model' AND created_at>=? GROUP BY coalesce(provider,'gemini')").bind(this.lease.owner,now-now%86400).all<{name:string;calls:number;tokens:number;replies:number;measured:number;observedInput:number|null;observedOutput:number|null}>();
     return ['Local reservations today (UTC)', 'Model calls ' + usage?.models + '/' + this.limits.models,
       'Search calls ' + usage?.searches + '/' + this.limits.searches,
       'Output tokens reserved ' + usage?.tokens + '/' + this.limits.tokens,
       'Per message: ' + this.limits.operations + ' external calls, ' + this.limits.milliseconds + ' ms.',
-      ...byProvider.results.map(r=>r.name+': '+r.calls+' attempts reserved, '+r.tokens+' tokens reserved, '+r.replies+' recorded responses.'),
+      ...byProvider.results.map(r=>r.name+': '+r.calls+' attempts reserved, '+r.tokens+' tokens reserved, '+r.replies+' recorded responses. Provider-reported input/output: '+(r.observedInput??'unknown')+'/'+(r.observedOutput??'unknown')+'; output counts present for '+r.measured+' attempts.'),
       'Provider dashboards show actual billed usage.'].join('\n');
   }
 }

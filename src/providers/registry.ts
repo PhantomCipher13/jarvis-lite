@@ -33,7 +33,7 @@ export class ModelRegistry implements AIProvider {
     return {text:['Inference preference: '+(this.order.join(' then ')||'disabled'),...this.order.map(id=>{
       const h=health.find(row=>row.provider===id);
       return id+' · '+(id==='gemini'?(this.env.GEMINI_MODEL||DEFAULT_MODEL)+' · authorized reasoning and review':WORKERS_MODEL+' · isolated public text')+
-        ' · '+(!this.adapters[id]?'unconfigured':id==='workers-ai'&&!grant?'owner consent off':h&&h.cooldown_until>Date.now()/1000?'cooling down':'configured');
+        ' · '+(!this.adapters[id]?'unconfigured':id==='workers-ai'&&!grant?'owner consent off':h&&h.cooldown_until>Date.now()/1000?'cooling down':h&&h.probe_until>Date.now()/1000?'recovery check in progress':'configured');
     }),'Use /providers on to allow eligible standalone public questions to Cloudflare. History, memory, Calendar, jobs and public voice inference stay on their existing permission paths. /providers off revokes this grant.'].join('\n')};
   }
   async generateResponse(request:AIRequest){
@@ -41,13 +41,14 @@ export class ModelRegistry implements AIProvider {
     let portable=publicEnvelope(request);
     const health=(await env.DB.prepare('SELECT * FROM model_health').all<Health>()).results;
     const workersEnabled=!!portable&&!!this.adapters['workers-ai']&&this.order.includes('workers-ai')&&await this.consent();
-    let unitsLeft=0;
+    let unitsLeft=0,tokenHeadroom=Infinity;
     if(workersEnabled&&portable){
       const usage=await env.DB.prepare(`SELECT
         coalesce(sum(CASE WHEN owner=? THEN output_tokens ELSE 0 END),0) AS tokens,
         coalesce(sum(CASE WHEN provider='workers-ai' THEN units ELSE 0 END),0) AS units
         FROM provider_usage WHERE created_at>=unixepoch('now','start of day')`).bind(budget.lease.owner).first<{tokens:number;units:number}>();
       const remaining=budget.limits.tokens-(usage?.tokens??0);
+      tokenHeadroom=remaining;
       unitsLeft=1800-(usage?.units??0);
       if(remaining<1)portable=undefined;
       else portable={...portable,maxOutputTokens:Math.min(portable.maxOutputTokens??800,remaining,budget.limits.perCall)};
@@ -63,6 +64,7 @@ export class ModelRegistry implements AIProvider {
     }
     if(!candidates.length){
       budget.trace.providerFailure=true;
+      if(workersEnabled&&(!portable||neuronReservation(portable)>unitsLeft)){budget.trace.budgetBlocked=true;throw new ProviderError('Local provider budget reached. Check /usage.');}
       throw new ProviderError('No authorized inference provider is available for this request. Check /providers and retry after cooldown. Local commands remain available.');
     }
     // Prefer the configured reasoning model for standard requests. For small
@@ -71,7 +73,9 @@ export class ModelRegistry implements AIProvider {
       const elapsed=(id:Name)=>health.find(h=>h.provider===id)?.latency_ms??0;
       const [firstMs,nextMs]=candidates.map(c=>elapsed(c.id));
       const timeLeft=budget.deadline-Date.now();
-      if(firstMs>0&&nextMs>0&&nextMs*1.25<firstMs&&(request.complexity==='routine'||firstMs>=timeLeft&&nextMs<timeLeft))candidates.reverse();
+      const fits=(c:Candidate)=>Math.min(c.request.maxOutputTokens??1200,budget.limits.perCall)<=tokenHeadroom;
+      const faster=firstMs>0&&nextMs>0&&nextMs*1.25<firstMs&&(request.complexity==='routine'||firstMs>=timeLeft&&nextMs<timeLeft);
+      if(fits(candidates[1])&&(!fits(candidates[0])||faster))candidates.reverse();
     }
     const first=candidates[0];
     const run=async(c:Candidate)=>{
