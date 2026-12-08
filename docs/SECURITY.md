@@ -1,5 +1,9 @@
 # Security and privacy
 
+## Model destination permissions
+
+The original Gemini memory and history grants apply only to Gemini. Workers AI additionally requires the operator flag, a configured provider role, an AI binding and current owner consent. Its adapter receives a fresh standalone public question. Voice-specific Gemini consent, private context, calendar intervals, imported records, research evidence and model-suggested actions cannot authorize forwarding. Validation and safety rejections terminate the model call. Usage rows retain numeric outcomes without prompt or reply content. A typed `/providers off` revokes future calls even under normal admission limits. An in-flight call may finish. [Model policy](provider.md)
+
 ## Voice and Calendar
 
 Raw audio stays in request memory. Fixed Telegram endpoints and validated file paths use manual redirect handling. Audio reservations survive failed delivery. Cited answers and owner records remain written. Public spoken questions use isolated model context. OAuth uses one-use state, PKCE, ten-minute expiry, confirmation in the original owner's chat and separately managed authenticated encryption. The planner requests only occupied intervals. Disable URL query logging on the callback and keep the encryption key outside Git. [Security and revocation procedure](VOICE_CALENDAR.md)

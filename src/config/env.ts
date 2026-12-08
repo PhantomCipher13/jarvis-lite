@@ -13,6 +13,9 @@ export interface Env {
   TELEGRAM_BOT_TOKEN: string;
   TELEGRAM_WEBHOOK_SECRET: string;
   TELEGRAM_OWNER_IDS: string;
+  PRIMARY_INFERENCE?: string;
+  SECONDARY_INFERENCE?: string;
+  WORKERS_INFERENCE_ENABLED?: string;
   GEMINI_API_KEY?: string;
   GEMINI_MODEL?: string;
   TAVILY_API_KEY?: string;

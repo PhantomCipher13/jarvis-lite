@@ -1,5 +1,9 @@
 # Roadmap to 18 December 2026
 
+## Final major feature candidate · 7 December 2026
+
+Review the v0.6.0 RC1 checkpoint. After owner acceptance, freeze major features and verify the private GitHub branch, annotated tag and hosted CI. The next phase is production integration, security testing and V1.0 acceptance. Refresh production metadata and rehearse the pending migrations before any deployment authorization. [Provider readiness](provider.md)
+
 ## Voice and Calendar candidate · 6 December 2026
 
 Local RC1 is ready for owner publication. Next gates are hosted CI, account-specific Free eligibility, a fresh production migration ledger and a recovery bookmark. After separate rollout approval, run synthetic speech, Calendar and Android acceptance and record real latency and usage. [Acceptance steps](VOICE_CALENDAR.md)

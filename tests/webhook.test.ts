@@ -210,7 +210,7 @@ test('one transient 503 retries only inference, charges both reservations and ne
   await h.msg(1,'/trace Explain a small pilot');
   assert.equal(h.calls(google).length,2);
   assert.equal(h.calls(telegram).length,1);
-  assert.match(h.latestReply(),/Gemini attempts\/results 2\/1 · transient retry attempted/);
+  assert.match(h.latestReply(),/Model attempts\/results 2\/1 · transient retry attempted/);
   assert.equal(h.raw.prepare('SELECT count(*) n FROM provider_usage').get()!.n,2);
   await h.msg(1,'/trace Explain a small pilot');
   assert.equal(h.calls(google).length,2);
@@ -224,7 +224,9 @@ test('persistent 503 saves only authorized state and stops after the single retr
   assert.match(h.latestReply(),/temporarily unavailable.*503/s);
   assert.match(h.latestReply(),/Unfinished sections: 1/);
   h.state.modelStatus=200;
-  await h.msg(2,'/continue');
+  await h.msg(20,'/continue');assert.equal(h.calls(google).length,2);assert.match(h.latestReply(),/cooldown/);
+  h.raw.prepare('UPDATE model_health SET cooldown_until=unixepoch()-1').run();
+  await h.msg(21,'/continue');
   assert.equal(h.calls(google).length,3);
   assert.doesNotMatch(h.latestReply(),/Unfinished sections/);
 });
@@ -241,4 +243,98 @@ test('a transient error cannot exceed remaining model, output, operation or time
   const h=setup(t);h.state.modelStatus=429;
   await h.msg(1,'Explain a small pilot');
   assert.equal(h.calls(google).length,1);assert.match(h.latestReply(),/usage limit/);
+});
+
+function dual(h:ReturnType<typeof setup>){
+  const prompts:Record<string,unknown>[]=[];
+  Object.assign(h.env,{WORKERS_INFERENCE_ENABLED:'1',SECONDARY_INFERENCE:'workers-ai'});
+  h.env.AI={async run(_model,input){prompts.push(input);return {response:'A synthetic public answer.',usage:{prompt_tokens:33,completion_tokens:7}};}};
+  return prompts;
+}
+test('public fallback uses an isolated envelope, records each provider and does not replay inference',async t=>{
+  const h=setup(t),prompts=dual(h);
+  await h.msg(1,'/providers on');
+  h.state.modelStatus=503;
+  await h.msg(2,'Explain photosynthesis');
+  assert.match(h.latestReply(),/A synthetic public answer[\s\S]*answer by workers-ai/);
+  assert.equal(h.calls(google).length,1);assert.equal(prompts.length,1);
+  assert.doesNotMatch(JSON.stringify(prompts),/D1|Calendar:|recent context/i);
+  await h.msg(2,'Explain photosynthesis');
+  assert.equal(prompts.length,1);
+  assert.deepEqual({...h.raw.prepare("SELECT reported_input,reported_output FROM provider_usage WHERE provider='workers-ai'").get()},{reported_input:33,reported_output:7});
+  assert.deepEqual(h.raw.prepare('SELECT provider,outcome FROM provider_usage ORDER BY rowid').all().map(r=>[r.provider,r.outcome]),[['gemini','failed'],['workers-ai','answered']]);
+  await h.msg(3,'/providers off');await h.msg(4,'Explain photosynthesis');assert.equal(prompts.length,1);
+});
+test('one-time memory grants, history, explicit restrictions and other owners cannot fall back',async t=>{
+  const h=setup(t),prompts=dual(h);await h.msg(1,'/providers on');
+  await h.msg(2,'/remember note Synthetic financial note');const id=/#(\d+)/.exec(h.latestReply())![1];
+  h.state.modelStatus=429;await h.msg(3,'/ask '+id+' Explain this note');assert.equal(prompts.length,0);
+  await h.msg(4,'/restrict '+id);await h.msg(5,'/ask '+id+' Explain this note');assert.match(h.latestReply(),/restricted/);
+  await h.msg(6,'Explain photosynthesis',72);assert.equal(prompts.length,0);
+  h.raw.exec('DELETE FROM model_health');h.state.modelStatus=200;
+  await h.msg(7,'/context on');await h.msg(8,'Explain a compact pilot');h.state.modelStatus=429;
+  await h.msg(9,'Explain photosynthesis');assert.equal(prompts.length,0);
+});
+
+test('configured order, measured latency and remaining account allocation guide public inference',async t=>{
+  const h=setup(t),prompts=dual(h);await h.msg(1,'/providers on');
+  h.raw.exec("INSERT INTO model_health(provider,latency_ms) VALUES('gemini',1300),('workers-ai',250)");
+  await h.msg(2,'Hello there');assert.equal(prompts.length,1);assert.equal(h.calls(google).length,0);
+  await h.msg(3,'Explain photosynthesis');assert.equal(h.calls(google).length,1);
+  Object.assign(h.env,{PRIMARY_INFERENCE:'workers-ai',SECONDARY_INFERENCE:'gemini'});
+  await h.msg(4,'Explain basic chemistry');assert.equal(prompts.length,2);
+  h.raw.exec("UPDATE provider_usage SET units=1800 WHERE provider='workers-ai'");
+  await h.msg(5,'Explain basic chemistry');assert.equal(prompts.length,2);assert.equal(h.calls(google).length,2);
+});
+test('routine arithmetic uses exact integer operations without inference during a provider outage',async t=>{
+  const h=setup(t);h.state.modelStatus=503;
+  for(const [i,q,value] of [[1,'Calculate 987654321 times 987654321','975461057789971041'],[2,'What is -4 divided by 6?','-2/3'],[3,'7 / 0','Division by zero is undefined.']] as const){
+    await h.msg(i,q);assert.equal(h.latestReply(),value);
+  }
+  assert.equal(h.received.filter(x=>x.host!==telegram).length,0);
+});
+
+test('both providers failing preserves authorized continuation, cooldowns and deterministic commands',async t=>{
+  const h=setup(t);dual(h);let workersCalls=0;
+  h.env.AI={async run(){workersCalls++;throw Object.assign(Error('private upstream body'),{status:503});}};
+  await h.msg(1,'/providers on');h.state.modelStatus=429;
+  await h.msg(2,'/plan Explain photosynthesis');
+  assert.equal(workersCalls,1);assert.equal(h.calls(google).length,1);
+  assert.match(h.latestReply(),/Unfinished sections: 1/);assert.doesNotMatch(h.latestReply(),/private upstream body/);
+  await h.msg(3,'/continue');assert.match(h.latestReply(),/cooldown/);
+  assert.equal(h.raw.prepare('SELECT count(*) n FROM model_health WHERE cooldown_until>unixepoch()').get()!.n,2);
+  await h.msg(4,'/task add Synthetic offline work');await h.msg(5,'/tasks');assert.match(h.latestReply(),/Synthetic offline work/);
+  await h.msg(6,'/profile');assert.match(h.latestReply(),/profile link/);await h.msg(7,'/briefing');assert.match(h.latestReply(),/Suggested priorities/);
+  await h.msg(8,'/usage');assert.match(h.latestReply(),/workers-ai: 1 attempts reserved/);
+  assert.equal(h.calls(google).length,1);assert.equal(workersCalls,1);
+});
+test('a recovered work lease never repeats a prior unacknowledged inference reservation',async t=>{
+  const h=setup(t);
+  h.raw.prepare("INSERT INTO provider_usage(owner,update_id,created_at,kind,output_tokens,provider,outcome) VALUES('71',8,unixepoch(),'model',360,'gemini','reserved')").run();
+  await h.msg(8,'/plan Explain photosynthesis');
+  assert.match(h.latestReply(),/interrupted.*not replayed/s);assert.match(h.latestReply(),/Unfinished sections/);
+  assert.equal(h.calls(google).length,0);
+  await h.msg(9,'/continue');assert.equal(h.calls(google).length,1);assert.doesNotMatch(h.latestReply(),/Unfinished sections/);
+});
+
+test('time limit or exhausted per-update slots preclude fallback; filtered output cannot trigger another provider',async t=>{
+  for(const cap of [{MAX_EXTERNAL_CALLS_PER_UPDATE:'1'},{MAX_EXECUTION_MS:'500'}]){
+    const h=setup(t),prompts=dual(h);Object.assign(h.env,cap);await h.msg(1,'/providers on');
+    h.state.modelStatus=503;await h.msg(2,'Explain photosynthesis');assert.equal(prompts.length,0);assert.equal(h.calls(google).length,1);
+  }
+  const h=setup(t),prompts=dual(h);await h.msg(1,'/providers on');
+  h.state.modelText='The answer is verified at https://example.org/fake';await h.msg(2,'Explain photosynthesis');
+  assert.match(h.latestReply(),/unverified link/);assert.equal(prompts.length,0);
+});
+test('a provider timeout switches once and an alternate failure cannot bounce back',async t=>{
+  const h=setup(t);dual(h);Object.assign(h.env,{PRIMARY_INFERENCE:'workers-ai',SECONDARY_INFERENCE:'gemini'});
+  let tries=0;h.env.AI={async run(){tries++;throw Object.assign(Error('hidden'),{httpStatusCode:504});}};
+  await h.msg(1,'/providers on');h.state.modelStatus=503;await h.msg(2,'Explain photosynthesis');
+  assert.equal(tries,1);assert.equal(h.calls(google).length,1);assert.match(h.latestReply(),/Unfinished sections/);
+  assert.equal(h.raw.prepare('SELECT count(*) n FROM provider_usage').get()!.n,2);
+});
+test('shared token headroom admits a smaller authorized public response',async t=>{
+  const h=setup(t),prompts=dual(h);h.env.MAX_OUTPUT_TOKENS_PER_DAY='128';await h.msg(1,'/providers on');
+  await h.msg(2,'Explain photosynthesis');assert.equal(h.calls(google).length,0);assert.equal(prompts[0]?.max_tokens,128);
+  await h.msg(3,'Explain photosynthesis');assert.equal(prompts.length,1);assert.equal(h.calls(google).length,0);
 });

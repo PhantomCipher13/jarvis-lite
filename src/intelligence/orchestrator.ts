@@ -4,6 +4,7 @@ import type { ResearchProvider } from '../research/provider.ts';
 import { preparePublicQuery } from '../research/query.ts';
 import { looksSensitive } from '../security/input.ts';
 import { decisionGuide } from '../agent/assistant.ts';
+import { calculate } from './calculation.ts';
 import { route, type Mode } from './routing.ts';
 import { fieldFor } from '../memory/profile.ts';
 import { checkedAdvice, evidenceDiscipline } from './evidence.ts';
@@ -57,18 +58,21 @@ export async function orchestrate(question: string, deps: IntelligenceServices):
   if (/\b(?:offline only|keep (?:this|it) (?:private|local)|(?:do not|don't|never) (?:send|share|upload))\b/i.test(question)) {
     return local('I kept this request local. Use the memory commands to work with your records.');
   }
+  const number=calculate(question);
+  if(number!==undefined)return {text:number,rememberTurn:false,answered:true};
   if (plan.clarification) return local(plan.clarification);
   if (!deps.advisoryOnly && plan.mode === 'memory') return local('Use /memoryhelp to manage records locally, or say “show my projects” or “remember that …”.');
   if (!deps.advisoryOnly && plan.needsResearch) {
-    if (!deps.research) return local('Live research needs the TAVILY_API_KEY secret. No search was run.');
+    if (!deps.research) return local('Live research needs the TAVILY_API_KEY secret. No search was run. Current research could not be verified.');
     return local(await deps.research.research(preparePublicQuery(question, true)));
   }
   if (looksSensitive(question)) return local('I kept this message local. Remove sensitive details before asking the cloud model, or use /remember to save a local note.');
-  if (!deps.ai) return local('Chat needs the GEMINI_API_KEY secret. Memory commands are available.');
-  const ai = deps.ai;
+
   const field=fieldFor(question);
   const profile=field ? await deps.profile?.(field) : undefined;
   if(profile && !profile.records.length && /what (?:do you know|can you tell me|is|are)|summari[sz]e|tell me about/i.test(question))return {text:profile.status,rememberTurn:false,answered:true};
+  if(!deps.ai)return local('Inference is unavailable. Use /profile and /view for local records, /tasks for work, or /providers for setup.');
+  const ai=deps.ai;
   const mode = deps.advisoryOnly && ['research','memory','quick'].includes(plan.mode) ? 'analytical' : !deps.advisoryOnly && plan.needsClassification ? await classify(ai, question) : plan.mode;
   const depth = mode !== 'quick' && plan.depth === 'quick' ? 'standard' : plan.depth;
   const guidance = selectGuidance(question, mode, depth);
@@ -89,7 +93,8 @@ export async function orchestrate(question: string, deps: IntelligenceServices):
     authorized_background: records.map(m => ({category:m.category, text:m.text.slice(0,1400)})) }) : question;
   const messages = [...history, {role:'user' as const, text:content}];
   const maxOutputTokens = depth === 'quick' ? 360 : depth === 'deep' ? 1200 : 800;
-  const draft = checkedAdvice(question, await ai.generateResponse({system, messages, maxOutputTokens, attachedRecords:records.length}));
+  const publicQuestion=!history.length&&!records.length&&!profile&&!deps.advisoryOnly&&!deps.extra&&!deps.findings&&!deps.decision&&!plan.needsReview?question:undefined;
+  const draft = checkedAdvice(question, await ai.generateResponse({system, messages, maxOutputTokens, attachedRecords:records.length,publicQuestion,complexity:plan.needsReview||depth==='deep'?'consequential':depth==='quick'?'routine':'standard'}));
   if (!plan.needsReview) return {text:draft, rememberTurn:records.length === 0, answered:true};
   try {
     const text = await ai.generateResponse({

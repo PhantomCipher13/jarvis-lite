@@ -1,5 +1,9 @@
 # Verification and testing
 
+## Model resilience RC1 · 7 December 2026
+
+147 automated tests and 18 offline routing fixtures passed on Node 24.19.0. The 136 baseline tests remain. Updated expectations cover the version, provider-neutral trace label, and waiting for the cooldown before `/continue` can recover. New fixtures cover HTTP failures, timeout, quota, output rejection, private context, revocation, provider choice, duplicate updates, arithmetic, interrupted work, populated migrations and optional integrations. The bundled workerd smoke runs an intercepted Gemini outage, verifies two reservations, replays the webhook and exercises local calculation while the provider is cooling. The suite includes existing deterministic scheduled and Calendar/voice checks. No live provider quality, cost or device results were collected. [Release evidence and limits](provider.md)
+
 ## Voice and Calendar RC1 · 6 December 2026
 
 The original 127 tests remain. The version assertion follows 0.5.0-rc.1. New tests cover voice authentication, permissions, provider budgets, replay, synthesis failure, cross-owner OAuth proof, expired and revoked grants, timezone conversion, populated upgrades and the compound evening workflow. Local workerd exercises the OAuth callback, code exchange and planning using an intercepted Google transport. Node mocks accept a redirect value that workerd rejects. All new HTTP adapters use manual redirects and reject unsuccessful status codes. [Evidence by pass and live checks](VOICE_CALENDAR.md)

@@ -1,5 +1,15 @@
 # JARVIS Lite handover for Gemini in Antigravity
 
+## Public distribution · 8 December 2026
+
+GitHub serves the public MIT repository at [PhantomCipher13/jarvis-lite](https://github.com/PhantomCipher13/jarvis-lite). At inspection, the default branch was `feature/v0.5.0-voice-calendar`. The newer hosted tag `v0.6.0-rc.1` points to `f9eacef1b1256d219d48e0c42406d0e3ed75a9b4` with a successful Actions run. The GitHub Releases list was empty. The public documentation branch packages the tagged runtime. Verify the source archive against its accompanying SHA-256 file.
+
+Push `docs/v0.6-public-distribution`, then open a pull request to the default branch. Review the four v0.6 implementation commits alongside the documentation changes. A regular merge preserves the original commit identities. For the About description use “Self-hosted Telegram assistant with permission-scoped memory, task planning and source-linked research on Cloudflare Workers and D1.” Suggested topics are `telegram-bot`, `cloudflare-workers`, `cloudflare-d1` and `typescript`.
+
+## Model resilience RC1 · 7 December 2026
+
+Continue from `feature/v0.6.0-model-resilience`, tag `v0.6.0-rc.1`. Pass A is `a39cd0e1`, B is `17aa5d54`, and C is `4c8a7cb8`. The final tag includes the integrated verification. The secondary provider ships off. The owner retains responsibility for remote publication. The local Git tracking ref for the v0.5.0 branch matches its release commit. Live remote refs, hosted CI, current account eligibility and live secondary answer quality remain unverified. [Evidence and rollout instructions](provider.md)
+
 ## Voice and Calendar RC1 · 6 December 2026
 
 Continue on feature/v0.5.0-voice-calendar. Pass A is 897f4631 and Pass B is 48576305. The annotated v0.5.0-rc.1 tag identifies the unified release. The owner will publish the branch and tag. The configured GitHub origin returned “Repository not found” in the owner's session. Hosted CI and live provider acceptance are outstanding. [Operator setup, acceptance checks and rollback](VOICE_CALENDAR.md)

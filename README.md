@@ -1,22 +1,25 @@
-# JARVIS Lite 0.5.0 RC1
+# JARVIS Lite
 
-The locally verified candidate adds opt-in Telegram speech and read-only primary Calendar availability. Both integrations require private setup and owner consent. [Setup, test evidence and rollback](docs/VOICE_CALENDAR.md)
+JARVIS Lite is a self-hosted Telegram assistant built with TypeScript, Cloudflare Workers and D1. In a private chat, an allowlisted owner can save notes, plan tasks around a deadline and research a public question with sources. The Worker handles incoming messages independently of the owner's laptop.
 
-The v0.4.0 development branch adds opt-in reminders, executive reviews and bounded scheduled public research. [Proactive commands and verification](docs/PROACTIVE.md)
+**Latest verified source release** — [v0.6.0-rc.1](https://github.com/PhantomCipher13/jarvis-lite/tree/v0.6.0-rc.1). Its local verification covered 147 automated tests, 18 offline routing cases, strict TypeScript and a bundled Worker/D1 smoke test. GitHub Actions also passed on the tagged commit. Live integrations require the deployer's own accounts and consent. [MIT license](LICENSE) · [Test coverage](docs/TESTING.md) · [Hosted CI](https://github.com/PhantomCipher13/jarvis-lite/actions?query=branch%3Av0.6.0-rc.1)
 
-JARVIS Lite is a private Telegram assistant for development questions, decisions, project planning and lightweight web research. Each deployer supplies their own bot, Cloudflare Worker, D1 database and provider keys. After deployment you can use it from an Android phone with the setup computer switched off.
+| Try in a private chat | What to expect |
+| --- | --- |
+| `/remember goal Finish the portfolio by Friday` | Saves a D1 record and returns its ID. Use `/details ID` to inspect its sharing policy. |
+| `/task add Draft outline`, then `Plan my day for 3 hours` | Creates a task and fits work into the available time. [Executive commands](docs/V030_RC1.md) |
+| `/research site:developers.cloudflare.com D1 limits` | Sends a public query to Tavily and checks citations against retrieved sources. |
+| `/providers` or `/usage` | Shows inference configuration or local usage reservations. [Provider setup](docs/provider.md) |
 
-Talk to it naturally. “Which project should I prioritize before exams?” selects an advisory workflow. “What are the current D1 limits?” selects public research. “Remember my goal is to ship a portfolio” saves a local goal and returns its ID. You decide which memories may inform future answers.
-
-**Executive baseline.** 0.3.0 RC1 adds permission-scoped owner profiles, bounded jobs and local executive planning. [Commands, verification and operational limits](docs/V030_RC1.md)
-
-**Previous release status.** RC2 passed 87 tests and the local Worker smoke check. Actual replies from six synthetic scenarios are ready for independent review. The last confirmed production release was 0.2.0. [RC2 results](docs/RC2_REPORT.md) · [RC1 results](docs/PHASE1_REPORT.md)
+Optional features include scheduled reminders, voice input and replies, read-only Calendar availability and a second inference provider for eligible public questions. See the setup and consent requirements before enabling them. [Scheduling](docs/PROACTIVE.md) · [Voice and Calendar](docs/VOICE_CALENDAR.md)
 
 ## Try it locally
 
-Use Node.js 24.12 or newer in the 24.x series and npm. From this directory:
+Use Node.js 24.12 or newer in the 24.x series and npm. For the verified release, start with a clean checkout.
 
 ```sh
+git clone --branch v0.6.0-rc.1 https://github.com/PhantomCipher13/jarvis-lite.git
+cd jarvis-lite
 npm ci
 npm test
 npm run evaluate
@@ -52,13 +55,13 @@ Open `http://localhost:8787/health` for local liveness. The automated tests run 
 
 ## Privacy and cost
 
-Ordinary questions and decision requests go to Google. A search sends its query to Tavily. Saving, listing, finding, viewing, editing and deleting items use D1 and Telegram. Use `/ask` when you explicitly want to send one saved item to Google. Attachments, group chats and unlisted senders are ignored. Obvious credential formats are blocked, but free-form confidential text cannot be detected reliably.
+Ordinary questions and decision requests go to Google. A search sends its query to Tavily. Saving, listing, finding, viewing, editing and deleting items use D1 and Telegram. Use `/ask` when you explicitly want to send one saved item to Google. The webhook requires an allowlisted sender in a private chat. Voice notes have a separate opt-in processing path. Obvious credential formats are blocked, but free-form confidential text cannot be detected reliably.
 
 Chat history starts off. With `/context on`, ordinary questions and `/decide` requests can share up to six recent question/answer pairs with Gemini. Each side is trimmed to 2,000 characters and each pair expires after the owner-selected retention period (one to seven days). Research, local commands and answers using saved memory are excluded from that history. For automatic memory use, grant an individual record with `/share ID gemini`. The daily D1 cleanup runs at 03:17 UTC. Telegram, recovery backups and external providers have separate retention policies. [Security and retention](docs/SECURITY.md)
 
 Google's Gemini API terms cover eligible professional or business developer use by adults. Unpaid input and output may be used to improve Google's products and reviewed by people. Use public, non-confidential development questions with the free provider. Account and region eligibility also matter. A different inference adapter is the extension point for use cases that require different terms. [Gemini API terms](https://aistudio.google.com/docs/terms)
 
-₹0/month is a deployment target for light use within eligible free plans. Keep Cloudflare on Workers Free, use an unbilled eligible Gemini project and leave Tavily pay-as-you-go disabled. Lite selects one configured endpoint per operation and reports quota or access errors. The local cap is 12 admitted messages per minute and 90 per UTC day per owner, including commands. Actual provider usage and account-wide quotas live in the provider dashboards. [Provider setup and quotas](docs/provider.md) · [Cloudflare and Telegram limits](docs/feasibility.md)
+₹0/month is a deployment target for light use within eligible free plans. Keep Cloudflare on Workers Free, use an unbilled eligible Gemini project and leave Tavily pay-as-you-go disabled. Inference uses bounded attempts and provider-specific accounting. The optional secondary route requires operator configuration and owner consent for eligible public questions. The local cap is 12 admitted messages per minute and 90 per UTC day per owner, including commands. Actual provider usage and account-wide quotas live in the provider dashboards. [Provider setup and quotas](docs/provider.md) · [Cloudflare and Telegram limits](docs/feasibility.md)
 
 ## Architecture and reliability
 
@@ -76,10 +79,10 @@ Cloudflare Worker ── owner-scoped D1 memory, context and delivery state
 - The orchestrator chooses a workflow, adds a small selection of relevant guidance and authorized records, and budgets any classification or critical review. The same inference and search interfaces can serve future deployments with different execution environments. [Architecture and configuration](docs/ARCHITECTURE.md)
 - [D1 repository](src/memory/repository.ts) scopes records by numeric sender ID. A transaction records the reply together with memory or history changes. A lease serializes overlapping work for the same owner.
 - The Worker acknowledges a handled update after sending the reply and recording delivery progress. Telegram can retry a non-successful delivery. Retried updates reuse staged replies, skip confirmed chunks and avoid reapplying saved changes. Successful sends discard the staged text. Unsent replies expire after one day and recent delivery IDs are retained for eight days.
-- A crash before a model result is staged can repeat a model request. A crash after Telegram accepts a chunk but before its checkpoint reaches D1 can repeat that chunk. Telegram's Bot API offers no idempotency key for `sendMessage`.
+- An interrupted external attempt can leave its outcome unknown. Inspect the recovery message before authorizing more work. A crash after Telegram accepts a chunk but before its checkpoint reaches D1 can repeat that chunk. Telegram's Bot API offers no idempotency key for `sendMessage`.
 
 ## Roadmap
 
 The [roadmap](docs/ROADMAP.md) records the December target, proposed gates and deferred work. See [handover](docs/HANDOVER.md) before changing an existing instance.
 
-For an existing instance, keep the D1 binding and apply the numbered migrations before publishing the v0.2 Worker. Setup, release changes, framework selection and the answer-quality evaluation procedure are documented separately. [Deployment](docs/deployment.md) · [Changelog](CHANGELOG.md) · [Framework review](docs/framework-review.md) · [Evaluation](evaluation/README.md) · [MIT license](LICENSE) · [Contributing](CONTRIBUTING.md)
+For an existing instance, verify the bound database, pending migrations and recovery bookmark before an authorized upgrade. [Deployment](docs/deployment.md) · [Changelog](CHANGELOG.md) · [Framework review](docs/framework-review.md) · [Evaluation](evaluation/README.md) · [MIT license](LICENSE) · [Contributing](CONTRIBUTING.md)

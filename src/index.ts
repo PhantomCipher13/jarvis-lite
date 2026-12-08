@@ -4,7 +4,7 @@ import { ExecutionBudget, limits } from './intelligence/budget.ts';
 import { capabilities } from './intelligence/runtime.ts';
 import { synthesize } from './research/synthesis.ts';
 import { ResearchCache } from './research/cache.ts';
-import { GeminiProvider } from './providers/gemini.ts';
+import { ModelRegistry } from './providers/registry.ts';
 import { TavilyResearchProvider } from './research/provider.ts';
 import { authenticates } from './security/input.ts';
 import { tick } from './scheduling/engine.ts';
@@ -85,23 +85,25 @@ async function processMessage(msg: InboundMessage, env: Env, fetcher: typeof fet
       const external = budget.fetcher(fetcher);
       const cache = new ResearchCache(env.DB);
       const search = env.TAVILY_API_KEY ? budget.research(new TavilyResearchProvider(env.TAVILY_API_KEY, external)) : undefined;
-      const ai = env.GEMINI_API_KEY ? budget.model(new GeminiProvider(env.GEMINI_API_KEY, model, external)) : undefined;
+      const registry=new ModelRegistry(env,budget,external);
+      const ai=registry.enabled?registry:undefined;
       const manifest = async (brief = false) => {
         const settings = await repo.settings(msg.owner);
         const voice=speechReady(env)?(await preference(env,msg.owner)??'off'):'disabled';
         const calendar=configured(env)?(await env.DB.prepare('SELECT 1 FROM calendar_grants WHERE owner=?').bind(msg.owner).first()?'connected':'disconnected'):'disabled';
-        return capabilities(model, !!ai, !!search, !!settings.history_enabled, settings.retention_days, policy, brief)+'\nVoice: '+voice+'. Read-only Calendar: '+calendar+'.';
+        return capabilities(model, !!registry.adapters.gemini&&registry.order.includes('gemini'), !!search, !!settings.history_enabled, settings.retention_days, policy, brief)+'\nVoice: '+voice+'. Read-only Calendar: '+calendar+'.\n'+(await registry.settings('')).text;
       };
       const publicQuestion=spokenRequest.match(/^public voice question[\s,:-]+(.+)$/i)?.[1];
-      const revoke=msg.voice===undefined&&['/proactive stop','/voice off','/calendar disconnect'].includes(msg.text.trim().toLowerCase());
+      const revoke=msg.voice===undefined&&['/proactive stop','/voice off','/calendar disconnect','/providers off'].includes(msg.text.trim().toLowerCase());
       const result = claim.limited && !revoke
         ? { text: 'Local request limit reached (' + MINUTE_LIMIT + '/minute, ' + DAY_LIMIT + '/UTC day). Try again after the window resets.' }
         : voiceNotice ? {text:voiceNotice}
+        : msg.voice===undefined && /^\/providers(?:\s|$)/i.test(msg.text) ? await registry.settings(msg.text.slice(10).trim().toLowerCase())
         : publicQuestion ? await publicAnswer(publicQuestion,ai)
         : msg.voice===undefined && /^\/voice(?:\s|$)/i.test(msg.text) ? await voiceSettings(env,lease,msg.text.slice(6).trim().toLowerCase())
         : msg.voice===undefined && /^\/calendar(?:\s|$)/i.test(msg.text) ? await calendarCommand(env,lease,msg.text.slice(9).trim(),external)
         : await respond(msg.text, lease, {
-          repo, model, calendar:calendarSource(env,external,policy.operations,deadline,lease.updateId),
+          repo, model:registry.order.filter(id=>registry.adapters[id]).map(id=>id==='gemini'?model:'Workers AI public text').join(' then '), calendar:calendarSource(env,external,policy.operations,deadline,lease.updateId),
           ai, manifest, trace: budget.trace, repliedRequest: msg.repliedRequest,
           research: search && { research: async query => {
             const cached = await cache.get(msg.owner, query, policy.cacheSeconds);
@@ -114,6 +116,7 @@ async function processMessage(msg: InboundMessage, env: Env, fetcher: typeof fet
         });
       publicSpeech='spoken' in result && typeof result.spoken==='string'?result.spoken:undefined;
       reply = result.text;
+      if(registry.order.includes('workers-ai')&&budget.trace.contributors.length)reply+='\n\nInference: '+budget.trace.contributors.map(c=>c.purpose+' by '+c.provider).join(', ')+'.';
       cursor = 0;
       await repo.stage(lease, reply, 'changes' in result?result.changes:undefined);
     }

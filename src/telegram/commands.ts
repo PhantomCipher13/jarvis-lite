@@ -34,6 +34,7 @@ Send a question, a plan to critique, or a choice you are weighing. Public questi
 
 /calendar — connect or disconnect read-only availability
 /voice — optional speech input and reply preferences
+/providers — inspect provider configuration, health and optional public inference consent
 /capabilities — configured features and limits
 /trace <request> — include execution details
 /plan <request> — authorize a resumable plan for 24 hours
@@ -176,7 +177,7 @@ export async function respond(text: string, lease: Lease, services: Services): P
       }
       case '/research':
         if (!args) return { text: 'Use /research <public query>. To restrict sources, begin with site:docs.example.org followed by your query.' };
-        if (!research) return { text: 'Live research needs the TAVILY_API_KEY secret. No search was run.' };
+        if (!research) return { text: 'Live research needs the TAVILY_API_KEY secret. No search was run. Current research could not be verified.' };
         return { text: await research.research(preparePublicQuery(args)) };
       case '/continue':
       case '/plan':
@@ -200,6 +201,7 @@ export async function respond(text: string, lease: Lease, services: Services): P
         const multi = decompose(input).sections.length > 1;
         const changes:Changes = {};
         let message = result.text;
+        if(result.remaining.length && services.trace.providerFailure)message+='\n\nLocal commands remain available, including /tasks, /profile, /today and /usage.';
         if (result.remaining.length && (multi || services.trace.providerFailure || services.trace.incomplete || services.trace.sources > 0 || command==='/plan' || saved)) {
           services.trace.incomplete = true;
           const retain = command === '/plan' || saved?.original !== undefined;
