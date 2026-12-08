@@ -1,5 +1,9 @@
 # Changelog
 
+## Public distribution of 0.6.0 RC1 · 8 December 2026
+
+Added a tagged quick start, command examples, release verification evidence and publication instructions. This documentation checkpoint ships the runtime from `v0.6.0-rc.1`.
+
 ## 0.6.0 RC1 · 7 December 2026
 
 Added permission-scoped model selection, a Workers AI text adapter, independent model reservations and provider-reported token counts, bounded failover, cooldown and recovery. Routine integer arithmetic runs locally. Interrupted delivery recovery preserves authorized work. Migrations 0017 and 0018 are additive. [Provider setup and verification](docs/provider.md)
