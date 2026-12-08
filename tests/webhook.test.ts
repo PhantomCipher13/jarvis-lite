@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test, { type TestContext } from 'node:test';
 import { handle } from '../src/index.ts';
 import type { Env } from '../src/config/env.ts';
-import { chunks, numberedChunks, sendText } from '../src/telegram/messages.ts';
+import { chunks, numberedChunks, privateMessage, sendText } from '../src/telegram/messages.ts';
 import { openTestDb } from './support/sqlite.ts';
 
 const secret = 'unit-test-only-webhook-secret'.padEnd(40, 'x');
@@ -67,7 +67,10 @@ function setup(t: TestContext) {
 
 test('public liveness, method, authentication and input bounds are enforced before work', async t => {
   const h = setup(t);
-  assert.deepEqual(await (await handle(new Request('https://worker.example/health'), h.env)).json(), { service: 'jarvis-lite', status: 'ok' });
+  const health = await handle(new Request('https://worker.example/health'), h.env);
+  assert.deepEqual(await health.json(), { service: 'jarvis-lite', status: 'ok' });
+  assert.equal(health.headers.get('X-Jarvis-Version'), '1.0.0-rc.1');
+  assert.equal(health.headers.get('Cache-Control'), 'no-store');
   assert.equal((await handle(new Request('https://worker.example/'), h.env)).status, 404);
   assert.equal((await handle(new Request('https://worker.example/telegram'), h.env)).status, 405);
   assert.equal((await h.webhook('{', 'wrong')).status, 403);
@@ -337,4 +340,48 @@ test('shared token headroom admits a smaller authorized public response',async t
   const h=setup(t),prompts=dual(h);h.env.MAX_OUTPUT_TOKENS_PER_DAY='128';await h.msg(1,'/providers on');
   await h.msg(2,'Explain photosynthesis');assert.equal(h.calls(google).length,0);assert.equal(prompts[0]?.max_tokens,128);
   await h.msg(3,'Explain photosynthesis');assert.equal(prompts.length,1);assert.equal(h.calls(google).length,0);
+});
+
+test('externally attributed messages cannot initiate owner work or become continuation input',async t=>{
+  const h=setup(t);
+  for(const meta of [{forward_origin:{type:'hidden_user'}},{via_bot:{is_bot:true}},{is_automatic_forward:true}]){
+    const update=h.createUpdate(18,'/remember note Synthetic quoted material');
+    const result=await h.webhook(JSON.stringify({...update,message:{...update.message,...meta}}));
+    assert.equal(result.status,200);
+    const direct=h.createUpdate(19,'/continue');
+    assert.equal(privateMessage({...direct,message:{...direct.message,reply_to_message:{...update.message,...meta}}},new Set(['71']))?.repliedRequest,undefined);
+  }
+  assert.equal(h.raw.prepare('SELECT count(*) n FROM memories').get()!.n,0);
+  assert.equal(h.received.length,0);
+});
+test('typed local privacy revocation works when normal message admission is exhausted',async t=>{
+  const h=setup(t);await h.msg(1,'/remember note Synthetic study project');await h.msg(2,'/share 1 gemini');
+  for(let i=3;i<=12;i++)await h.msg(i,'/status');
+  await h.msg(13,'/restrict 1');
+  assert.deepEqual({...h.raw.prepare('SELECT restricted,share_provider FROM memories WHERE id=1').get()},{restricted:1,share_provider:null});
+  await h.msg(14,'/share 1 gemini');assert.match(h.latestReply(),/request limit/i);
+  assert.equal(h.calls(google).length,0);
+});
+
+test('a rejected personalized answer preserves its memory grant and stays out of history', async t => {
+  const h = setup(t);
+  await h.msg(1, '/context on');
+  await h.msg(2, '/remember note The synthetic workshop builds lamps.');
+  const id = h.latestReply().match(/#(\d+)/)?.[1];
+  assert.ok(id);
+  await h.msg(3, '/profile link '+id+' business');
+  await h.msg(4, '/share '+id+' gemini');
+  h.state.modelText = 'Verified source: https://example.org/';
+  await h.msg(5, 'What do you know about my business?');
+  assert.match(JSON.stringify(h.calls(google).at(-1)), /synthetic workshop builds lamps/);
+  assert.match(h.latestReply(), /unverified link/);
+  assert.equal(h.raw.prepare('SELECT count(*) AS n FROM turns').get()?.n, 0);
+  h.state.modelText = 'Your workshop builds lamps.';
+  await h.msg(6, 'What do you know about my business?');
+  assert.match(h.latestReply(), /workshop builds lamps/);
+  await h.msg(7, '/restrict '+id);
+  const calls = h.calls(google).length;
+  await h.msg(8, 'What do you know about my business?');
+  assert.match(h.latestReply(), /restricted/i);
+  assert.equal(h.calls(google).length, calls);
 });

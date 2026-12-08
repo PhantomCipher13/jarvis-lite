@@ -1,7 +1,7 @@
 import { DAY_LIMIT, DEFAULT_MODEL, MINUTE_LIMIT, owners, type Env } from './config/env.ts';
 import { Repository } from './memory/repository.ts';
 import { ExecutionBudget, limits } from './intelligence/budget.ts';
-import { capabilities } from './intelligence/runtime.ts';
+import { capabilities, VERSION } from './intelligence/runtime.ts';
 import { synthesize } from './research/synthesis.ts';
 import { ResearchCache } from './research/cache.ts';
 import { ModelRegistry } from './providers/registry.ts';
@@ -94,7 +94,7 @@ async function processMessage(msg: InboundMessage, env: Env, fetcher: typeof fet
         return capabilities(model, !!registry.adapters.gemini&&registry.order.includes('gemini'), !!search, !!settings.history_enabled, settings.retention_days, policy, brief)+'\nVoice: '+voice+'. Read-only Calendar: '+calendar+'.\n'+(await registry.settings('')).text;
       };
       const publicQuestion=spokenRequest.match(/^public voice question[\s,:-]+(.+)$/i)?.[1];
-      const revoke=msg.voice===undefined&&['/proactive stop','/voice off','/calendar disconnect','/providers off'].includes(msg.text.trim().toLowerCase());
+      const revoke=msg.voice===undefined && /^(?:\/(?:restrict|unshare) [1-9]\d{0,15}|\/(?:voice|providers|context|notifications|focus) off|\/calendar disconnect|\/proactive stop)$/i.test(msg.text.trim());
       const result = claim.limited && !revoke
         ? { text: 'Local request limit reached (' + MINUTE_LIMIT + '/minute, ' + DAY_LIMIT + '/UTC day). Try again after the window resets.' }
         : voiceNotice ? {text:voiceNotice}
@@ -145,7 +145,7 @@ async function processMessage(msg: InboundMessage, env: Env, fetcher: typeof fet
 export async function handle(request: Request, env: Env, fetcher: typeof fetch = fetch): Promise<Response> {
   const path = new URL(request.url).pathname;
   if(path==='/calendar/callback'){try{return await callback(request,env);}catch{return status(400);}}
-  if (path === '/health' && request.method === 'GET') return Response.json({ service: 'jarvis-lite', status: 'ok' });
+  if (path === '/health' && request.method === 'GET') return Response.json({ service: 'jarvis-lite', status: 'ok' }, {headers:{'X-Jarvis-Version':VERSION,'Cache-Control':'no-store'}});
   if (path !== '/telegram') return status(404);
   if (request.method !== 'POST') return status(405);
   try {

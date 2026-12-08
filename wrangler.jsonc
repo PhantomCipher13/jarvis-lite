@@ -6,8 +6,11 @@
   "workers_dev": true,
   "preview_urls": false,
   "observability": { "enabled": false },
-  "triggers": { "crons": ["17 3 * * *", "*/15 * * * *"] },
-  "vars": { "GEMINI_MODEL": "gemini-3.5-flash-lite" },
+  "triggers": { "crons": ["17 3 * * *"] },
+  "vars": {
+    "GEMINI_MODEL": "gemini-3.5-flash-lite", "PRIMARY_INFERENCE": "gemini", "SECONDARY_INFERENCE": "none",
+    "PROACTIVE_PAUSED": "1", "VOICE_ENABLED": "0", "CALENDAR_ENABLED": "0", "WORKERS_INFERENCE_ENABLED": "0"
+  },
   "d1_databases": [{
     "binding": "DB",
     "database_name": "jarvis-lite",
