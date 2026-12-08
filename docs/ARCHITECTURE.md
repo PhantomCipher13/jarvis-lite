@@ -1,5 +1,9 @@
 # Architecture and module contracts
 
+## V1 text rollout
+
+The private-message validator checks attribution before allocating a delivery lease and before accepting original text for a continuation. Once a lease exists, an exhausted normal admission budget still permits a narrow set of typed revocations. Provider budgets remain independent. `/health` exposes the application version in `X-Jarvis-Version` with `Cache-Control: no-store`. The release template binds D1 and the daily cleanup trigger. Each optional integration requires separate configuration. [Production gates](V1_RC1.md)
+
 ## Model routing and recovery in 0.6.0 RC1
 
 The webhook constructs a request-scoped `ModelRegistry`. The orchestrator marks a standalone question eligible only when it requires no history, attachments, profile, review or compound context. `publicEnvelope` independently validates the question and builds the Workers AI input from scratch. Capability and permission checks precede resource and latency selection. `ExecutionBudget.infer` atomically reserves a slot and output allowance under the delivery lease. The provider registry owns cooldown and one recovery attempt. Both adapters use the same link validator. D1 stores numeric usage and health metadata. [Interfaces, routing and limits](provider.md)

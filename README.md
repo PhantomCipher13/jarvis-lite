@@ -1,8 +1,10 @@
 # JARVIS Lite
 
+**V1.0 RC1 is locally verified.** This branch packages the text-first integration candidate. Production acceptance and optional live integrations are pending. For a local checkout of this candidate, run the verification commands below from its root and skip the public v0.6 clone step. [V1 release and acceptance report](docs/V1_RC1.md) · [Telegram command reference](docs/TELEGRAM.md)
+
 JARVIS Lite is a self-hosted Telegram assistant built with TypeScript, Cloudflare Workers and D1. In a private chat, an allowlisted owner can save notes, plan tasks around a deadline and research a public question with sources. The Worker handles incoming messages independently of the owner's laptop.
 
-**Latest verified source release** — [v0.6.0-rc.1](https://github.com/PhantomCipher13/jarvis-lite/tree/v0.6.0-rc.1). Its local verification covered 147 automated tests, 18 offline routing cases, strict TypeScript and a bundled Worker/D1 smoke test. GitHub Actions also passed on the tagged commit. Live integrations require the deployer's own accounts and consent. [MIT license](LICENSE) · [Test coverage](docs/TESTING.md) · [Hosted CI](https://github.com/PhantomCipher13/jarvis-lite/actions?query=branch%3Av0.6.0-rc.1)
+**Latest published prerelease** — [v0.6.0-rc.1](https://github.com/PhantomCipher13/jarvis-lite/tree/v0.6.0-rc.1). Its local verification covered 147 automated tests, 18 offline routing cases, strict TypeScript and a bundled Worker/D1 smoke test. GitHub Actions also passed on the tagged commit. Live integrations require the deployer's own accounts and consent. [MIT license](LICENSE) · [Test coverage](docs/TESTING.md) · [Hosted CI](https://github.com/PhantomCipher13/jarvis-lite/actions?query=branch%3Av0.6.0-rc.1)
 
 | Try in a private chat | What to expect |
 | --- | --- |

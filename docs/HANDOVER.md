@@ -1,5 +1,9 @@
 # JARVIS Lite handover for Gemini in Antigravity
 
+## V1.0 release candidate · 8 December 2026
+
+Continue from `release/v1.0.0-rc1`, annotated tag `v1.0.0-rc.1`. The source includes the previously published documentation checkpoint. Work now concerns authenticated preflight, production acceptance, and owner-observed Android testing. Preserve private recovery evidence outside the repository. The 7 December snapshot is historical. The command reference and release report supersede earlier instructions for promotion. [Integration report](V1_RC1.md) · [Telegram commands](TELEGRAM.md)
+
 ## Public distribution · 8 December 2026
 
 GitHub serves the public MIT repository at [PhantomCipher13/jarvis-lite](https://github.com/PhantomCipher13/jarvis-lite). At inspection, the default branch was `feature/v0.5.0-voice-calendar`. The newer hosted tag `v0.6.0-rc.1` points to `f9eacef1b1256d219d48e0c42406d0e3ed75a9b4` with a successful Actions run. The GitHub Releases list was empty. The public documentation branch packages the tagged runtime. Verify the source archive against its accompanying SHA-256 file.

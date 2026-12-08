@@ -1,5 +1,7 @@
 # JARVIS development contract
 
+V1 is in feature freeze. Use the tagged source and a separate private staging directory for production work. Before writes refresh the account, binding, ledger, recovery bookmark and quota headroom and obtain explicit owner authorization. Keep optional integrations individually gated. Mark authenticated metadata, simulated outcomes and live owner acceptance separately. [V1 release gates](docs/V1_RC1.md)
+
 For model changes, keep each attempt behind the shared execution budget, preserve the actual provider in the ledger, and recheck owner consent at the outbound reservation. A public fallback uses a new single-question envelope. Preserve staged delivery and the interrupted-update fence. [Provider contract and release gate](docs/provider.md)
 
 Speech and Calendar use the existing owner gate and host-bound tool policy. Preserve delivery staging before audio, the public-question isolation boundary, PKCE plus Telegram confirmation, encrypted owner-bound token envelopes and manual planning fallback. Exercise the compiled Worker for transport changes. [Integration contract](docs/VOICE_CALENDAR.md)

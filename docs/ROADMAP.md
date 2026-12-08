@@ -1,5 +1,9 @@
 # Roadmap to 18 December 2026
 
+## V1 production integration · 8 December 2026
+
+Local RC verification is complete. Ahead of the 18 December target, refresh the production snapshot and Free-plan capacity, obtain text-only rollout authorization, and verify owner memory, Telegram and phone-only use. Evaluate optional integrations separately after text acceptance. The stable tag requires owner acceptance. [Rollout and acceptance](V1_RC1.md)
+
 ## Final major feature candidate · 7 December 2026
 
 Review the v0.6.0 RC1 checkpoint. After owner acceptance, freeze major features and verify the private GitHub branch, annotated tag and hosted CI. The next phase is production integration, security testing and V1.0 acceptance. Refresh production metadata and rehearse the pending migrations before any deployment authorization. [Provider readiness](provider.md)

@@ -1,5 +1,9 @@
 # Security and privacy
 
+## V1 release and recovery
+
+Owner commands and continuation input exclude Telegram forwards and via-bot messages. Restriction and revocation are accepted at the normal message cap. Use a private account-matched snapshot and a fresh D1 bookmark for rollout. Checkpoint inspection and public liveness do not establish permission to deploy. On regression reconcile owner writes and pending sends before selecting the previous Worker version. Database restoration needs a separate decision. [Security findings and recovery sequence](V1_RC1.md)
+
 ## Model destination permissions
 
 The original Gemini memory and history grants apply only to Gemini. Workers AI additionally requires the operator flag, a configured provider role, an AI binding and current owner consent. Its adapter receives a fresh standalone public question. Voice-specific Gemini consent, private context, calendar intervals, imported records, research evidence and model-suggested actions cannot authorize forwarding. Validation and safety rejections terminate the model call. Usage rows retain numeric outcomes without prompt or reply content. A typed `/providers off` revokes future calls even under normal admission limits. An in-flight call may finish. [Model policy](provider.md)

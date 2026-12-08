@@ -1,5 +1,9 @@
 # Deploy your private Telegram bot
 
+## Upgrading the existing V1 candidate instance
+
+Use the private staging and recovery procedure for the existing Worker, Telegram bot and D1 database. If Wrangler reports an expired login, use `wrangler login` and repeat the account-scoped preflight. If health succeeds but personalized replies fail, check the running version, field, record permission, trace and URL-validation outcome in the private owner chat. Never share the raw transcript or automatically change grants. The instructions below also cover initial setup for a new, independent installation. [Upgrade sequence and troubleshooting](V1_RC1.md) · [Command reference](TELEGRAM.md)
+
 You need a Cloudflare account on Workers Free, a Telegram account, a new bot from BotFather, and a Gemini API key for an eligible free-tier project. Live research also needs your own Tavily key. Review Gemini's age, professional-use and region requirements, and keep personal or confidential material out of free-provider inputs. Node.js 24.12 or a newer 24.x release and npm are required on the setup machine. Each deployment gets its own bot, Worker, D1 database and keys. [Provider eligibility and key setup](provider.md) · [BotFather tutorial](https://core.telegram.org/bots/tutorial) · [Cloudflare D1 setup](https://developers.cloudflare.com/d1/get-started/) · [Service feasibility](feasibility.md)
 
 ## 1. Prepare the checkout

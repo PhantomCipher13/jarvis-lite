@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0 RC1 · 8 December 2026
+
+Authenticated Telegram processing excludes forwarded and bot-attributed messages. Typed privacy revocation remains available at the normal admission cap. The public health response identifies the candidate via a noncached version header. The default configuration keeps optional integrations off and only the daily cleanup cron active. No new schema change after migration 0018. [Release evidence and limitations](docs/V1_RC1.md)
+
 ## Public distribution of 0.6.0 RC1 · 8 December 2026
 
 Added a tagged quick start, command examples, release verification evidence and publication instructions. This documentation checkpoint ships the runtime from `v0.6.0-rc.1`.

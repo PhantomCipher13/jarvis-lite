@@ -1,5 +1,9 @@
 # Verification and testing
 
+## V1 RC1 · 8 December 2026
+
+150 automated tests passed, including the 147 baseline cases. Two new fixtures cover message provenance and privacy revocation at exhaustion. A third drives linked profile recall, URL rejection, history exclusion, retry and restriction through the webhook. The existing release-version expectation was updated. Strict TypeScript, 18 offline routing cases, 18 local migrations and the compiled Worker/D1 smoke passed. For the populated interruption rehearsal, run `node scripts/rehearse-upgrade.cjs` after `npm ci`. On Windows set `JARVIS_REHEARSAL_ROOT` to a short writable local directory if workerd cannot open its state path. Each run creates an isolated synthetic database. No provider key is needed. [Rehearsal evidence and live test matrix](V1_RC1.md)
+
 ## Model resilience RC1 · 7 December 2026
 
 147 automated tests and 18 offline routing fixtures passed on Node 24.19.0. The 136 baseline tests remain. Updated expectations cover the version, provider-neutral trace label, and waiting for the cooldown before `/continue` can recover. New fixtures cover HTTP failures, timeout, quota, output rejection, private context, revocation, provider choice, duplicate updates, arithmetic, interrupted work, populated migrations and optional integrations. The bundled workerd smoke runs an intercepted Gemini outage, verifies two reservations, replays the webhook and exercises local calculation while the provider is cooling. The suite includes existing deterministic scheduled and Calendar/voice checks. No live provider quality, cost or device results were collected. [Release evidence and limits](provider.md)
