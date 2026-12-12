@@ -1,5 +1,9 @@
 # JARVIS Lite handover for Gemini in Antigravity
 
+## Current handover · 12 December 2026
+
+Production runs `9232a6ba` on the text-only RC1 configuration with schema 0018. The reliability candidate is on `fix/v1-final-reliability`. Start with `git status`, `git show v1.0.0-rc.2` and the verification commands in TESTING. Read the first-attempt and final benchmark results before changing routing, privacy or research. The next operator action is owner review and explicit authorization of the exact candidate SHA. Refresh recovery, migration ledger and free-tier headroom before a Worker-only upgrade. Android acceptance and each optional integration need their own evidence. [Current results and release gates](V1_FINAL.md)
+
 ## V1.0 release candidate · 8 December 2026
 
 Continue from `release/v1.0.0-rc1`, annotated tag `v1.0.0-rc.1`. The source includes the previously published documentation checkpoint. Work now concerns authenticated preflight, production acceptance, and owner-observed Android testing. Preserve private recovery evidence outside the repository. The 7 December snapshot is historical. The command reference and release report supersede earlier instructions for promotion. [Integration report](V1_RC1.md) · [Telegram commands](TELEGRAM.md)

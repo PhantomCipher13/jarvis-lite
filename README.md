@@ -1,6 +1,6 @@
 # JARVIS Lite
 
-**V1.0 RC1 is locally verified.** This branch packages the text-first integration candidate. Production acceptance and optional live integrations are pending. For a local checkout of this candidate, run the verification commands below from its root and skip the public v0.6 clone step. [V1 release and acceptance report](docs/V1_RC1.md) · [Telegram command reference](docs/TELEGRAM.md)
+**Production runs V1.0 RC1.** This branch contains the RC2 reliability candidate. It improves authorized profile answers, Gemini recovery and evidence-backed research. Owner testing on Android and the decision to promote RC2 are pending. [Acceptance report](docs/V1_FINAL.md) · [Telegram command reference](docs/TELEGRAM.md)
 
 JARVIS Lite is a self-hosted Telegram assistant built with TypeScript, Cloudflare Workers and D1. In a private chat, an allowlisted owner can save notes, plan tasks around a deadline and research a public question with sources. The Worker handles incoming messages independently of the owner's laptop.
 

@@ -1,5 +1,7 @@
 # Telegram commands in V1 RC1
 
+The same commands apply to RC2. Send `/providers` for configured models, `/usage` for observed usage, and `/plan RESEARCH REQUEST` if you want a public research step to be resumable. Send `/continue` after an incomplete explicit plan. For an ordinary interrupted question, reply to the original message with `/continue` if prompted. [Android acceptance sequence](V1_FINAL.md)
+
 Type commands in the allowlisted owner's private bot chat. Replace ID with the number returned by the bot. Use `/capabilities` and `/status` to inspect the running instance. Feature availability depends on the deployed version, operator configuration and owner permissions. Keep confidential material out of free inference and research services.
 
 | Purpose | Commands and behavior |

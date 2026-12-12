@@ -1,5 +1,7 @@
 # Security and privacy
 
+RC2 reduces context exposure on self-contained questions. The webhook regression checks the outbound model envelope for both an unrelated shared record and a previous turn. Restricted memory, secondary-provider consent and host-bound tool authorization still apply. Retained public evidence is untrusted on replay and must pass the same source parser. Operator recovery bookmarks and live Telegram transcripts belong outside the source archive. [Acceptance evidence](V1_FINAL.md)
+
 ## V1 release and recovery
 
 Owner commands and continuation input exclude Telegram forwards and via-bot messages. Restriction and revocation are accepted at the normal message cap. Use a private account-matched snapshot and a fresh D1 bookmark for rollout. Checkpoint inspection and public liveness do not establish permission to deploy. On regression reconcile owner writes and pending sends before selecting the previous Worker version. Database restoration needs a separate decision. [Security findings and recovery sequence](V1_RC1.md)

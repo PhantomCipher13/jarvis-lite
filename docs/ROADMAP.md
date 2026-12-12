@@ -1,5 +1,9 @@
 # Roadmap to 18 December 2026
 
+## Acceptance before expansion
+
+Review the reliability candidate, complete the text-only rollout and obtain owner acceptance on Android. Record citation scope and personalized-answer quality separately. After V1 acceptance, the proposed sequence is V1.1 local Ollama inference, V1.2 authorized local/cloud switching, V1.3 voice, V1.4 permission-scoped coding agents, V1.5 client workflows and V2.0 autonomous executive assistance. Each requires a separate scope and privacy review. [Release gates](V1_FINAL.md)
+
 ## V1 production integration · 8 December 2026
 
 Local RC verification is complete. Ahead of the 18 December target, refresh the production snapshot and Free-plan capacity, obtain text-only rollout authorization, and verify owner memory, Telegram and phone-only use. Evaluate optional integrations separately after text acceptance. The stable tag requires owner acceptance. [Rollout and acceptance](V1_RC1.md)

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0-rc.2 · 12 December 2026
+
+Bounded Gemini timeouts by the remaining update deadline, classified transient failures in the usage ledger and extended the recovery probe lease. Personal recall follows the authorized profile path. Explicit standalone scenarios omit stored records and history. Comparative research reports evidence gaps and explicit plans can resume a retained public search. The release uses the existing 0018 schema. [Verification and rollout status](docs/V1_FINAL.md)
+
 ## 1.0.0 RC1 · 8 December 2026
 
 Authenticated Telegram processing excludes forwarded and bot-attributed messages. Typed privacy revocation remains available at the normal admission cap. The public health response identifies the candidate via a noncached version header. The default configuration keeps optional integrations off and only the daily cleanup cron active. No new schema change after migration 0018. [Release evidence and limitations](docs/V1_RC1.md)

@@ -1,5 +1,9 @@
 # Inference and research
 
+## RC2 timeout and usage configuration
+
+`GEMINI_TIMEOUT_MS` is optional. Omit it for 12,000 ms. A positive integer override is capped by the configured update limit and by the actual time remaining at call start. A malformed value prevents the adapter from sending the request. The normal update budget is 24,000 ms and three external calls. Eligible short transient failures can retry once after jitter. A long `Retry-After` suppresses immediate recovery. A reserved call, an answered call and provider-reported tokens are separate fields. Search completion includes outcome and elapsed time. [Observed provider performance](V1_FINAL.md)
+
 ## v0.6.0 RC1 · 7 December 2026
 
 ### Operator setup

@@ -1,5 +1,11 @@
 # Verification and testing
 
+## RC2 acceptance
+
+With Node 24 and installed project dependencies, run `npm run typecheck`, `npm test`, `npm run evaluate`, `npm run db:local`, `npm run test:runtime` and `node scripts/rehearse-upgrade.cjs`. All database tests use local synthetic state. To exercise real providers separately, load eligible Gemini and Tavily keys into the process environment and run `node scripts/evaluate-live.mjs review suite`. This uses local SQLite and an intercepted Telegram transport. One process permits at most 18 external requests. Results under `.wrangler/evaluations` include full synthetic replies, elapsed time and reported usage. Use a fresh label for each run. A case ID in place of `suite` selects one diagnostic retest.
+
+For the three controlled benchmark cases, run `node --test --test-name-pattern="one transient 503|injected source instructions|one-time memory grants" tests/webhook.test.ts tests/reliability.test.ts`. Compare emitted responses with the acceptance criteria and report controlled passes separately. [Results and scoring](V1_FINAL.md)
+
 ## V1 RC1 · 8 December 2026
 
 150 automated tests passed, including the 147 baseline cases. Two new fixtures cover message provenance and privacy revocation at exhaustion. A third drives linked profile recall, URL rejection, history exclusion, retry and restriction through the webhook. The existing release-version expectation was updated. Strict TypeScript, 18 offline routing cases, 18 local migrations and the compiled Worker/D1 smoke passed. For the populated interruption rehearsal, run `node scripts/rehearse-upgrade.cjs` after `npm ci`. On Windows set `JARVIS_REHEARSAL_ROOT` to a short writable local directory if workerd cannot open its state path. Each run creates an isolated synthetic database. No provider key is needed. [Rehearsal evidence and live test matrix](V1_RC1.md)

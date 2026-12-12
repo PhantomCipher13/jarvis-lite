@@ -1,5 +1,9 @@
 # Architecture and module contracts
 
+## RC2 request lifecycle
+
+`ModelRegistry` supplies the deadline to `GeminiProvider`. `ExecutionBudget` reserves each attempt and records its outcome and elapsed time. The expired-cooldown probe uses a D1 lease for the remaining update window. Profile recall reaches the permission-checked profile resolver through `orchestrate`. Self-contained hypothetical cases and explicit supplied-facts requests omit stored background and prior turns. Comparative synthesis ranks retrieved source/fact pairs and renders selected evidence on the server. Only an explicit `/plan` can retain a bounded report with its exact public query for the next `/continue`. [Verification](V1_FINAL.md)
+
 ## V1 text rollout
 
 The private-message validator checks attribution before allocating a delivery lease and before accepting original text for a continuation. Once a lease exists, an exhausted normal admission budget still permits a narrow set of typed revocations. Provider budgets remain independent. `/health` exposes the application version in `X-Jarvis-Version` with `Cache-Control: no-store`. The release template binds D1 and the daily cleanup trigger. Each optional integration requires separate configuration. [Production gates](V1_RC1.md)
