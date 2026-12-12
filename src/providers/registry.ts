@@ -7,6 +7,9 @@ import { neuronReservation,publicEnvelope,WORKERS_MODEL,workersProvider } from '
 type Name='gemini'|'workers-ai';
 interface Health {provider:string;cooldown_until:number;probe_until:number;latency_ms:number}
 interface Candidate {id:Name;adapter:AIProvider;request:AIRequest;units:number}
+export function retryDelay(attempt:number,random=Math.random()){
+  return Math.round(Math.min(1600,200*2**Math.min(3,Math.max(0,attempt)))*(0.5+Math.max(0,Math.min(1,random))/2));
+}
 export class ModelRegistry implements AIProvider {
   readonly env:Env;
   readonly budget:ExecutionBudget;
@@ -16,7 +19,10 @@ export class ModelRegistry implements AIProvider {
     this.env=env;this.budget=budget;
     const primary=env.PRIMARY_INFERENCE??'gemini',secondary=env.SECONDARY_INFERENCE??'none';
     this.order=[...new Set([primary,secondary])].filter((p):p is Name=>p==='gemini'||p==='workers-ai');
-    if(env.GEMINI_API_KEY)this.adapters.gemini=new GeminiProvider(env.GEMINI_API_KEY,env.GEMINI_MODEL||DEFAULT_MODEL,fetcher);
+    const configuredTimeout=env.GEMINI_TIMEOUT_MS;
+    const timeoutMs=configuredTimeout===undefined?12000:/^\d+$/.test(configuredTimeout)&&Number.isSafeInteger(Number(configuredTimeout))
+      ?Math.min(Number(configuredTimeout),budget.limits.milliseconds):0;
+    if(env.GEMINI_API_KEY)this.adapters.gemini=new GeminiProvider(env.GEMINI_API_KEY,env.GEMINI_MODEL||DEFAULT_MODEL,fetcher,{timeoutMs,deadline:budget.deadline});
     if(env.WORKERS_INFERENCE_ENABLED==='1'&&env.AI)this.adapters['workers-ai']=workersProvider(env.AI,budget.deadline);
   }
   get enabled(){return this.order.some(id=>this.adapters[id]);}
@@ -81,7 +87,8 @@ export class ModelRegistry implements AIProvider {
     const run=async(c:Candidate)=>{
       const h=health.find(row=>row.provider===c.id);
       if(h?.cooldown_until){
-        const lock=await env.DB.prepare('UPDATE model_health SET probe_until=unixepoch()+15 WHERE provider=? AND cooldown_until<=unixepoch() AND probe_until<=unixepoch()').bind(c.id).run();
+        const lockSeconds=Math.max(1,Math.ceil((budget.deadline-Date.now())/1000)+1);
+        const lock=await env.DB.prepare('UPDATE model_health SET probe_until=unixepoch()+? WHERE provider=? AND cooldown_until<=unixepoch() AND probe_until<=unixepoch()').bind(lockSeconds,c.id).run();
         if(!lock.meta.changes)throw new ProviderError('Provider recovery check is already in progress.');
       }
       const start=Date.now();
@@ -100,6 +107,12 @@ export class ModelRegistry implements AIProvider {
       if(next!==first)await cool(first.id,error);
       if(!next||budget.trace.modelRetried||request.purpose==='classification'||budget.deadline-Date.now()<1000){
         if(next===first)await cool(first.id,error);throw error;
+      }
+      if(next===first){
+        const delay=retryDelay(budget.trace.modelAttempts-1);
+        if(budget.deadline-Date.now()<delay+1000){await cool(first.id,error);throw error;}
+        await new Promise(resolve=>setTimeout(resolve,delay));
+        if(budget.deadline-Date.now()<1000){await cool(first.id,error);throw error;}
       }
       const before=budget.trace.modelAttempts;
       try{return await run(next);}catch(second){

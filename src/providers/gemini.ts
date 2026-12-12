@@ -7,22 +7,29 @@ export class GeminiProvider implements AIProvider {
   private readonly apiKey: string;
   private readonly model: string;
   private readonly fetcher: typeof fetch;
+  private readonly timing: { timeoutMs?: number; deadline?: number };
 
-  constructor(apiKey: string, model: string, fetcher: typeof fetch = fetch) {
+  constructor(apiKey: string, model: string, fetcher: typeof fetch = fetch, timing: { timeoutMs?: number; deadline?: number } = {}) {
     this.apiKey = apiKey;
     this.model = model;
     this.fetcher = fetcher;
+    this.timing = timing;
   }
 
   async generateResponse(request: AIRequest): Promise<string> {
     if (!this.apiKey || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(this.model)) {
       throw new ProviderError("Configure the Gemini key and model to enable chat.");
     }
+    const remaining = (this.timing.deadline ?? Infinity) - Date.now();
+    const timeoutMs = Math.min(this.timing.timeoutMs ?? 12_000, remaining);
+    if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+      throw new ProviderError('Gemini has no remaining execution time. Try a fresh request.');
+    }
     const data = await postJson(this.fetcher, {
       service: "Gemini",
       endpoint: `https://generativelanguage.googleapis.com/v1beta/models/${this.model}:generateContent`,
       headers: { "x-goog-api-key": this.apiKey },
-      timeoutMs: 12_000,
+      timeoutMs,
       maxResponseBytes: 128*1024,
       body: {
         store: false,

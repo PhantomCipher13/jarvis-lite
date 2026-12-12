@@ -21,5 +21,8 @@ export class ProviderError extends Error {}
 export class TemporaryModelError extends ProviderError {
   readonly cooldownSeconds:number;
   readonly retrySame:boolean;
-  constructor(message:string,cooldownSeconds=30,retrySame=true){super(message);this.cooldownSeconds=cooldownSeconds;this.retrySame=retrySame;}
+  readonly reason:'timeout'|'rate_limit'|'unavailable';
+  constructor(message:string,cooldownSeconds=30,retrySame=true,reason:'timeout'|'rate_limit'|'unavailable'='unavailable'){
+    super(message);this.cooldownSeconds=cooldownSeconds;this.retrySame=retrySame;this.reason=reason;
+  }
 }

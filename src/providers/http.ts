@@ -32,7 +32,7 @@ export async function postJson(fetcher: typeof fetch, request: JsonPost): Promis
         const delay=retry && /^\d+$/.test(retry)?Number(retry):retry?Math.ceil((Date.parse(retry)-Date.now())/1000):0;
         const seconds=Math.min(86400,Math.max(quota?300:30,Number.isFinite(delay)?delay:0));
         throw new TemporaryModelError(quota?'Gemini reached a rate or usage limit. Check the account quota and try again later.':
-          'Gemini is temporarily unavailable (HTTP '+response.status+'). Try again later.',seconds,!quota&&!retry);
+          'Gemini is temporarily unavailable (HTTP '+response.status+'). Try again later.',seconds,!quota&&!retry,quota?'rate_limit':'unavailable');
       }
       if ([429, 432, 433].includes(response.status)) {
         throw new ProviderError(`${service} reached a rate or usage limit. Check the account quota and try again later.`);
@@ -64,7 +64,7 @@ export async function postJson(fetcher: typeof fetch, request: JsonPost): Promis
     return JSON.parse(text+decoder.decode());
   } catch (error) {
     if (error instanceof ProviderError) throw error;
-    if(service==='Gemini'&&(controller.signal.aborted||error instanceof Error&&['TimeoutError','AbortError'].includes(error.name)))throw new TemporaryModelError('Gemini timed out. Try again later.');
+    if(service==='Gemini'&&(controller.signal.aborted||error instanceof Error&&['TimeoutError','AbortError'].includes(error.name)))throw new TemporaryModelError('Gemini timed out. Try again later.',30,true,'timeout');
     if (controller.signal.aborted) throw new ProviderError(`${service} timed out. Try again later.`);
     throw new ProviderError(`${service} returned no usable response. Try again later.`);
   } finally {

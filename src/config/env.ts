@@ -18,6 +18,7 @@ export interface Env {
   WORKERS_INFERENCE_ENABLED?: string;
   GEMINI_API_KEY?: string;
   GEMINI_MODEL?: string;
+  GEMINI_TIMEOUT_MS?: string;
   TAVILY_API_KEY?: string;
   MAX_MODEL_CALLS_PER_DAY?: string;
   MAX_SEARCHES_PER_DAY?: string;

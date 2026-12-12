@@ -1,6 +1,6 @@
 import type { Env } from '../config/env.ts';
 import type { Database, Lease } from '../memory/repository.ts';
-import { ProviderError, type AIRequest, type AIProvider } from '../providers/types.ts';
+import { ProviderError, TemporaryModelError, type AIRequest, type AIProvider } from '../providers/types.ts';
 import type { ResearchProvider } from '../research/provider.ts';
 
 import { Execution } from './runtime.ts';
@@ -100,7 +100,7 @@ export class ExecutionBudget {
       this.trace.contributors.push({provider:providerId,purpose:request.purpose??'answer'});
       if(request.purpose==='review'&&!incomplete)this.trace.reviewed=true;
       return text;
-    }catch(e){this.trace.providerFailure=true;throw e;}
+    }catch(e){this.trace.providerFailure=true;if(e instanceof TemporaryModelError)outcome=e.reason;throw e;}
     finally{
       await this.db.prepare('UPDATE provider_usage SET outcome=?,elapsed_ms=?,reported_input=?,reported_output=? WHERE rowid=?').bind(outcome,Date.now()-started,inputTokens,outputTokens,id).run();
     }
@@ -108,16 +108,22 @@ export class ExecutionBudget {
 
   research(provider: ResearchProvider): ResearchProvider {
     return { research: async query => {
-      try { await this.reserve('search', 0); }
+      let id:number;
+      try { id=await this.reserve('search', 0); }
       catch (error) { this.trace.budgetBlocked = true; throw error; }
+      const started=Date.now();
+      let outcome='failed';
       try {
         const text = await provider.research(query);
         this.trace.searchSucceeded = true;
+        outcome='answered';
         return text;
       } catch (error) {
         this.trace.providerFailure = true;
         if(error instanceof ProviderError)throw new ProviderError(error.message+' Current research could not be verified.');
         throw error;
+      } finally {
+        await this.db.prepare('UPDATE provider_usage SET outcome=?,elapsed_ms=? WHERE rowid=?').bind(outcome,Date.now()-started,id).run();
       }
     } };
   }

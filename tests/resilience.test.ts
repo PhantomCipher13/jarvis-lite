@@ -6,8 +6,58 @@ import {join} from 'node:path';
 import {openTestDb} from './support/sqlite.ts';
 import {workersProvider,publicEnvelope} from '../src/providers/workers.ts';
 import {TemporaryModelError} from '../src/providers/types.ts';
+import {GeminiProvider} from '../src/providers/gemini.ts';
+import {retryDelay,ModelRegistry} from '../src/providers/registry.ts';
+import {ExecutionBudget,limits} from '../src/intelligence/budget.ts';
+import {Repository} from '../src/memory/repository.ts';
 
 const publicRequest={system:'Fixture system',messages:[{role:'user' as const,text:'Explain gravity'}],publicQuestion:'Explain gravity',maxOutputTokens:100};
+test('Gemini uses the remaining deadline and never starts after its expiry',async()=>{
+  let calls=0;
+  const fetcher:typeof fetch=async(_url,init)=>{
+    calls++;
+    return new Promise((_,reject)=>{
+      const stop=()=>reject(new DOMException('synthetic timeout','AbortError'));
+      if(init?.signal?.aborted)stop();
+      else init?.signal?.addEventListener('abort',stop,{once:true});
+    });
+  };
+  const model=new GeminiProvider('fixture','fixture',fetcher,{timeoutMs:12000,deadline:Date.now()+40});
+  await assert.rejects(model.generateResponse(publicRequest),e=>e instanceof TemporaryModelError&&e.reason==='timeout');
+  assert.equal(calls,1);
+  await assert.rejects(model.generateResponse(publicRequest),/remaining execution time/);
+  assert.equal(calls,1);
+});
+test('Retry-After prevents immediate recovery and records quota separately from availability',async()=>{
+  for(const status of [429,503]){
+    const model=new GeminiProvider('fixture','fixture',async()=>new Response('',{status,headers:{'Retry-After':new Date(Date.now()+600000).toUTCString()}}));
+    await assert.rejects(model.generateResponse(publicRequest),e=>e instanceof TemporaryModelError&&!e.retrySame&&e.cooldownSeconds>=590&&e.reason===(status===429?'rate_limit':'unavailable'));
+  }
+  assert.equal(retryDelay(0,0),100);
+  assert.equal(retryDelay(0,1),200);
+  assert.equal(retryDelay(1,1),400);
+  assert.equal(retryDelay(20,1),1600);
+});
+test('provider recovery lease covers the current execution window and blocks a concurrent probe',async()=>{
+  const store=openTestDb();
+  try{
+    const repo=new Repository(store.db),claim=await repo.claim('71',1,12,90);
+    assert.equal(claim.kind,'work');if(claim.kind!=='work')return;
+    store.raw.exec("INSERT INTO model_health(provider,cooldown_until) VALUES('gemini',unixepoch()-1)");
+    const env={DB:store.db,TELEGRAM_BOT_TOKEN:'fixture',TELEGRAM_OWNER_IDS:'71',TELEGRAM_WEBHOOK_SECRET:'fixture',GEMINI_API_KEY:'fixture'};
+    const budget=new ExecutionBudget(store.db,claim.lease,limits(env));
+    let providerCalls=0;
+    const registry=new ModelRegistry(env,budget,async()=>{
+      providerCalls++;
+      const row=store.raw.prepare("SELECT probe_until-unixepoch() AS seconds FROM model_health WHERE provider='gemini'").get()!;
+      assert.ok(Number(row.seconds)>=23);
+      const rival=new ModelRegistry(env,budget,async()=>{throw Error('Unexpected second request')});
+      await assert.rejects(rival.generateResponse(publicRequest),/No authorized inference provider/);
+      return Response.json({candidates:[{content:{parts:[{text:'Fixture answer'}]},finishReason:'STOP'}]});
+    });
+    assert.equal(await registry.generateResponse(publicRequest),'Fixture answer');assert.equal(providerCalls,1);
+  }finally{store.close();}
+});
 test('Workers binding timeout aborts local waiting and keeps untrusted payloads out of fallback',async()=>{
   let signal:AbortSignal|undefined;
   const adapter=workersProvider({run:async(_model,_input,options)=>{signal=options?.signal;return new Promise(()=>{});}},Date.now()+35);
