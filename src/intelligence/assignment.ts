@@ -7,7 +7,7 @@ import { ProviderError } from '../providers/types.ts';
 import type { Execution } from './runtime.ts';
 
 export interface Section { id:number; text:string }
-export interface Pending { digest:string; ids:number[]; original?:string; compact?:boolean; publicFindings?:string }
+export interface Pending { digest:string; ids:number[]; original?:string; compact?:boolean; publicFindings?:string; publicResearch?:{query:string;report:string} }
 export function decompose(input:string) {
   const markers = [...input.matchAll(/(?:^|\s)(?:\*\*)?(?:Q(?:uestion)?\s*)?(\d{1,2})[.)]\s+/gi)];
   if (markers.length >= 2 && markers.every((v,i)=>Number(v[1])===i+1)) {
@@ -65,7 +65,7 @@ export async function assignment(input:string, deps:IntelligenceServices, trace:
   if (research) {
     try {
       if (!deps.research) throw new ProviderError('Live research needs the TAVILY_API_KEY secret. No search was run. Current research could not be verified.');
-      const report = await deps.research.research(preparePublicQuery(research.text,true));
+      const report = await deps.research.research(preparePublicQuery(research.text,true),selected?.publicResearch);
       output.push((multipart ? research.id+'. ' : '') + report);
       if (trace.sources) {
         if (trace.synthesized) done.add(research.id);

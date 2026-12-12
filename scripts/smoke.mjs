@@ -146,7 +146,7 @@ try {
   assert.equal((await update(20,'/providers')).status,200);assert.match(replies.at(-1),/cooling down/);
   assert.equal((await update(21,'Calculate 84 divided by 2')).status,200);assert.equal(replies.at(-1),'42');
   assert.equal(modelCalls,before+2);
-  assert.equal((await db.prepare("SELECT count(*) n FROM provider_usage WHERE update_id=19 AND provider='gemini' AND outcome='failed'").first()).n,2);
+  assert.equal((await db.prepare("SELECT count(*) n FROM provider_usage WHERE update_id=19 AND provider='gemini' AND outcome='unavailable'").first()).n,2);
   console.log('Runtime smoke passed for authenticated decisions, research, permissions, replay, scheduled events, Calendar OAuth, free/busy planning and bounded provider outage recovery.');
 } finally {
   await runtime.dispose();

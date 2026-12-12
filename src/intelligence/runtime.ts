@@ -1,7 +1,7 @@
 import type { limits } from './budget.ts';
 import { MODES } from './routing.ts';
 
-export const VERSION = '1.0.0-rc.1';
+export const VERSION = '1.0.0-rc.2';
 
 export function capabilities(model: string, inference: boolean, search: boolean, history: boolean, days: number, policy: ReturnType<typeof limits>, brief = false) {
   if (brief) return 'JARVIS Lite '+VERSION+' on Cloudflare Workers. Gemini '+model+' '+(inference?'configured':'unavailable')+
@@ -32,6 +32,7 @@ export class Execution {
   sources = 0;
   synthesized = false;
   validatedFindings: string[] = [];
+  researchRecord?: {query:string;report:string};
   memory = 0;
   reviewed = false;
   providerFailure = false;

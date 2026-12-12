@@ -4,6 +4,17 @@ import { readFileSync } from 'node:fs';
 import { frameworks, knowledge, selectGuidance } from '../src/intelligence/library.ts';
 import { route } from '../src/intelligence/routing.ts';
 
+test('personal recall and reasoning take precedence over incidental teaching vocabulary',()=>{
+  const recall='Explain what I am studying and what my business does.';
+  assert.equal(route(recall).mode,'quick');
+  assert.equal(route(recall).needsClassification,false);
+  assert.equal(route('All blue tiles are square. No square tile is heavy. Can a blue tile be heavy?').mode,'analytical');
+  assert.equal(route('Recommend a feasible plan and explain the opportunity cost.').mode,'strategic');
+  assert.equal(route('Teach me how database indexes work').mode,'learning');
+  assert.equal(route('Explain database indexes').mode,'learning');
+  assert.doesNotMatch(selectGuidance('Compare algorithms for my exam','technical','standard').knowledge.join(),/practice|nearby variation/);
+});
+
 test('offline dataset covers all ten modes and matches primary routing and escalation', () => {
   const fixtures = JSON.parse(readFileSync(new URL('../evaluation/cases.json', import.meta.url), 'utf8'));
   assert.equal(new Set(fixtures.map((row: {mode:string})=>row.mode)).size, 10);

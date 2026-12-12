@@ -90,5 +90,5 @@ export function selectGuidance(text: string, mode: Mode, depth: Depth) {
   if (depth === 'quick' || mode === 'memory') return { specialist, frameworks: [], knowledge: [] };
   const limit = depth === 'deep' ? 2 : 1;
   return { specialist, frameworks: matched(frameworks, text, limit, defaults[mode]),
-    knowledge: matched(knowledge, text, limit) };
+    knowledge: matched(mode==='learning'?knowledge:knowledge.filter(entry=>entry.name!=='Learning and problem-solving'), text, limit) };
 }

@@ -10,6 +10,18 @@ import { openTestDb } from './support/sqlite.ts';
 const quote='The Free plan includes 10 requests per day.';
 const url='https://docs.example.org/limits';
 const valid = JSON.stringify({claims:[{source:1,answer:'The Free plan includes 10 requests per day.',quote}]});
+
+test('comparative research reports missing dimensions and rejects invented numeric claims',async()=>{
+  const report='[1] Service Alpha\n“Alpha costs 5 units per month and retains inputs for one day.”\nhttps://example.org/alpha\n\n[2] Service Beta\n“Beta costs 7 units per month.”\nhttps://example.org/beta';
+  const model={generateResponse:async()=>JSON.stringify({claims:[{source:1,fact:1},{source:2,fact:1}]})};
+  const answer=await synthesize('Compare Alpha and Beta on cost and latency',report,model,new Execution());
+  assert.match(answer,/Source-supported findings/);
+  assert.match(answer,/Latency\nInsufficient retrieved evidence/);
+  assert.match(answer,/Alpha costs 5 units per month and retains inputs for one day/);
+  assert.match(answer,/Decision guidance/);
+  const malicious={generateResponse:async()=>JSON.stringify({claims:[{source:1,fact:1,answer:'Alpha costs 1 unit.'}]})};
+  assert.match(await synthesize('Compare Alpha and Beta on cost',report,malicious,new Execution()),/Source excerpts only/);
+});
 function setup(t:TestContext, overrides={}) {
   const db = openTestDb();
   t.after(db.close);
@@ -43,7 +55,7 @@ function setup(t:TestContext, overrides={}) {
 test('capabilities distinguish missing adapters, owner policy and configuration without provider I/O',async t=>{
   const h=setup(t,{GEMINI_API_KEY:'',TAVILY_API_KEY:''});
   const result=await h.send('/capabilities');
-  assert.match(result,/1\.0\.0-rc\.1/); assert.match(result,/D1 memory/); assert.match(result,/search unavailable/);
+  assert.match(result,/1\.0\.0-rc\.2/); assert.match(result,/D1 memory/); assert.match(result,/search unavailable/);
   assert.match(result,/conversation disabled/); assert.equal(h.requests.length+h.searches.length,0);
   await h.send('/context on'); assert.match(await h.send('What can you do?'),/conversation enabled/);
 });
@@ -100,6 +112,22 @@ test('context-off continuation stores only a fingerprint and positions and check
   assert.doesNotMatch(String(row.payload),/kiosk|pilot/);assert.match(await h.send('/continue',{owner:20}),/No pending/);
   assert.match(await h.send('/continue',{reply:'other request'}),/Reply to your original/);
   const n=h.requests.length; await h.send('/continue',{reply:input});assert.equal(h.requests.length,n+1);
+});
+
+test('an explicitly retained research plan resumes synthesis without another search',async t=>{
+  const h=setup(t);
+  h.answer.synthesis='invalid JSON';
+  const question='Research current public free plan quotas';
+  const first=await h.send('/plan '+question);
+  assert.match(first,/Source excerpts only/);
+  const payload=JSON.parse(String(h.db.prepare('SELECT payload FROM pending_plans').get()!.payload));
+  assert.ok(payload.publicResearch.report.includes(quote));
+  assert.equal(h.searches.length,1);
+  h.answer.synthesis=valid;
+  const resumed=await h.send('/continue');
+  assert.match(resumed,/10 requests per day/);
+  assert.equal(h.searches.length,1);
+  assert.equal(h.db.prepare('SELECT count(*) n FROM pending_plans').get()!.n,0);
 });
 
 test('retention narrowing removes older turns, leaves opt-in explicit and clears resumable work',async t=>{

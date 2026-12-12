@@ -207,7 +207,8 @@ export async function respond(text: string, lease: Lease, services: Services): P
           const retain = command === '/plan' || saved?.original !== undefined;
           changes.pending = JSON.stringify({digest:await fingerprint(input),ids:result.remaining,
             original:retain ? input : undefined,compact:result.compact,
-            publicFindings:retain && result.publicFindings ? result.publicFindings : undefined});
+            publicFindings:retain && result.publicFindings ? result.publicFindings : undefined,
+            publicResearch:retain ? services.trace.researchRecord ?? saved?.publicResearch : undefined});
           message += '\n\nUnfinished sections: '+result.remaining.join(', ')+'. '+(retain ? 'Send /continue' : 'Reply to your original message with /continue')+' within 24 hours.';
         } else if (saved || command==='/plan') changes.pending=null;
         if (result.rememberTurn && !services.trace.incomplete && !saved && !multi) changes.history={user:input,assistant:result.text};

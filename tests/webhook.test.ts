@@ -69,7 +69,7 @@ test('public liveness, method, authentication and input bounds are enforced befo
   const h = setup(t);
   const health = await handle(new Request('https://worker.example/health'), h.env);
   assert.deepEqual(await health.json(), { service: 'jarvis-lite', status: 'ok' });
-  assert.equal(health.headers.get('X-Jarvis-Version'), '1.0.0-rc.1');
+  assert.equal(health.headers.get('X-Jarvis-Version'), '1.0.0-rc.2');
   assert.equal(health.headers.get('Cache-Control'), 'no-store');
   assert.equal((await handle(new Request('https://worker.example/'), h.env)).status, 404);
   assert.equal((await handle(new Request('https://worker.example/telegram'), h.env)).status, 405);
@@ -265,7 +265,7 @@ test('public fallback uses an isolated envelope, records each provider and does 
   await h.msg(2,'Explain photosynthesis');
   assert.equal(prompts.length,1);
   assert.deepEqual({...h.raw.prepare("SELECT reported_input,reported_output FROM provider_usage WHERE provider='workers-ai'").get()},{reported_input:33,reported_output:7});
-  assert.deepEqual(h.raw.prepare('SELECT provider,outcome FROM provider_usage ORDER BY rowid').all().map(r=>[r.provider,r.outcome]),[['gemini','failed'],['workers-ai','answered']]);
+  assert.deepEqual(h.raw.prepare('SELECT provider,outcome FROM provider_usage ORDER BY rowid').all().map(r=>[r.provider,r.outcome]),[['gemini','unavailable'],['workers-ai','answered']]);
   await h.msg(3,'/providers off');await h.msg(4,'Explain photosynthesis');assert.equal(prompts.length,1);
 });
 test('one-time memory grants, history, explicit restrictions and other owners cannot fall back',async t=>{
@@ -361,6 +361,20 @@ test('typed local privacy revocation works when normal message admission is exha
   assert.deepEqual({...h.raw.prepare('SELECT restricted,share_provider FROM memories WHERE id=1').get()},{restricted:1,share_provider:null});
   await h.msg(14,'/share 1 gemini');assert.match(h.latestReply(),/request limit/i);
   assert.equal(h.calls(google).length,0);
+});
+
+test('a self-contained planning scenario does not import an unrelated shared record or prior conversation',async t=>{
+  const h=setup(t);
+  await h.msg(1,'/context on');
+  await h.msg(2,'/remember note Synthetic workshop marker Indigo.');
+  await h.msg(3,'/share 1 gemini');
+  h.state.modelText='Prior marker Vermilion.';
+  await h.msg(4,'Hello there');
+  await h.msg(5,'A synthetic team has four hours. Recommend a feasible plan and explain the opportunity cost.');
+  const request=h.calls(google).at(-1);
+  assert.ok(request);
+  assert.doesNotMatch(JSON.stringify(request),/Indigo|Vermilion/);
+  assert.match(JSON.stringify(request),/four hours/);
 });
 
 test('a rejected personalized answer preserves its memory grant and stays out of history', async t => {

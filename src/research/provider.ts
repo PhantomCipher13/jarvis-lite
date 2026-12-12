@@ -5,7 +5,7 @@ import { matchesQuantity, quantitative, tablePassage } from "./quantity.ts";
 import { preparePublicQuery } from "./query.ts";
 
 export interface ResearchProvider {
-  research(query: string): Promise<string>;
+  research(query: string, retained?: {query:string;report:string}): Promise<string>;
 }
 
 interface Source {
