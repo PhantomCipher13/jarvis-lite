@@ -7,6 +7,16 @@ function quotaRows(source:SourceRecord, query:string):string[] {
   // Match a known official matrix only when the ordered column headers, row and units survive extraction.
   const url = new URL(source.url);
   if (url.hostname !== 'developers.cloudflare.com') return [];
+  if (/^\/d1\/platform\/limits\/?$/.test(url.pathname) && /\bfree\b/i.test(query) && /\b(?:storage|size)\b/i.test(query)) {
+    const cells = source.excerpt.split('|').map(cell => cell.trim());
+    const limits = ['Maximum database size', 'Maximum storage per account'].map(scope => {
+      const index = cells.indexOf(scope);
+      if (index < 0 || index + 2 >= cells.length) return;
+      // Both labelled tiers must be present. Keep a qualified or clipped free cell out of synthesis.
+      return /^\d+(?:\.\d+)? [KMGT]B \(Workers Paid\)(?: \d+)? \/ (\d+(?:\.\d+)? [KMGT]B) \(Free\)$/.exec(cells[index+1])?.[1];
+    });
+    if (limits.every(Boolean)) return ['Cloudflare D1 Free storage limits: '+limits[0]+' per database and '+limits[1]+' per account.'];
+  }
   const d1 = /^\/d1\/platform\/pricing\/?$/.test(url.pathname);
   const workers = /^\/workers\/platform\/(?:limits|pricing)\/?$/.test(url.pathname);
   if (!d1 && !workers) return [];

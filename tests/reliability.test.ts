@@ -225,6 +225,15 @@ test('a complete heading with an echoed task or empty body stays pending', async
   assert.match(text,/Unfinished sections: 1, 2/);
 });
 
+test('D1 storage evidence preserves distinct database and account scopes from complete labelled cells',async()=>{
+  const report='Web excerpts retrieved 2026-12-12 UTC\n\n[1] Limits\n“| Maximum database size | 10 GB (Workers Paid) / 500 MB (Free) | | Maximum storage per account | 1 TB (Workers Paid) 1 / 5 GB (Free) |”\nhttps://developers.cloudflare.com/d1/platform/limits/';
+  const model={generateResponse:async()=>JSON.stringify({claims:[{source:1,fact:1}]})};
+  const run=(input:string)=>synthesize('D1 free database storage limit',input,model,new Execution());
+  assert.match(await run(report),/^Cloudflare D1 Free storage limits: 500 MB per database and 5 GB per account\. \[1\]/);
+  assert.match(await run(report.replace('500 MB (Free)','500 MB (Free) except during trial')),/^Source excerpts only/);
+  assert.match(await run(report.replace('1 TB (Workers Paid) 1 / 5 GB (Free)','1 TB (Workers Paid)')),/^Source excerpts only/);
+});
+
 test('a quota table retains its tier column even when a cell is missing',async()=>{
   const url='https://developers.cloudflare.com/d1/platform/pricing/';
   for (const [row,accepted] of [['5 million / day',true],['',false]] as const) {
