@@ -37,7 +37,7 @@ Two strategy retests informed the teaching and context fixes. A separate final r
 ## Owner acceptance
 
 1. In the existing private Telegram chat send `/capabilities`, `/providers` and `/usage`. Check the version and that the optional integrations are disabled.
-2. Send `/memorydetails 16` if the ID is still yours. Ask “What do you know about my business?” and “What am I studying?” privately. Compare both answers with the actual grants. Record only whether recall was accurate, any link rejection and whether a lesson appeared.
+2. Send `/details 16` if the ID is still yours. Ask “What do you know about my business?” and “What am I studying?” privately. Compare both answers with the actual grants. Record only whether recall was accurate, any link rejection and whether a lesson appeared.
 3. Send `/task add Acceptance outline | minutes=45 | priority=high` and keep the returned ID. Send `/today 90`, then `/replan 40`. Check the change to the suggestion and the buffer.
 4. Shut the laptop fully down. From Android on mobile data, reopen the chat, send `/status` and `/tasks open`. Verify the saved ID, then send `/task done ID` with the actual number and check `/tasks open` again. A fresh reply and the state change verify cloud independence.
 5. Send `/research site:developers.cloudflare.com D1 free database storage limit`. Check both the per-database and account limits against the linked source. For the candidate, also try “A fictional team has four hours. A paid delivery takes three hours and a demo takes four. Recommend a plan in under 100 words.” Record missing parts, word-limit breaches and rough elapsed time. Share pass/fail and the release version only.
