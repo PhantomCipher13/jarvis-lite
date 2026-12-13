@@ -1,7 +1,7 @@
 import type { limits } from './budget.ts';
 import { MODES } from './routing.ts';
 
-export const VERSION = '1.0.0-rc.2';
+export const VERSION = '1.0.0-rc.3';
 
 export function capabilities(model: string, inference: boolean, search: boolean, history: boolean, days: number, policy: ReturnType<typeof limits>, brief = false) {
   if (brief) return 'JARVIS Lite '+VERSION+' on Cloudflare Workers. Gemini '+model+' '+(inference?'configured':'unavailable')+
@@ -35,6 +35,7 @@ export class Execution {
   researchRecord?: {query:string;report:string};
   memory = 0;
   reviewed = false;
+  reviewRequired = false;
   providerFailure = false;
   budgetBlocked = false;
   incomplete = false;
@@ -42,7 +43,7 @@ export class Execution {
   summary() {
     const search = this.cached ? 'cached evidence' : this.searchSucceeded ? 'succeeded' : this.searchAttempted ? 'attempted' : 'not run';
     return 'Execution · search ' + search + ' · sources ' + this.sources + (this.sources ? (this.synthesized ? ' · synthesized' : ' · excerpts only') : '') + ' · attached records ' + this.memory + (this.validation ? ' · '+this.validation : '') +
-      ' · critical review ' + (this.reviewed ? 'completed' : 'not completed') +
+      ' · critical review ' + (this.reviewed ? 'completed' : this.reviewRequired ? 'required but incomplete' : 'not requested') +
       (this.providerFailure ? ' · provider failure' : '') + (this.budgetBlocked ? ' · budget reached' : '') +
       (this.incomplete ? ' · incomplete' : '') + ' · Model attempts/results '+this.modelAttempts+'/'+this.modelResults+(this.modelRetried ? ' · transient retry attempted' : '') + (this.contributors.length?' · '+this.contributors.map(c=>c.purpose+' by '+c.provider).join(', '):'');
   }

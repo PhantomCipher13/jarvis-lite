@@ -1,8 +1,9 @@
+import { ProviderError } from './providers/types.ts';
 import { DAY_LIMIT, DEFAULT_MODEL, MINUTE_LIMIT, owners, type Env } from './config/env.ts';
 import { Repository } from './memory/repository.ts';
 import { ExecutionBudget, limits } from './intelligence/budget.ts';
 import { capabilities, VERSION } from './intelligence/runtime.ts';
-import { evidence, synthesize } from './research/synthesis.ts';
+import { completePublisherCoverage, evidence, synthesize } from './research/synthesis.ts';
 import { ResearchCache } from './research/cache.ts';
 import { ModelRegistry } from './providers/registry.ts';
 import { TavilyResearchProvider } from './research/provider.ts';
@@ -105,11 +106,12 @@ async function processMessage(msg: InboundMessage, env: Env, fetcher: typeof fet
         : await respond(msg.text, lease, {
           repo, model:registry.order.filter(id=>registry.adapters[id]).map(id=>id==='gemini'?model:'Workers AI public text').join(' then '), calendar:calendarSource(env,external,policy.operations,deadline,lease.updateId),
           ai, manifest, trace: budget.trace, repliedRequest: msg.repliedRequest,
-          research: search && { research: async (query, retained) => {
+          research: search && { research: async (query, retained, cacheOnly) => {
             const saved = retained?.query===query && typeof retained.report==='string' && retained.report.length<=6000 && evidence(retained.report).length
               ? retained.report : undefined;
             const cached = saved ?? await cache.get(msg.owner, query, policy.cacheSeconds);
-            const report = cached || await search.research(query);
+            if(!cached && cacheOnly)throw new ProviderError('The earlier search completed, but its evidence is no longer available. Start a new /plan with the public topic to authorize a fresh search.');
+            const report = cached || await completePublisherCoverage(query,await search.research(query),topic=>search.research(topic));
             if(cached)budget.trace.cached=true;
             else await cache.put(msg.owner, query, report, policy.cacheSeconds);
             if(report.length<=6000&&evidence(report).length)budget.trace.researchRecord={query,report};

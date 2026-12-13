@@ -1,3 +1,4 @@
+import { wantsOfficial } from '../research/publishers.ts';
 export const MODES = ['quick', 'analytical', 'strategic', 'research', 'critical', 'business', 'technical', 'alignment', 'learning', 'memory'] as const;
 export type Mode = typeof MODES[number];
 export type Depth = 'quick' | 'standard' | 'deep';
@@ -47,7 +48,7 @@ export function route(text: string, decision = false): Route {
     return { mode: 'research', depth: 'standard', needsClassification: false, needsResearch: false, needsReview: false,
       clarification: /election/i.test(query) ? 'Which country, region or election should I check?' : 'Which competition or teams should I check?' };
   }
-  const external = !recall && !localMemory && !noSearch.test(query) && (explicitSearch || opportunitySearch || publicLookup.test(query) || eventLookup ||
+  const external = !recall && !localMemory && !noSearch.test(query) && (wantsOfficial(query) || explicitSearch || opportunitySearch || publicLookup.test(query) || eventLookup ||
     (fresh.test(query) && publicSubject.test(query)) || publicAvailability.test(query) || /^\/research\b/i.test(query));
   const competingCommitment = /\b(?:side project|unrelated (?:project|idea)|another project)\b/i.test(query)
     && /\b(?:exam\w*|overdue|tight deadline|already committed|client deliver\w*|income goal|other obligations)\b/i.test(query);
@@ -55,7 +56,7 @@ export function route(text: string, decision = false): Route {
   if (recall) mode = 'quick';
   else if (localMemory) mode = 'memory';
   else if (external) mode = 'research';
-  else if (review.test(query)) mode = 'critical';
+  else if (review.test(query) || /\b(?:independent|second) review\b/i.test(query)) mode = 'critical';
   else if (competingCommitment || alignment.test(query) || (restorative.test(query) && /\b(?:distraction|work|priority|guilty|goal|should i|productive)\b/i.test(query))) mode = 'alignment';
   else if (teachingRequested(query) && !decision && !/\b(?:should (?:i|we)|prioriti[sz]e|choose|compare)\b/i.test(query)) mode = 'learning';
   else if (strategy.test(query) || (decision && !tech.test(query) && !business.test(query))) mode = 'strategic';
@@ -66,7 +67,7 @@ export function route(text: string, decision = false): Route {
 
   const consequential = significant.test(query) && (decision || analysis.test(query) || strategy.test(query) || review.test(query) || tech.test(query));
   const depth: Depth = mode === 'quick' ? 'quick' : (consequential || elaborate.test(query)) ? 'deep' : 'standard';
-  const needsReview = consequential && mode !== 'research' && mode !== 'critical' && mode !== 'memory';
+  const needsReview = (consequential || /\b(?:independent|second|critical) review\b/i.test(query)) && mode !== 'research' && mode !== 'memory';
   // Short greetings and context-dependent follow-ups need one answer at most.
   // Reserve an extra classification for substantial requests without a strong lexical signal.
   const substantial = query.split(/\s+/u).length >= 13 || (query.length >= 45 && /\p{Script=Devanagari}|\p{Script=Han}|\p{Script=Arabic}/u.test(query));

@@ -2,7 +2,9 @@ import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { handle } from '../src/index.ts';
 import { numberedChunks } from '../src/telegram/messages.ts';
-import { synthesize } from '../src/research/synthesis.ts';
+import { completePublisherCoverage, synthesize } from '../src/research/synthesis.ts';
+import { checkedAdvice } from '../src/intelligence/evidence.ts';
+import { breakEven } from '../src/intelligence/calculation.ts';
 import { Execution } from '../src/intelligence/runtime.ts';
 import { arithmetic } from '../src/intelligence/assignment.ts';
 import { openTestDb } from './support/sqlite.ts';
@@ -52,10 +54,103 @@ function setup(t:TestContext, overrides={}) {
   return {db:db.raw,send,requests,searches,replies,answer};
 }
 
+test('a shortened strategic draft with internal headings remains continuable before its critical review',async t=>{
+  const h=setup(t);h.answer.reason='MAX_TOKENS';h.answer.text='1. Set a pilot scope.\n2. Document the risk';
+  const q='Should we sign a binding contract before validating demand?';
+  const first=await h.send('/decide '+q);
+  assert.match(first,/Critical review deferred/);assert.match(first,/Unfinished sections: 1/);
+  assert.equal(h.requests.length,1);
+  h.answer.reason='STOP';h.answer.text='Limit the pilot and confirm demand first.';
+  const next=await h.send('/continue',{reply:'/decide '+q});
+  assert.doesNotMatch(next,/Unfinished sections/);assert.equal(h.requests.length,3);
+});
+
+test('a short execution deadline and an explicit word limit each reduce the requested generation budget',async t=>{
+  const normal=setup(t);
+  await normal.send('Recommend a plan for the team in under 60 words.');
+  assert.ok(normal.requests.at(-1).generationConfig.maxOutputTokens<=180);
+  const short=setup(t,{MAX_EXECUTION_MS:'3500'});
+  await short.send('Compare two approaches to customer acquisition.');
+  assert.ok(short.requests.at(-1).generationConfig.maxOutputTokens<=360);
+});
+
+test('unretrieved verification and confidence scores are withheld on the normal answer path',async t=>{
+  const h=setup(t);
+  for(const claim of ['Confidence: 5/5.','I checked the official documentation.','Confidence: 98%.','**Confidence score:** 5 out of 5','According to the latest official docs, pricing is unchanged.']){
+    h.answer.text=claim;assert.match(await h.send('Hello there'),/without retrieved evidence/);
+  }
+  assert.equal(h.searches.length,0);
+});
+
+test('ordinary continuation cannot replay a finished search after synthesis fails and the cache expires',async t=>{
+  const h=setup(t);const q='What are the current Cloudflare quotas?';
+  h.answer.synthesis='{}';await h.send(q);assert.equal(h.searches.length,1);
+  h.db.exec('DELETE FROM research_cache');
+  assert.match(await h.send('/continue',{reply:q}),/earlier search completed/);
+  assert.equal(h.searches.length,1);
+});
+
+test('comparative official documentation rejects third-party evidence and reports missing publishers',async()=>{
+  const q='Using official documentation compare Cloudflare and Gemini billing units and subscription requirements.';
+  const report='[1] Cloudflare pricing\n“Workers Free includes 10000 neurons per day.”\nhttps://developers.cloudflare.com/workers-ai/platform/pricing/';
+  const model={generateResponse:async()=>JSON.stringify({claims:[{source:1,fact:1}]})};
+  const trace=new Execution();const answer=await synthesize(q,report,model,trace);
+  assert.match(answer,/No validated finding for ai.google.dev/);assert.equal(trace.synthesized,false);
+  assert.match(await synthesize(q,report.replace('developers.cloudflare.com','other.example.org'),model,new Execution()),/could not be validated/);
+});
+
+test('a comparative lookup targets the unrepresented official publisher exactly once and keeps separate citations',async()=>{
+  const question='Compare Gemini and Workers AI billing units using official documentation';
+  const first='[1] Billing\n“Free plan permits synthetic requests.”\nhttps://ai.google.dev/billing';
+  const extra='[1] Price\n“Workers Free includes neurons.”\nhttps://developers.cloudflare.com/workers-ai/pricing';
+  const calls:string[]=[];
+  const fill=async(q:string)=>{calls.push(q);return extra;};
+  const result=await completePublisherCoverage(question,first,fill);
+  assert.match(result,/\[1\] Billing/);assert.match(result,/\[2\] Price/);
+  assert.equal(await completePublisherCoverage(question,result,fill),result);
+  assert.deepEqual(calls,['site:developers.cloudflare.com '+question]);
+});
+
+test('whole-unit break-even rounds up locally and declines ambiguous or compound requests',async t=>{
+  const h=setup(t);
+  const input='A shop charges 60 per unit, spends 25 per unit, and owes 71 in fixed costs. How many units break even?';
+  assert.match(await h.send(input),/Minimum whole sales = 3\./);
+  assert.equal(h.requests.length,0);
+  assert.match(breakEven(input.replace('71','70'))!,/Minimum whole sales = 2\./);
+  assert.match(breakEven(input.replace('25','60'))!,/No sales volume/);
+  for(const ambiguous of [input+' Compare advertising plans.',input.replace('60','$60').replace('25','€25'),input.replace('25','25.15'),input.replace('25 per unit','25 per project')]){
+    assert.equal(breakEven(ambiguous),undefined);
+  }
+});
+
+test('a booked revision cannot establish guaranteed cash today',()=>{
+  const result=checkedAdvice('A booked revision needs four hours.','Schedule four hours for the revision. You secure guaranteed revenue today. Defer the sample.');
+  assert.match(result,/Schedule four hours/);assert.match(result,/Defer the sample/);
+  assert.match(result,/depend on the agreed terms/);assert.doesNotMatch(result,/guaranteed revenue today/);
+});
+
+test('an explicit free plan sets the scope of a storage question without adding subscription research',async()=>{
+  const report='[1] Limits\n“D1 Free storage limit is 500 MB per database and 5 GB per account.”\nhttps://developers.cloudflare.com/d1/platform/limits/';
+  const trace=new Execution();
+  const output=await synthesize('Using official documentation compare Cloudflare D1 maximum storage per database and per account on Workers Free',report,
+    {generateResponse:async()=>JSON.stringify({claims:[{source:1,fact:1}]})},trace);
+  assert.equal(trace.synthesized,true);
+  assert.doesNotMatch(output,/Plan eligibility|Insufficient/);
+});
+
+test('an independent review directive applies to the original question without adding a separate section',async t=>{
+  const h=setup(t);
+  h.answer.text='Check pilot terms and obtain evidence of demand before committing.';
+  const result=await h.send('/trace Should a fictional studio sign a binding contract? Give an independent review and identify missing evidence.');
+  assert.equal(h.requests.length,2);
+  assert.match(result,/critical review completed/);
+  assert.doesNotMatch(result,/Unfinished sections/);
+});
+
 test('capabilities distinguish missing adapters, owner policy and configuration without provider I/O',async t=>{
   const h=setup(t,{GEMINI_API_KEY:'',TAVILY_API_KEY:''});
   const result=await h.send('/capabilities');
-  assert.match(result,/1\.0\.0-rc\.2/); assert.match(result,/D1 memory/); assert.match(result,/search unavailable/);
+  assert.match(result,/1\.0\.0-rc\.3/); assert.match(result,/D1 memory/); assert.match(result,/search unavailable/);
   assert.match(result,/conversation disabled/); assert.equal(h.requests.length+h.searches.length,0);
   await h.send('/context on'); assert.match(await h.send('What can you do?'),/conversation enabled/);
 });

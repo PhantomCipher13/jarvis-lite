@@ -1,5 +1,6 @@
 import { looksLikeCredential, looksSensitive } from "../security/input.ts";
 import { ProviderError } from "../providers/types.ts";
+import { wantsOfficial } from './publishers.ts';
 
 const privateDetails = /\b(?:my|mine|our|ours|we|i|me|client of|internal[- ]only|confidential|personal details?|private (?:repo(?:sitory)?|project|client|contract|data)|contact (?:details|number)|phone number|home address|billing address|passport|social security)\b/i;
 const personalIdentifier = /[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?:^|[\s(])\+?\d[\d ()-]{8,}\d(?:\b|$)|(?:[a-z]:\\|\/(?:Users|home)\/)|\b\d{1,5}\s+[\w -]{1,35}\s(?:street|road|avenue|lane|drive|blvd)\b/i;
@@ -30,7 +31,7 @@ export function preparePublicQuery(input: string, natural = false): string {
       const subjects = [...new Set(query.match(publicSubjects) ?? [])];
       const facets = [...new Set(query.match(publicFacets) ?? [])];
       if (!subjects.length || !facets.length) throw new ProviderError(privateQueryHint);
-      query = [...subjects, ...facets].join(" ");
+      query = [...subjects, ...facets, ...(wantsOfficial(text)?['official documentation']:[])].join(" ");
     }
   }
   if (!query || looksLikeCredential(query) || privateDetails.test(query) || personalIdentifier.test(query)

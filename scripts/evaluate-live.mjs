@@ -42,8 +42,12 @@ const cases=[
  ['repeat','All blue tiles are square. No square tile is heavy. Can a blue tile be heavy? Give the conclusion and one sentence explaining it.']
 ];
 const selection=process.argv[3]||'baseline';
-if(!['suite','baseline',...cases.map(([id])=>id)].includes(selection))throw Error('Unknown case selection');
-for(const [id,question] of cases.filter(([id])=>selection==='suite'||selection===id||(selection==='baseline'&&['logic','memory','research'].includes(id)))){
+if(selection==='official-comparison') cases.push(['official-comparison','Using official documentation, compare Workers AI and Gemini API billing units and subscription requirements. Cite each publisher and disclose missing evidence.']);
+const variants=JSON.parse(fs.readFileSync(path.join(source,'evaluation/phone-acceptance.json'),'utf8'));
+const heldout=selection==='heldout'||variants.some(row=>'heldout-'+row.id===selection);
+if(!heldout&&!['suite','baseline',...cases.map(([id])=>id)].includes(selection))throw Error('Unknown case selection');
+const selected=heldout ? variants.filter(row=>selection==='heldout'||'heldout-'+row.id===selection).map(row=>[row.id,row.question]) : cases.filter(([id])=>selection==='suite'||selection===id||(selection==='baseline'&&['logic','memory','research'].includes(id)));
+for(const [id,question] of selected){
   const directory=id==='persistence'?fs.mkdtempSync(path.join(tmpdir(),'jarvis-eval-')):null;
   const databasePath=directory?path.join(directory,'tasks.sqlite'):':memory:';
   let session=openTestDb(databasePath);
@@ -71,14 +75,24 @@ for(const [id,question] of cases.filter(([id])=>selection==='suite'||selection==
     replies=[];
   }
   const start=performance.now(),first=external;
-  const response=await send(question);
+  let response=await send(question);
+  if(id==='job'){
+    await send('/run 1');
+    const approval=replies.at(-1)?.match(/\/approve 1 [a-f0-9]{64}/)?.[0];
+    if(!approval)throw Error('Synthetic job did not produce an approval');
+    await send(approval);
+    await send(approval);
+    replies=[];
+    response=await send('/jobs 1');
+    replies.push(session.raw.prepare('SELECT count(*) AS n FROM executive_tasks').get().n+' persisted task(s)');
+  }
   const text=replies.join('\n');
   const rows=session.raw.prepare('SELECT kind,provider,output_tokens,outcome,elapsed_ms,reported_input,reported_output FROM provider_usage ORDER BY rowid').all();
   results.push({id,path:'local-pipeline-live-providers',question,response:text,http:response.status,elapsedMs:Math.round(performance.now()-start),externalCalls:external-first,usage:rows});
   console.log(id+' pipeline completed, HTTP '+response.status+', calls '+(external-first));
   session.close();
   if(directory){fs.unlinkSync(databasePath);fs.rmdirSync(directory);}
-  if(['logic','strategy'].includes(id)&&selection!==id){
+  if(['logic','strategy'].includes(id)&&selection!==id&&!selection.startsWith('heldout-')){
     const directStart=performance.now(),first=external;
     let usage=null;
     try{

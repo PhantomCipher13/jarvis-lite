@@ -55,6 +55,6 @@ export function findings(source:SourceRecord, query:string):string[] {
     passage = complete[1];
   }
   if (free && /\bpaid\b/i.test(passage) && !/\bfree\b/i.test(passage)) return [];
-  if (!passage || (free && !/\bfree\b/i.test(passage+' '+source.title))) return [];
+  if (!passage || passage.endsWith('?') || (free && !/\bfree\b/i.test(passage+' '+source.title))) return [];
   return [passage];
 }

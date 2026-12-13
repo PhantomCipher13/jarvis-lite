@@ -5,7 +5,7 @@ export interface AIRequest {
   maxOutputTokens?: number;
   purpose?: 'classification' | 'synthesis' | 'review';
   attachedRecords?: number;
-  onValidation?: (outcome:"removed optional link"|"withheld link")=>void;
+  onValidation?: (outcome:"removed optional link"|"withheld link"|"withheld unsupported verification")=>void;
   onIncomplete?: () => void;
   onUsage?: (input:unknown,output:unknown)=>void;
   system: string;

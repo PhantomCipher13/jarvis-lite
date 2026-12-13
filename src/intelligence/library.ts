@@ -8,7 +8,7 @@ export const frameworks: readonly Entry[] = [
   { name: 'Second-order thinking', signal: /second.order|long.term|downstream|consequences|next quarter/i,
     instruction: 'Trace one immediate effect and one consequential follow-on effect. State what could break that chain.' },
   { name: 'Critical thinking', signal: /evidence|assumption|critique|challenge|contradict|proof/i,
-    instruction: 'Name the claim, what supports it and what would falsify it. Separate observations from interpretation.' },
+    instruction: 'Check the actual claim and what could falsify it. Identify missing evidence explicitly. Only report observations supplied by the user or a verified tool result.' },
   { name: 'Systems thinking', signal: /system|feedback loop|bottleneck|dependencies|handoff/i,
     instruction: 'Map the dependency or feedback loop behind the outcome. Check whether fixing one step shifts the bottleneck.' },
   { name: 'Strategic thinking', signal: /strateg|positioning|roadmap|competitive|market entry/i,

@@ -74,7 +74,8 @@ export class ExecutionBudget {
   }
 
   async infer(providerId:string,provider:AIProvider,request:AIRequest,units:number){
-    const tokens=Math.min(request.maxOutputTokens??1200,this.limits.perCall);
+    const remainingMs=this.deadline-Date.now();
+    const tokens=Math.min(request.maxOutputTokens??1200,this.limits.perCall,remainingMs<4000?360:this.limits.perCall);
     if(!this.trace.modelAttempts && await this.db.prepare("SELECT 1 FROM provider_usage WHERE owner=? AND update_id=? AND kind='model' LIMIT 1").bind(this.lease.owner,this.lease.updateId).first()){
       this.trace.providerFailure=true;
       throw new ProviderError('An earlier attempt for this delivery was interrupted. The model call was not replayed. Inspect /usage before requesting a fresh answer.');

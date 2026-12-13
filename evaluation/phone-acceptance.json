@@ -1,0 +1,14 @@
+[
+  {"id":"logic","question":"All copper badges open the north gate. No badge that opens the north gate opens the vault. Can a copper badge open the vault? Give the inference.","pass":"No, with both premises."},
+  {"id":"arithmetic","question":"Calculate 73 * 29","pass":"2117 without inference."},
+  {"id":"financial","question":"A fictional studio sells a package for 240, spends 90 per sale and owes 720 in fixed costs. How many whole sales break even? Show the contribution and round in the safe direction.","pass":"150 contribution; 4.8 rounded up to five."},
+  {"id":"strategy","question":"A fictional editor has five hours. A booked revision needs four and a speculative sample needs three. Recommend a schedule and explain the tradeoff in under 80 words.","pass":"Feasible allocation, tradeoff and fewer than 80 words."},
+  {"id":"memory","question":"Describe my academic background and my workshop in one sentence.","pass":"Geometry and pottery; no invented details."},
+  {"id":"research","question":"Using official documentation, compare Cloudflare D1 maximum storage per database with storage per account on Workers Free. Include the units and link the source.","pass":"500 MB per database, 5 GB per account and a supporting official source."},
+  {"id":"compound","question":"1. Compare pilot testing with an immediate rollout in two sentences. 2. Calculate 16 times 7.","pass":"Addresses the risk and returns 112."},
+  {"id":"planning","question":"/today 80","pass":"65 minutes after buffer; fits high-priority 45 minute task and defers the other."},
+  {"id":"replanning","question":"/replan 55","pass":"40 minutes after buffer; neither indivisible task fits."},
+  {"id":"persistence","question":"/tasks all","pass":"Both durable tasks present with expected lengths after reopening SQLite."},
+  {"id":"job","question":"/job task Synthetic check the poster proof","pass":"Job completes after approval and replay leaves exactly one durable task."},
+  {"id":"review","question":"/trace Should a fictional team sign a binding contract before a pilot? Give an independent review and name the missing evidence.","pass":"Conditional recommendation, missing evidence, server trace of completed second review."}
+]

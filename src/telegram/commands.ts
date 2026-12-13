@@ -195,7 +195,8 @@ export async function respond(text: string, lease: Lease, services: Services): P
         }
         if (!input) return {text:'Include your question after '+command+'.'};
         if (/^(?:what (?:can you do|tools (?:do you have|are connected))|(?:list|show) your capabilities|do you have (?:access to |any )?(?:web research|persistent (?:storage|memory)|external tools))[?!. ]*$/i.test(input)) return {text:await services.manifest()};
-        const result = await assignment(input,{ai,research,decision:command==='/decide',manifest:()=>services.manifest(true),
+        const decision=command==='/decide' || saved?.decision===true;
+        const result = await assignment(input,{ai,research,decision,manifest:()=>services.manifest(true),
           profile:field=>recallProfile(repo.db,owner,field),history:()=>repo.history(owner),
           relevant:(q,alignment)=>repo.relevant(owner,q,'gemini',alignment)},services.trace,saved);
         const multi = decompose(input).sections.length > 1;
@@ -206,7 +207,7 @@ export async function respond(text: string, lease: Lease, services: Services): P
           services.trace.incomplete = true;
           const retain = command === '/plan' || saved?.original !== undefined;
           changes.pending = JSON.stringify({digest:await fingerprint(input),ids:result.remaining,
-            original:retain ? input : undefined,compact:result.compact,
+            original:retain ? input : undefined,compact:result.compact,decision:decision||undefined,searchedIds:result.searchedIds,
             publicFindings:retain && result.publicFindings ? result.publicFindings : undefined,
             publicResearch:retain ? services.trace.researchRecord ?? saved?.publicResearch : undefined});
           message += '\n\nUnfinished sections: '+result.remaining.join(', ')+'. '+(retain ? 'Send /continue' : 'Reply to your original message with /continue')+' within 24 hours.';

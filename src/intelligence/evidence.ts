@@ -6,11 +6,26 @@ const stages = [
 ].join(' ');
 
 export function evidenceDiscipline(question:string) {
-  return /\b(?:prospects?|proposals?|clients?|contracts?|cash|profit|invoic\w*|paid|payments?|expenses?|revenue|forecasts?|sales|income)\b/i.test(question) ? stages : '';
+  return /\b(?:booked|prospects?|proposals?|clients?|contracts?|cash|profit|invoic\w*|paid|payments?|expenses?|revenue|forecasts?|sales|income)\b/i.test(question)
+    ? stages+' A booking alone establishes neither the collection date nor guaranteed cash. Explain the time tradeoff without inventing payment terms.' : '';
 }
 
 // Withhold an explicit contradiction even when it appears in an otherwise plausible draft.
 export function checkedAdvice(question:string, answer:string):string {
+  if (/\bbooked\b/i.test(question) && !/\b(?:guaranteed|prepaid|received payment|payment terms|nonrefundable)\b/i.test(question)) {
+    // A booked time slot supports a scheduling recommendation, not a collection guarantee.
+    const segments=answer.split(/(?<=[.!?])(?=\s)|\n/);
+    const guarantee=/\b(?:guaranteed (?:revenue|income|cash)|secures? (?:the )?(?:contracted |confirmed )?(?:income|revenue) (?:today|immediately))\b/i;
+    if(segments.some(part=>guarantee.test(part))){
+      let clarified=false;
+      answer=segments.map(part=>{
+        if(!guarantee.test(part))return part;
+        if(clarified)return '';
+        clarified=true;
+        return 'Protect the booked work. Payment timing and collection depend on the agreed terms.';
+      }).filter(part=>part.trim()).map(part=>part.trim()).join('\n');
+    }
+  }
   const unsigned = /\b(?:unsigned|prospect|not signed|hasn['’]t signed|no signed|nothing is booked)\b/i.test(question);
   const asksForBalance = /\b(?:available|spendable|remaining) cash\b|\bcash (?:is )?available\b/i.test(question);
   const reportedBalance = /(?:\b(?:opening|starting|bank|cash|account|current) balance\b.{0,20}[$£€₹]?\s*\d|\b(?:have|had)\s*[$£€₹]\s*\d[\d,.]*\s+(?:in (?:the |my |our )?(?:bank|account)|on hand))/i.test(question);

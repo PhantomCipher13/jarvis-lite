@@ -1,14 +1,17 @@
 import { route, searchForbidden } from './routing.ts';
+import { breakEven } from './calculation.ts';
 import { selectGuidance } from './library.ts';
 import { orchestrate, type IntelligenceServices } from './orchestrator.ts';
 import { looksSensitive } from '../security/input.ts';
 import { preparePublicQuery } from '../research/query.ts';
+import { publisherDomains, wantsOfficial } from '../research/publishers.ts';
 import { ProviderError } from '../providers/types.ts';
 import type { Execution } from './runtime.ts';
 
 export interface Section { id:number; text:string }
-export interface Pending { digest:string; ids:number[]; original?:string; compact?:boolean; publicFindings?:string; publicResearch?:{query:string;report:string} }
+export interface Pending { digest:string; ids:number[]; original?:string; compact?:boolean; decision?:boolean; searchedIds?:number[]; publicFindings?:string; publicResearch?:{query:string;report:string} }
 export function decompose(input:string) {
+  if(breakEven(input)!==undefined)return {intro:'',sections:[{id:1,text:input}]};
   const markers = [...input.matchAll(/(?:^|\s)(?:\*\*)?(?:Q(?:uestion)?\s*)?(\d{1,2})[.)]\s+/gi)];
   if (markers.length >= 2 && markers.every((v,i)=>Number(v[1])===i+1)) {
     const intro = input.slice(0,markers[0].index).trim();
@@ -22,7 +25,8 @@ export function decompose(input:string) {
   }
   const clauses = input.split(/(?:;\s*|\?\s+(?=[A-Z])|\s+(?:and (?:then |also )?|then )(?=(?:research|check|compare|calculate|critique|recommend|look up)\b))/i).map(s=>s.trim()).filter(Boolean);
   for (let i=clauses.length-1;i>0;i--) {
-    if (/^(?:please )?(?:cite|include|give|link|list) (?:the |your |official )?(?:source[s]?|citations?|references?)[.!]?$/i.test(clauses[i])) {
+    const reviewDirective=/^(?:please )?(?:give|include|perform|provide|do) (?:an? )?(?:independent|critical|second) review\b/i.test(clauses[i]);
+    if (reviewDirective || /^(?:please )?(?:(?:cite|include|give|link|list) (?:the |your |official )?(?:source[s]?|citations?|references?)|give the inference|show (?:the |your )?(?:reasoning|work|calculation|arithmetic))[.!]?$/i.test(clauses[i])) {
       clauses[i-1]+='? '+clauses[i];
       clauses.splice(i,1);
     }
@@ -60,12 +64,16 @@ export async function assignment(input:string, deps:IntelligenceServices, trace:
   const guarded = looksSensitive(input) || /\b(?:offline only|keep (?:this|it) (?:private|local)|(?:do not|don't|never) (?:send|share|upload))\b/i.test(input);
   if (guarded) return {text:'I kept this request local. Remove sensitive details before asking for cloud assistance.',publicFindings:'',remaining:[],compact:false,rememberTurn:false};
   const multipart = sections.length > 1;
-  const lookup = (s:Section)=>!searchForbidden(input) && route(s.text).needsResearch;
+  const inheritedOfficial=(s:Section)=>wantsOfficial(intro) && publisherDomains(s.text).length>0;
+  const lookup = (s:Section)=>!searchForbidden(input) && (route(s.text).needsResearch || inheritedOfficial(s));
+  const searchedIds=new Set(selected?.searchedIds??[]);
   const research = todo.find(lookup);
   if (research) {
     try {
       if (!deps.research) throw new ProviderError('Live research needs the TAVILY_API_KEY secret. No search was run. Current research could not be verified.');
-      const report = await deps.research.research(preparePublicQuery(research.text,true),selected?.publicResearch);
+      const topic=inheritedOfficial(research)?research.text+' using official documentation':research.text;
+      const report = await deps.research.research(preparePublicQuery(topic,true),selected?.publicResearch,searchedIds.has(research.id));
+      if(trace.searchSucceeded || trace.cached)searchedIds.add(research.id);
       output.push((multipart ? research.id+'. ' : '') + report);
       if (trace.sources) {
         if (trace.synthesized) done.add(research.id);
@@ -82,12 +90,12 @@ export async function assignment(input:string, deps:IntelligenceServices, trace:
     try {
       const text = multipart ? [intro,question].filter(Boolean).join('\n') : input;
       const calculation = arithmetic(batch.map(s=>s.text).join(' '));
-      const advice = await orchestrate(text,{...deps, advisoryOnly: multipart, findings: verifiedFindings, extra:[framing,calculation,
+      const advice = await orchestrate(text,{...deps, onReviewRequired:()=>{trace.reviewRequired=true;}, advisoryOnly: multipart, findings: verifiedFindings, extra:[framing,calculation,
         selected?.compact ? 'Give a compact, self-contained answer to this unfinished section in two sentences.' : ''].filter(Boolean).join('\n')});
       output.push([advice.text,calculation].filter(Boolean).join('\n\n'));
       singleTurn = !multipart && advice.rememberTurn;
       if (!multipart && advice.answered && !trace.incomplete) done.add(batch[0].id);
-      else if (advice.answered) {
+      else if (multipart && advice.answered) {
         const headings = [...advice.text.matchAll(/^(?:\*\*)?(\d{1,2})[.)](?:\*\*)?[ \t]*/gm)];
         for (const [i, heading] of headings.entries()) {
           const section = batch.find(s=>s.id===Number(heading[1]));
@@ -105,5 +113,5 @@ export async function assignment(input:string, deps:IntelligenceServices, trace:
     remaining.splice(remaining.indexOf(research),1);
     remaining.push(research);
   }
-  return {publicFindings:verifiedFindings,text:output.join('\n\n'),remaining:remaining.map(s=>s.id),compact:batch.some(s=>!done.has(s.id)),rememberTurn:singleTurn};
+  return {publicFindings:verifiedFindings,searchedIds:[...searchedIds],text:output.join('\n\n'),remaining:remaining.map(s=>s.id),compact:batch.some(s=>!done.has(s.id)),rememberTurn:singleTurn};
 }

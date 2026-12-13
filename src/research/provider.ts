@@ -3,9 +3,10 @@ import { ProviderError } from "../providers/types.ts";
 import { looksSensitive } from "../security/input.ts";
 import { matchesQuantity, quantitative, tablePassage } from "./quantity.ts";
 import { preparePublicQuery } from "./query.ts";
+import { billingSearch, matchesPublisher, publisherDomains, wantsOfficial } from "./publishers.ts";
 
 export interface ResearchProvider {
-  research(query: string, retained?: {query:string;report:string}): Promise<string>;
+  research(query: string, retained?: {query:string;report:string}, cacheOnly?:boolean): Promise<string>;
 }
 
 interface Source {
@@ -73,9 +74,17 @@ function readSource(value: unknown, queryTerms: Set<string>, topic:string): Sour
       /(?:[?&])[^=&]*(?:token|key|secret|signature|password|auth)[^=&]*=/i.test(url.search)) return;
   const title = cleanText(value.title, 100);
   const numeric = quantitative(topic);
-  const raw = numeric && typeof value.raw_content === 'string' ? value.raw_content.slice(0,48000) : '';
+  const raw = typeof value.raw_content === 'string' ? value.raw_content.slice(0,48000) : '';
   const table = numeric ? tablePassage(raw || String(value.content ?? ''),topic) : undefined;
   let excerpt = table ? cleanText(table,650) : selectPassage(value.content, queryTerms);
+  if(wantsOfficial(topic) && /\b(?:billing units?|subscription requirements?)\b/i.test(topic)){
+    const terms=raw.split(/\n\s*\n/).filter(p=>p.length<=650 && !p.includes('|') && /[.!?]\s*$/.test(p) &&
+      /\b(?:neurons?|tokens?|per million|paid tier|free tier|billing account)\b/i.test(p) && !looksSensitive(p));
+    const qualified=terms.find(p=>/\b(?:per day|daily|per million|per 1M)\b/i.test(p) && /\b(?:neurons?|tokens?)\b/i.test(p))
+      ?? terms.find(p=>/\b(?:free|paid|billing)\b/i.test(p) && /\b(?:neurons?|tokens?)\b/i.test(p))
+      ?? terms.find(p=>/\b(?:require|enable|set up|link|activate)\b/i.test(p));
+    if(qualified)excerpt=cleanText(qualified.replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/\*\*/g,''),650);
+  }
   if (numeric && !matchesQuantity(topic,excerpt)) {
     // A complete relevant paragraph may be present in Markdown even when the search snippet missed it.
     const paragraph = raw.split(/\n\s*\n/).find(p=>!p.includes('|') && p.length<=650 && matchesQuantity(topic,p)
@@ -209,7 +218,9 @@ export class TavilyResearchProvider implements ResearchProvider {
     const filter = /^site:([a-z0-9-]+(?:\.[a-z0-9-]+)+)\s+(.+)$/i.exec(query);
     const topic = filter?.[2] ?? query;
     const officialQuota = /\bcloudflare\b/i.test(topic) && /\bfree\b/i.test(topic) && /\b(?:quotas?|limits?|allowances?|pricing)\b/i.test(topic);
-    const domain = filter?.[1]?.toLowerCase() ?? (officialQuota ? 'developers.cloudflare.com' : undefined);
+    const known=publisherDomains(query);
+    const domains=filter || wantsOfficial(topic) || (officialQuota && known.length===1) ? known : [];
+    if(wantsOfficial(topic) && !domains.length)throw new ProviderError('Specify the official publisher using /research site:domain followed by the public topic.');
     const stop = new Set("what is are which how the for and to with can you show find about now current latest compare versus".split(" "));
     const queryTerms = new Set((topic.toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) ?? []).filter(term => !stop.has(term)));
     const numeric = quantitative(topic);
@@ -221,15 +232,15 @@ export class TavilyResearchProvider implements ResearchProvider {
       timeoutMs: 8000,
       maxResponseBytes: 768 * 1024,
       body: {
-        query: !domain && topic.length < 350 && /\bcloudflare\b/i.test(topic) && /\b(?:quotas?|limits?|pricing)\b/i.test(topic)
-          ? focused + ' site:developers.cloudflare.com' : focused,
-        ...(domain ? { include_domains: [domain] } : {}),
+        query: !domains.length && known.length===1 && known[0]==='developers.cloudflare.com' && topic.length<350 && /\b(?:quotas?|limits?|pricing)\b/i.test(topic)
+          ? focused+' site:developers.cloudflare.com' : billingSearch(topic,domains) ?? focused,
+        ...(domains.length ? { include_domains: domains.includes('ai.google.dev') ? [...domains,'aistudio.google.com'] : domains } : {}),
         search_depth: "basic",
         auto_parameters: false,
         max_results: 5,
         include_published_date: true,
         include_answer: false,
-        include_raw_content: numeric ? "markdown" : false,
+        include_raw_content: numeric || (wantsOfficial(topic) && /\b(?:billing units?|subscription requirements?)\b/i.test(topic)) ? "markdown" : false,
       },
     });
     if (!isRecord(data) || !Array.isArray(data.results)) throw new ProviderError("Search returned an unreadable result.");
@@ -238,10 +249,13 @@ export class TavilyResearchProvider implements ResearchProvider {
     for (const result of data.results.slice(0, 5)) {
       const source = readSource(result, queryTerms,topic);
       if (!source) continue;
-      if (domain && source.url.hostname !== domain && !source.url.hostname.endsWith("." + domain)) continue;
+      if(wantsOfficial(topic) && source.url.protocol!=='https:')continue;
+      if(wantsOfficial(topic) && /\/llms(?:-full)?\.txt$/i.test(source.url.pathname))continue;
+      if (domains.length && !domains.some(domain=>matchesPublisher(source.url.hostname,domain) ||
+        (!wantsOfficial(topic) && source.url.hostname.endsWith('.'+domain)))) continue;
       sources.push(source);
     }
-    const selected = rankSources(sources, Boolean(domain),topic);
+    const selected = rankSources(sources, domains.length>0,topic);
     if (!selected.length) return "I found no usable sources for this query. Try a narrower question or the publisher’s domain.";
     const findings = selected.map((s, i) => {
       const date = s.date ? " · source date " + s.date + " (estimated)" : "";
