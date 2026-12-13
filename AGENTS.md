@@ -1,5 +1,7 @@
 # JARVIS development contract
 
+RC3 retains explicit review intent and completed-search state across continuation. Exercise both a shortened draft and a failed second review through the webhook. Keep official-source domain checks on retained evidence and keep operator bindings outside public source. [Phone acceptance](docs/PHONE_ACCEPTANCE.md)
+
 The production text release and local reliability candidate have separate acceptance records. Keep the first benchmark attempt and any diagnostic reruns identifiable. For changes to personal recall, exercise the authenticated webhook with an eligible record and with a revoked grant. A routing label alone cannot verify the delivered answer. [December acceptance](docs/V1_FINAL.md)
 
 V1 is in feature freeze. Use the tagged source and a separate private staging directory for production work. Before writes refresh the account, binding, ledger, recovery bookmark and quota headroom and obtain explicit owner authorization. Keep optional integrations individually gated. Mark authenticated metadata, simulated outcomes and live owner acceptance separately. [V1 release gates](docs/V1_RC1.md)

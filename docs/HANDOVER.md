@@ -1,5 +1,9 @@
 # JARVIS Lite handover for Gemini in Antigravity
 
+## 13 December 2026
+
+Start at `fix/v1-phone-acceptance`, runtime commit `993f8b3`. RC1 is live. GitHub CI has verified both RC2 refs. Confirm the owner’s intended deployment SHA before changing production. Read [phone findings and scorecard](PHONE_ACCEPTANCE.md), then run [verification](TESTING.md). The remaining engineering issue is incomplete two-publisher synthesis. Preserve failed attempts, model and search budgets, and the source-validation boundary. The operational gates are account reauthentication, fresh preflight, owner approvals and an observed laptop-off check.
+
 ## Current handover · 12 December 2026
 
 Production runs `9232a6ba` on the text-only RC1 configuration with schema 0018. The reliability candidate is on `fix/v1-final-reliability`. Start with `git status`, `git show v1.0.0-rc.2` and the verification commands in TESTING. Read the first-attempt and final benchmark results before changing routing, privacy or research. The next operator action is owner review and explicit authorization of the exact candidate SHA. Refresh recovery, migration ledger and free-tier headroom before a Worker-only upgrade. Android acceptance and each optional integration need their own evidence. [Current results and release gates](V1_FINAL.md)

@@ -1,5 +1,7 @@
 # Roadmap to 18 December 2026
 
+The 13 December checkpoint is [RC3 phone acceptance](PHONE_ACCEPTANCE.md). Before promotion verify the selected commit on GitHub and in production, obtain owner acceptance and record the remaining comparative research limitation. Keep optional integrations individually gated.
+
 ## Acceptance before expansion
 
 Review the reliability candidate, complete the text-only rollout and obtain owner acceptance on Android. Record citation scope and personalized-answer quality separately. After V1 acceptance, the proposed sequence is V1.1 local Ollama inference, V1.2 authorized local/cloud switching, V1.3 voice, V1.4 permission-scoped coding agents, V1.5 client workflows and V2.0 autonomous executive assistance. Each requires a separate scope and privacy review. [Release gates](V1_FINAL.md)

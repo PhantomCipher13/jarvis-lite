@@ -1,5 +1,9 @@
 # Verification and testing
 
+## RC3 acceptance
+
+Use the same local commands as RC2. With eligible provider credentials in the process environment and available quota, run `node scripts/evaluate-live.mjs review heldout`. The frozen criteria are in `evaluation/phone-acceptance.json`. `heldout-financial` selects the isolated calculation. `official-comparison` runs the separate two-publisher challenge. Each run creates an ignored synthetic export. Report initial runs and retests separately. [Observed results](PHONE_ACCEPTANCE.md)
+
 ## RC2 acceptance
 
 With Node 24 and installed project dependencies, run `npm run typecheck`, `npm test`, `npm run evaluate`, `npm run db:local`, `npm run test:runtime` and `node scripts/rehearse-upgrade.cjs`. All database tests use local synthetic state. To exercise real providers separately, load eligible Gemini and Tavily keys into the process environment and run `node scripts/evaluate-live.mjs review suite`. This uses local SQLite and an intercepted Telegram transport. One process permits at most 18 external requests. Results under `.wrangler/evaluations` include full synthetic replies, elapsed time and reported usage. Use a fresh label for each run. A case ID in place of `suite` selects one diagnostic retest.

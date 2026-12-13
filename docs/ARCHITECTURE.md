@@ -1,5 +1,11 @@
 # Architecture and module contracts
 
+## RC3 execution path
+
+`decompose` keeps directives with the original question. `breakEven` accepts one unambiguous product and three whole amounts. `orchestrate` sizes drafts by depth and explicit length, while `ExecutionBudget.infer` limits late attempts. A shortened draft skips review. A shortened reviewer output falls back to the complete draft. The trace distinguishes an unrequested review from a required incomplete one.
+
+`publishers.ts` maps named products to documentation hosts. A fresh two-publisher request can spend one extra metered lookup on a missing publisher, leaving one operation for synthesis. `Pending.searchedIds` prevents network replay after retention expires. Only explicit plans retain bounded public material. Incomplete comparisons keep the section open. See [operator evidence](PHONE_ACCEPTANCE.md).
+
 ## RC2 request lifecycle
 
 `ModelRegistry` supplies the deadline to `GeminiProvider`. `ExecutionBudget` reserves each attempt and records its outcome and elapsed time. The expired-cooldown probe uses a D1 lease for the remaining update window. Profile recall reaches the permission-checked profile resolver through `orchestrate`. Self-contained hypothetical cases and explicit supplied-facts requests omit stored background and prior turns. Comparative synthesis ranks retrieved source/fact pairs and renders selected evidence on the server. Only an explicit `/plan` can retain a bounded report with its exact public query for the next `/continue`. [Verification](V1_FINAL.md)

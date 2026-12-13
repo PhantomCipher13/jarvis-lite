@@ -1,5 +1,11 @@
 # Inference and research
 
+## RC3 operational limits
+
+Normal limits are 40 model attempts, 24,000 reserved output tokens and 10 searches per owner per UTC day. Three external operations and 24 seconds are available per update by default. An attempt starting with less than four seconds remaining requests at most 360 output tokens. An official comparison can consume two search reservations. The standalone evaluation harness uses isolated SQLite sessions. Monitor account-wide use separately.
+
+Workers AI remains gated by the private `AI` binding and the individual consent controls. The shared allocation is 10,000 neurons daily. Standard stateless inference has limited retention exceptions. Cloudflare may retain operational metadata and says it excludes customer content from model training. [Pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) · [Data use](https://developers.cloudflare.com/workers-ai/platform/data-usage/) · [Integration gates](PHONE_ACCEPTANCE.md)
+
 ## RC2 timeout and usage configuration
 
 `GEMINI_TIMEOUT_MS` is optional. Omit it for 12,000 ms. A positive integer override is capped by the configured update limit and by the actual time remaining at call start. A malformed value prevents the adapter from sending the request. The normal update budget is 24,000 ms and three external calls. Eligible short transient failures can retry once after jitter. A long `Retry-After` suppresses immediate recovery. A reserved call, an answered call and provider-reported tokens are separate fields. Search completion includes outcome and elapsed time. [Observed provider performance](V1_FINAL.md)

@@ -1,5 +1,12 @@
 # Telegram commands in V1 RC1
 
+## Executive routine for RC1 and later
+
+- At night, use `/evening`, `/unfinished` and `/goals`. Pick one owner-confirmed outcome. Use `/goal add TITLE`, then `/milestone add GOAL_ID TITLE | target=NUMBER`. Set `/goal date ID | due=YYYY-MM-DD` only for an actual deadline.
+- Add the next concrete step with `/task add TITLE | project=NAME | minutes=45 | priority=high`. To reuse a task, use `/task edit ID | project=NAME`. Confirm fixed blocks with `/commitment YYYY-MM-DD HH:MM-HH:MM TITLE`. Keep private record details out of task titles and briefings.
+- Check `/planning`, then `/today YYYY-MM-DD 09:00-11:00` using tomorrow’s actual date and available window. In the morning use `/briefing` and `/tasks open`. After an interruption send `/replan 40` with the actual remaining minutes.
+- For an existing proposal, inspect `/jobs ID`. Use `/run ID` only when the displayed step matches your intent. Confirm any requested write using the exact one-time command shown privately. Inspect `/jobs ID` again for the result. [Phone verification](PHONE_ACCEPTANCE.md)
+
 The same commands apply to RC2. Send `/providers` for configured models, `/usage` for observed usage, and `/plan RESEARCH REQUEST` if you want a public research step to be resumable. Send `/continue` after an incomplete explicit plan. For an ordinary interrupted question, reply to the original message with `/continue` if prompted. [Android acceptance sequence](V1_FINAL.md)
 
 Type commands in the allowlisted owner's private bot chat. Replace ID with the number returned by the bot. Use `/capabilities` and `/status` to inspect the running instance. Feature availability depends on the deployed version, operator configuration and owner permissions. Keep confidential material out of free inference and research services.

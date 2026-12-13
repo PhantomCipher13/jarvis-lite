@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0-rc.3 · 13 December 2026
+
+Bound word-limited replies and late calls, preserved unfinished decision intent and guarded against replay of a finished search. Added official publisher checks, separate comparison coverage by publisher, and unsupported verification filters. Added a conservative whole-unit break-even calculation after a contradictory live reply. The 0018 schema and daily budgets apply. [Results](docs/PHONE_ACCEPTANCE.md)
+
 ## 1.0.0-rc.2 · 12 December 2026
 
 Bounded Gemini timeouts by the remaining update deadline, classified transient failures in the usage ledger and extended the recovery probe lease. Personal recall follows the authorized profile path. Explicit standalone scenarios omit stored records and history. Comparative research reports evidence gaps and explicit plans can resume a retained public search. The release uses the existing 0018 schema. [Verification and rollout status](docs/V1_FINAL.md)
