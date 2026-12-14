@@ -1,5 +1,19 @@
 # Voice and Calendar operator guide
 
+## RC3 setup and troubleshooting
+
+Keep each switch off until its own approval. The [isolated REST trials](V1_ACCEPTANCE.md) did not install a Worker binding. Check the [Cloudflare dashboard](https://dash.cloudflare.com/) for Free and available neurons first. The pinned [Llama](https://developers.cloudflare.com/workers-ai/models/llama-3.3-70b-instruct-fp8-fast/), [Whisper](https://developers.cloudflare.com/workers-ai/models/whisper-large-v3-turbo/) and [Aura English](https://developers.cloudflare.com/workers-ai/models/aura-2-en/) models answered synthetic requests. This does not establish Telegram delivery or multilingual accuracy.
+
+- For public fallback only, obtain an approved deployment with the existing AI binding, Gemini primary, SECONDARY_INFERENCE set to workers-ai and WORKERS_INFERENCE_ENABLED set to 1. Verify `/providers` before the owner opts in with `/providers on`. Use a standalone public question. Do not inject primary failures into production. Revoke with `/providers off`. Never transfer private memory, history or Calendar data.
+- After separate voice approval enable VOICE_ENABLED with the AI binding. Keep public inference consent separate. Start with `/voice text`. Send a short non-confidential planning request in English and check meaning. Only then try `/voice both` and check playback and the written reply. Use `/voice` to compare reservations. Private answers can produce a safe spoken cue. If speech is missing, keep the text, do not repeat a write, and check `/voice off`. Keep unverified languages away from real commitments.
+
+### Read-only Google setup
+
+1. In the existing intended [Google Cloud project](https://console.cloud.google.com/) open APIs & Services → Library → Google Calendar API. Enable only when approved and no billing activation is required. In Google Auth Platform → Branding enter the private app name and support contact. Under Audience choose the permitted audience. For External Testing add only the owner as a test user. Under Data Access request only `https://www.googleapis.com/auth/calendar.freebusy`. [Google consent configuration](https://developers.google.com/workspace/guides/configure-oauth-consent) · [FreeBusy scopes](https://developers.google.com/workspace/calendar/api/v3/reference/freebusy/query)
+2. Under Clients reuse the intended web client or, if separately approved and missing, create one Web application client. Register the exact existing Worker HTTPS origin followed by `/calendar/callback` with no trailing slash, query or fragment. Do not add a localhost redirect. Keep downloads outside the repository. [Google client setup](https://developers.google.com/workspace/guides/create-credentials)
+3. After separate production authorization use private, interactive Wrangler prompts for the three secret names below. Check log redaction before OAuth. Never paste secret values, proofs or callback URLs containing codes into chat. Verify the same URI in CALENDAR_REDIRECT_URI. No event read or write scope is needed.
+4. Use the private chat confirmation described below. Test a known busy interval against a free one using `/today YYYY-MM-DD HH:MM-HH:MM`. Confirm no overlapping suggestions and no event details. Recheck after token expiry. If disconnected or refresh fails, use manual commitments and reconnect only with consent. Send `/calendar disconnect` and verify removal in [Google Account connections](https://myaccount.google.com/connections). Confirm subsequent planning falls back to manual commitments. The complete secret set is absent in production, so no live Google grant, refresh or revocation is claimed.
+
 ## RC1 handoff · 6 December 2026
 
 | Local checkpoint | Verification |

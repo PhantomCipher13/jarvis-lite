@@ -1,5 +1,9 @@
 # Roadmap to 18 December 2026
 
+## Current gate · 14 December
+
+RC3 is deployed. Finish owner Android acceptance, verify retained research in a real conversation, evaluate the scope guard and obtain the owner's release decision. [Acceptance ledger](V1_ACCEPTANCE.md). The date is a target, never a waiver. No local or hybrid implementation has started. After stable acceptance, evaluate an opt-in local adapter for synthetic, offline tasks. A later hybrid router would require explicit destination consent, private-context isolation, measured latency and a safe path when the laptop is off.
+
 The 13 December checkpoint is [RC3 phone acceptance](PHONE_ACCEPTANCE.md). Before promotion verify the selected commit on GitHub and in production, obtain owner acceptance and record the remaining comparative research limitation. Keep optional integrations individually gated.
 
 ## Acceptance before expansion

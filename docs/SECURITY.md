@@ -1,5 +1,7 @@
 # Security and privacy
 
+An official hostname establishes location only. Verify product, plan, billing unit and the cited passage separately. The model selects allowed numeric pairs. Missing or ambiguous records must never be mapped to the nearest surviving source. Do not expose production identifiers, dashboard screenshots, private transcripts, job approvals, OAuth callback arguments or D1 recovery data in release artifacts. [Current evidence](V1_ACCEPTANCE.md)
+
 Official research checks HTTPS and publisher hostnames on both retrieval and synthesis. Search passages and dates remain untrusted. Explicit `site:` choices require the operator to verify the publisher for an unfamiliar product. Context-off continuation stores a digest, section positions and control flags. A completed search whose evidence has expired needs a new owner request. Check any synthetic exports separately before sharing. [RC3 evidence](PHONE_ACCEPTANCE.md)
 
 RC2 reduces context exposure on self-contained questions. The webhook regression checks the outbound model envelope for both an unrelated shared record and a previous turn. Restricted memory, secondary-provider consent and host-bound tool authorization still apply. Retained public evidence is untrusted on replay and must pass the same source parser. Operator recovery bookmarks and live Telegram transcripts belong outside the source archive. [Acceptance evidence](V1_FINAL.md)

@@ -1,5 +1,9 @@
 # Verification and testing
 
+## Unreleased comparison patch
+
+Use the RC2 local command sequence below on Node 24.19.0. On Windows set JARVIS_REHEARSAL_ROOT to a short private directory outside the Git checkout if deeply nested local Wrangler paths fail. Five cases in `tests/official-comparison.test.ts` cover missing evidence IDs, altered claims, plan conditions, raw passage selection and unrelated product rates. Current total 173 tests and 18 offline fixtures. The final guard was exercised in a separate interrupted comparison. Verify the remaining scope limitations with the owner. [Scoring and limitations](V1_ACCEPTANCE.md)
+
 ## RC3 acceptance
 
 Use the same local commands as RC2. With eligible provider credentials in the process environment and available quota, run `node scripts/evaluate-live.mjs review heldout`. The frozen criteria are in `evaluation/phone-acceptance.json`. `heldout-financial` selects the isolated calculation. `official-comparison` runs the separate two-publisher challenge. Each run creates an ignored synthetic export. Report initial runs and retests separately. [Observed results](PHONE_ACCEPTANCE.md)

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased · 14 December 2026
+
+Fixed the comparison prompt's invalid example after evidence filtering. Preserved original citations, narrowed billing scope and added five regression tests. Updated the Android checklist, optional activation gates and maintenance handover. RC3 remains the live text release. [Acceptance results](docs/V1_ACCEPTANCE.md)
+
 ## 1.0.0-rc.3 · 13 December 2026
 
 Bound word-limited replies and late calls, preserved unfinished decision intent and guarded against replay of a finished search. Added official publisher checks, separate comparison coverage by publisher, and unsupported verification filters. Added a conservative whole-unit break-even calculation after a contradictory live reply. The 0018 schema and daily budgets apply. [Results](docs/PHONE_ACCEPTANCE.md)

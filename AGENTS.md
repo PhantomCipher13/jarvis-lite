@@ -1,5 +1,7 @@
 # JARVIS development contract
 
+Read [the RC3 acceptance record](docs/V1_ACCEPTANCE.md) before any release work. Keep the deployed tag separate from the comparison patch. Preserve sparse evidence IDs on continuation and test invalid selectors, incomplete publisher coverage and out-of-scope pricing. Never score a repeated question as an unseen success.
+
 RC3 retains explicit review intent and completed-search state across continuation. Exercise both a shortened draft and a failed second review through the webhook. Keep official-source domain checks on retained evidence and keep operator bindings outside public source. [Phone acceptance](docs/PHONE_ACCEPTANCE.md)
 
 The production text release and local reliability candidate have separate acceptance records. Keep the first benchmark attempt and any diagnostic reruns identifiable. For changes to personal recall, exercise the authenticated webhook with an eligible record and with a revoked grant. A routing label alone cannot verify the delivered answer. [December acceptance](docs/V1_FINAL.md)

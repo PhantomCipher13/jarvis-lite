@@ -1,5 +1,16 @@
 # Proactive scheduling · local candidate
 
+## RC3 operator acceptance
+
+Production has only the cleanup trigger. Do not create any schedule until the owner authorizes a supervised delivery window, local timezone, quiet period and daily ceiling. Inspect existing schedules first. A separate approved operator release must unpause dispatch and install the documented quarter-hour trigger. Verify capacity and check for old due schedules before enabling notifications. Check `/proactive` and `/schedules`. Use synthetic titles, one owner, future times with explicit UTC offset, and one test at a time.
+
+1. Set `/notifications quiet START-END` with local HH:MM values and `/proactive limit 1`. Then use `/notifications on` and, only if intentionally lifting a previous stop, `/proactive resume`.
+2. Use `/schedule once ISO_TIME reminder Synthetic check` outside quiet hours. Wait for a tick and verify one actual Telegram message, `/schedule status ID` and `/proactive jobs`. Check that the next tick does not repeat it. Verify a second test is suppressed at the daily ceiling. Check actual timestamps against UTC day boundaries.
+3. Across authorized windows use `/schedule daily ISO_TIME reminder Synthetic repeat`, `/schedule daily ISO_TIME briefing`, `/schedule daily ISO_TIME evening` and `/schedule weekly ISO_TIME weekly`. Verify actual delivery and the next local time. Confirm recurrence across two real occurrences before declaring it tested. Verify quiet-hour suppression and subsequent eligible delivery. Cancel each test with `/schedule cancel ID`. Never raise the ceiling simply to finish a test.
+4. Stop with `/proactive stop`, verify suppression and test interactive `/evening`. Use `/notifications off` and inspect outstanding schedules. An already-dispatched request may finish. An ambiguous send must not be replayed. Use `/proactive retry ID` only once for a confirmed eligible local failure before dispatch. Keep deliberate transport faults in the local suite.
+
+No live scheduled delivery or emergency-stop test is recorded for RC3. [Acceptance](V1_ACCEPTANCE.md)
+
 ## Operation
 
 The existing daily cleanup runs at 03:17 UTC. The additional quarter-hour trigger considers one due schedule per invocation. Both an owner-created schedule and /notifications on are required. Existing reminder records remain inert until the owner links an open task with /schedule task ID. An operator must authorize an actual deployment separately.

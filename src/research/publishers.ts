@@ -23,6 +23,9 @@ export function matchesPublisher(host:string,domain:string) {
 
 export function billingSearch(topic:string,domains:string[]) {
   if(!wantsOfficial(topic)||!/\b(?:billing units?|subscription requirements?)\b/i.test(topic))return;
+  // Preserve the other product and any requested model or plan in a joint search.
+  if(domains.length===2 && domains.includes('ai.google.dev') && topic.length<=330)
+    return topic+' Gemini API cost input and output tokens upgrade billing account';
   if(domains.length!==1)return;
   if(domains[0]==='developers.cloudflare.com' && /\bworkers ai\b/i.test(topic))
     return 'Workers AI pricing free allocation neurons daily limits Workers Paid plan';

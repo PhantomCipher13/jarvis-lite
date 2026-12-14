@@ -1,5 +1,9 @@
 # Architecture and module contracts
 
+## Unreleased comparison correction
+
+`publishers.billingSearch` preserves the user topic for joint queries. `provider.readSource` selects one bounded passage from each record. `findings.billingScope` excludes unrelated media and Studio usage in both fresh and retained evidence. `synthesis.synthesize` lists legal source and fact pairs after filtering while retaining original URL associations. `dimensions.researchDimensions` checks requested plan terms separately from unit evidence. Validation still rejects unsupported selectors, changed text and ambiguous source numbers. No new provider, storage, retry or search allowance. [Acceptance evidence](V1_ACCEPTANCE.md)
+
 ## RC3 execution path
 
 `decompose` keeps directives with the original question. `breakEven` accepts one unambiguous product and three whole amounts. `orchestrate` sizes drafts by depth and explicit length, while `ExecutionBudget.infer` limits late attempts. A shortened draft skips review. A shortened reviewer output falls back to the complete draft. The trace distinguishes an unrequested review from a required incomplete one.

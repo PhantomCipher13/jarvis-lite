@@ -1,5 +1,9 @@
 # Research in the 0.2.1 candidate
 
+## Current comparison behavior
+
+For a current official comparison, use an explicit public `/plan` request. A retained reply can be resumed with `/continue`. Missing evidence may remain missing after another synthesis attempt. Inspect the cited product, unit, plan and date directly before making a decision. A video-only rate or web UI policy cannot establish general API pricing. See [the unreleased correction and limits](V1_ACCEPTANCE.md).
+
 Ask a public question such as “What are the current Cloudflare Workers free-tier limits?” The router can choose research on your behalf. Use `/research site:developers.cloudflare.com Workers free tier limits` to specify the publisher. This route requires a Tavily key with available quota.
 
 ## What leaves the Worker

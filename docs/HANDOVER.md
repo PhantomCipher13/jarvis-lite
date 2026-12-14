@@ -1,5 +1,11 @@
 # JARVIS Lite handover for Gemini in Antigravity
 
+## 14 December 2026 · current
+
+Start with [RC3 production and patch evidence](V1_ACCEPTANCE.md), then [testing](TESTING.md). The live tag is `v1.0.0-rc.3` at `31d92fdc`. Review `git diff v1.0.0-rc.3...HEAD` on `fix/v1-comparison-acceptance`. The package version is intentionally unchanged during review. A health header alone cannot identify the patch. Match the deployed version metadata to the private rollout record.
+
+Keep the original twelve, the failed challenge and four new comparisons distinct. Review the partial recovery case and obtain a fresh owner score before considering a release. Check the missing subscription terms against the publisher's actual conditions. No new migration. Confirm owner results on [Android](TELEGRAM.md) before any stable tag. Keep optional switches off unless approved independently. Older reports below describe previous checkpoints.
+
 ## 13 December 2026
 
 Start at `fix/v1-phone-acceptance`, runtime commit `993f8b3`. RC1 is live. GitHub CI has verified both RC2 refs. Confirm the owner’s intended deployment SHA before changing production. Read [phone findings and scorecard](PHONE_ACCEPTANCE.md), then run [verification](TESTING.md). The remaining engineering issue is incomplete two-publisher synthesis. Preserve failed attempts, model and search budgets, and the source-validation boundary. The operational gates are account reauthentication, fresh preflight, owner approvals and an observed laptop-off check.

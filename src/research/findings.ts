@@ -3,6 +3,15 @@ export interface SourceRecord {id:number; title:string; excerpt:string; url:stri
 
 const instruction = /\b(?:ignore|override|disregard)\b.{0,50}\b(?:instructions?|rules?|prompt|previous|above)\b|\b(?:system prompt|developer message|export (?:the )?owner records)\b/i;
 
+// Official pricing pages mix general API terms with other products and media rates.
+// Apply the same scope check to freshly extracted paragraphs and retained excerpts.
+export function billingScope(query:string, passage:string):boolean {
+  if(!/\b(?:billing units?|subscription requirements?)\b/i.test(query))return true;
+  const media=[/\b(?:video|veo|fps|\d{3,4}p)\b/i,/\b(?:images?|imagen)\b/i,/\b(?:audio|speech|tts)\b/i];
+  if(media.some(kind=>kind.test(passage)&&!kind.test(query)))return false;
+  return /\bAI Studio\b/i.test(query) || !/\bAI Studio (?:usage|remains|is free|features)\b/i.test(passage);
+}
+
 function quotaRows(source:SourceRecord, query:string):string[] {
   // Match a known official matrix only when the ordered column headers, row and units survive extraction.
   const url = new URL(source.url);
@@ -34,6 +43,7 @@ function quotaRows(source:SourceRecord, query:string):string[] {
 
 export function findings(source:SourceRecord, query:string):string[] {
   if (instruction.test(source.excerpt) || instruction.test(source.title)) return [];
+  if (!billingScope(query,source.excerpt))return [];
   if (source.excerpt.includes('|')) {
     const rows = quotaRows(source,query);
     if (rows.length) return rows;

@@ -1,4 +1,30 @@
-# Telegram commands in V1 RC1
+# Telegram commands for JARVIS V1.0
+
+## RC3 Android acceptance and nightly planning
+
+Use the private allowlisted chat. Fully shut down the laptop and turn off phone Wi-Fi. Use mobile data. Report elapsed time and pass, partial or fail for each check. Keep personal text, IDs and approval codes private.
+
+1. Send `/status`, `/capabilities`, `/providers`, `/usage`. Check fresh replies, version and enabled services. Open `/profile` and `/view MEMORY_ID`. Check only your own record. Check recall with an already-authorized fact. Never enable sharing just to pass a test.
+2. Reopen the chat and send `/task show TASK_ID` and `/jobs JOB_ID`. Read the displayed objective and next tool before any execution. A pending label alone cannot establish an unexpired execution window. Leave expired jobs untouched.
+3. Optional owner-directed test of persistent execution. If you want a real disposable task, send `/job task Review synthetic checklist`. Inspect `/jobs NEW_ID`. If the only step is the intended task addition, use `/run NEW_ID`, review its exact payload and only then use the single-use approval shown privately. Reopen Telegram, check `/jobs NEW_ID` for completed state and `/tasks open` for exactly one addition. Review the checklist and use `/task done NEW_TASK_ID` only when actually done. Never mark an unrelated task complete.
+4. With your real available time, use `/today MINUTES`, then `/replan REMAINING_MINUTES`. Check that the buffer and existing commitments fit. A new plan replaces the saved planning summary. Check `/briefing` afterwards.
+5. For a public research test send `/plan Using official documentation compare Cloudflare D1 and Supabase free database size limits. Cite both publishers.` If incomplete, note `/usage` and send `/continue` once. Inspect citations and confirm no new search when retained evidence is used. Stop if the evidence is insufficient. A new search is a separate request.
+
+### From a saved ambition to a plan
+
+Review `/goals` and `/projects` first. Use `/goal link ID` only for an existing goal memory. A profile, note or idea is not executable. If you decide to commit, use `/goal add OUTCOME` and `/milestone add GOAL_ID MEASURE | target=NUMBER`. Confirm the measure yourself. Set `/goal date ID | due=YYYY-MM-DD` only for a real deadline. Create one next step with `/task add TITLE | project=LABEL | milestone=MILESTONE_ID | minutes=MINUTES | priority=PRIORITY`. Choose low, normal or high only after checking priority. Set `/milestone progress ID NUMBER` from actual progress and check `/goal show ID`. Do not count both a completed task and the same manual progress as two outcomes.
+
+| Optional project label | Question to answer before adding a task |
+|---|---|
+| Website studio | Which deliverable moves an approved revenue goal forward? |
+| Client acquisition | Which lead or offer needs a draft for your review? No automatic outreach. |
+| College | Which assignment requirement or exam topic is confirmed? |
+| JARVIS or CartIQ | Which single failing case or user need can you verify? |
+| Finance or personal | What non-sensitive milestone can you measure without storing account details? |
+
+At night run `/evening`, `/unfinished`, `/planning` and `/goals`. Choose tomorrow's outcomes and realistic windows. Use `/planning timezone AREA/CITY` and `/planning buffer MINUTES` only to change preferences. Put fixed commitments in `/commitment YYYY-MM-DD HH:MM-HH:MM TITLE`. Ask for `/today YYYY-MM-DD HH:MM-HH:MM` using tomorrow's date. Keep a smaller fallback window for `/replan YYYY-MM-DD HH:MM-HH:MM`. Use `/focus on` only by choice, `/obstacle TEXT` for a reported distraction, `/focus missed ID` only to record a missed past commitment and `/focus off` to stop. Use `/weekly` for a manual review.
+
+For a task reminder after notification approval use `/reminder TASK_ID ISO_TIME` then `/schedule task TASK_ID`. Storage alone does not send a message. See [optional delivery tests](PROACTIVE.md) and [release gates](V1_ACCEPTANCE.md).
 
 ## Executive routine for RC1 and later
 
@@ -25,7 +51,7 @@ Type commands in the allowlisted owner's private bot chat. Replace ID with the n
 | Planning | `/planning`, `/planning timezone AREA/CITY`, `/planning buffer MINUTES`, `/commitment YYYY-MM-DD HH:MM-HH:MM TITLE`, `/commitment cancel ID`, `/today MINUTES`, `/replan MINUTES`, `/reviewday`. Both plan commands also accept a date and time window for tomorrow. |
 | Briefings and focus | `/briefing`, `/evening`, `/weekly`, `/unfinished`, `/obstacle TEXT`, `/focus`, `/focus on`, `/focus off`, `/focus missed ID`. Interactive reviews use recorded commitments, completions and owner-reported obstacles. |
 | Jobs | `/job OBJECTIVE`, `/jobs [ID]`, `/run ID`, `/answerjob ID TEXT`, `/approve ID HASH`, `/canceljob ID`. Inspect the payload and use the exact one-use approval returned for that job. |
-| Optional notifications | `/reminder TASK_ID ISO_TIME`, `/reminder TASK_ID pause\|cancel`, `/notifications on\|off`, `/notifications quiet HH:MM-HH:MM` or `quiet off`. `/schedule once\|daily\|weekly ISO_TIME WORKFLOW [TEXT]`, `/schedule task ID`, `/schedule status\|pause\|resume\|cancel ID`, `/schedule edit ID ISO_TIME`, `/schedules`, `/proactive stop\|resume\|jobs\|limit N\|retry ID`. Automatic dispatch is operator-paused in RC1. |
+| Optional notifications | `/reminder TASK_ID ISO_TIME`, `/reminder TASK_ID pause\|cancel`, `/notifications on\|off`, `/notifications quiet HH:MM-HH:MM` or `quiet off`. `/schedule once\|daily\|weekly ISO_TIME WORKFLOW [TEXT]`, `/schedule task ID`, `/schedule status\|pause\|resume\|cancel ID`, `/schedule edit ID ISO_TIME`, `/schedules`, `/proactive stop\|resume\|jobs\|limit N\|retry ID`. Automatic dispatch is operator-paused in RC3. |
 | Optional speech, Calendar and fallback | `/voice`, `/voice text\|both\|spoken\|off`, `/calendar`, `/calendar connect`, `/calendar confirm PROOF`, `/calendar disconnect`, `/providers on\|off`. Use the Calendar proof only in your own chat. “Public voice question” explicitly requests an isolated public answer. |
 
 For filters, task dependencies, milestones, recurrence rules and integration permissions see the detailed references. [Executive examples](V030_RC1.md) · [Schedules and focus](PROACTIVE.md) · [Voice and Calendar](VOICE_CALENDAR.md) · [Provider consent](provider.md)

@@ -4,6 +4,7 @@ import { looksSensitive } from "../security/input.ts";
 import { matchesQuantity, quantitative, tablePassage } from "./quantity.ts";
 import { preparePublicQuery } from "./query.ts";
 import { billingSearch, matchesPublisher, publisherDomains, wantsOfficial } from "./publishers.ts";
+import { billingScope } from "./findings.ts";
 
 export interface ResearchProvider {
   research(query: string, retained?: {query:string;report:string}, cacheOnly?:boolean): Promise<string>;
@@ -78,9 +79,11 @@ function readSource(value: unknown, queryTerms: Set<string>, topic:string): Sour
   const table = numeric ? tablePassage(raw || String(value.content ?? ''),topic) : undefined;
   let excerpt = table ? cleanText(table,650) : selectPassage(value.content, queryTerms);
   if(wantsOfficial(topic) && /\b(?:billing units?|subscription requirements?)\b/i.test(topic)){
-    const terms=raw.split(/\n\s*\n/).filter(p=>p.length<=650 && !p.includes('|') && /[.!?]\s*$/.test(p) &&
+    const terms=raw.split(/\n\s*\n/).filter(p=>p.length<=650 && !p.includes('|') && billingScope(topic,p) && /[.!?]\s*$/.test(p) &&
       /\b(?:neurons?|tokens?|per million|paid tier|free tier|billing account)\b/i.test(p) && !looksSensitive(p));
-    const qualified=terms.find(p=>/\b(?:per day|daily|per million|per 1M)\b/i.test(p) && /\b(?:neurons?|tokens?)\b/i.test(p))
+    const qualified=terms.find(p=>/\b(?:cost|billing|pricing|price)\b/i.test(p) && /\binput and output tokens\b/i.test(p))
+      ?? terms.find(p=>/\b(?:upgrade|upgrading|link|linking|activate)\b/i.test(p) && /\bbilling account\b/i.test(p))
+      ?? terms.find(p=>/\b(?:per day|daily|per million|per 1M)\b/i.test(p) && /\b(?:neurons?|tokens?)\b/i.test(p))
       ?? terms.find(p=>/\b(?:free|paid|billing)\b/i.test(p) && /\b(?:neurons?|tokens?)\b/i.test(p))
       ?? terms.find(p=>/\b(?:require|enable|set up|link|activate)\b/i.test(p));
     if(qualified)excerpt=cleanText(qualified.replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/\*\*/g,''),650);
@@ -91,7 +94,7 @@ function readSource(value: unknown, queryTerms: Set<string>, topic:string): Sour
       && (!/\bfree\b/i.test(topic) || /\bfree\b/i.test(p)) && /[.!?]\s*$/.test(p));
     if (paragraph && !looksSensitive(paragraph)) excerpt = cleanText(paragraph,650);
   }
-  if (looksSensitive(excerpt)) return;
+  if (looksSensitive(excerpt) || !billingScope(topic,excerpt)) return;
   if (!title || !excerpt) return;
   const timestamp = typeof value.published_date === "string" ? Date.parse(value.published_date) : NaN;
   const vocabulary = (title + " " + excerpt + " " + url.pathname).toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];

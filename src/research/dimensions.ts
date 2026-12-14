@@ -1,5 +1,5 @@
 const dimensions = [
-  {name:'Billing unit',pattern:/\b(?:billing units?|per (?:million|thousand|request|token|minute|second|gb)|neurons?|per [\d,]+ tokens?)\b/i,action:'Check the meter and unit before multiplying by expected usage.'},
+  {name:'Billing unit',pattern:/\b(?:billing units?|per (?:million|thousand|request|token|minute|second|gb)|neurons?|per (?:[\d,]+|1M) (?:input |output )?tokens?|(?:cost|price|pricing|billed)\b[^.!?]{0,110}\binput and output tokens|each request costs? \d+ API credits?)\b/i,action:'Check the meter and unit before multiplying by expected usage.'},
   {name:'Plan eligibility',requested:/\b(?:subscriptions?|eligibility|plan restrictions?|plan requirements?|billing (?:method|account)|credit card|requires? a paid)\b/i,pattern:/\b(?:subscriptions?|paid plan|requires? a paid|free plan|workers free|billing method|billing account|free tier|paid tier|credit card)\b/i,action:'Confirm that the selected model and feature are available on the intended plan.'},
   {name:'Cost',pattern:/\b(?:costs?|prices?|pricing|budget|paid|free tier)\b/i,action:'Estimate the bill from your workload and the cited billing scope.'},
   {name:'Latency',pattern:/\b(?:latency|speed|response time|performance)\b/i,action:'Measure response time with the same representative workload for each option.'},
@@ -11,5 +11,10 @@ const dimensions = [
 
 export function researchDimensions(query:string){
   if(!/\b(?:compar\w*|versus|vs|trade.?offs?|investigat\w*)\b/i.test(query))return [];
-  return dimensions.filter(d=>('requested' in d ? d.requested : d.pattern).test(query)).slice(0,6);
+  return dimensions.filter(d=>('requested' in d ? d.requested : d.pattern).test(query)).slice(0,6).map(d=>{
+    // A model-specific Free tier exception does not establish the subscription requirements.
+    if(d.name==='Plan eligibility' && /\bsubscription requirements?\b/i.test(query))
+      return {...d,pattern:/\b(?:subscription|subscribe|paid plan|billing (?:account|method)|credit card|prepay)\b/i};
+    return d;
+  });
 }
