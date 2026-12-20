@@ -2,10 +2,37 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { officialPages } from '../src/research/documents.ts';
 import { TavilyResearchProvider } from '../src/research/provider.ts';
-import { evidence, retrieveEvidence } from '../src/research/synthesis.ts';
+import { evidence, retrieveEvidence, synthesize } from '../src/research/synthesis.ts';
+import { Execution } from '../src/intelligence/runtime.ts';
 
 const commercial='Using official documentation compare GitHub and Vercel commercial use restrictions.';
 const billing='Compare Gemini API and Workers AI pricing using official documentation.';
+
+test('superseded snapshot terms cannot be replayed as outage excerpts or trusted findings',async()=>{
+  const scope='Compare Supabase and D1 Free database size limits using official documentation.';
+  const page=officialPages(scope,['supabase.com'])[0];
+  const old='Free Plan projects enter read-only mode when your database size exceeds 700 MB.';
+  const current='Read-only mode depends on disk usage. The 700 MB database size quota does not trigger it. The database size quota is a billing quota for your organization.';
+  assert.equal(page.select(old),undefined);
+  assert.equal(page.select('### Free Plan behavior\n\n### Paid plan behavior\n\n'+current),undefined);
+  assert.equal(page.select('### Free Plan behavior\n\n'+current),'Free Plan behavior. '+current);
+  const trace=new Execution();
+  const output=await synthesize(scope,'[1] Details\n“'+old+'”\n'+page.url,undefined,trace);
+  assert.match(output,/outdated/);
+  assert.doesNotMatch(output,/700 MB/);
+  assert.equal(trace.synthesized,false);
+});
+
+test('Gemini billing scope retains account linkage without asserting a fixed purchase minimum',async()=>{
+  const page=officialPages(billing,['ai.google.dev']).find(p=>p.url.endsWith('/billing'))!;
+  const condition='Upgrading from the Free Tier to the Paid Tier means linking a billing account';
+  const snapshot=condition+' and prepaying to add a minimum of $8 of credits to your account.';
+  assert.equal(page.select(snapshot),condition+'.');
+  assert.equal(page.select(snapshot.replace('means','does not mean')),undefined);
+  const output=await synthesize(billing,'[1] Billing\n“'+snapshot+'”\n'+page.url,undefined,new Execution());
+  assert.match(output,/outdated/);
+  assert.doesNotMatch(output,/\$8/);
+});
 
 test('official extraction only sends fixed locations and accepts exact returned URLs',async()=>{
   const calls:string[]=[];

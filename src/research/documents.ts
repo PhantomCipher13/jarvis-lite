@@ -42,6 +42,32 @@ function searchRates(text:string){
   return [units,plan].filter(Boolean).join(' ');
 }
 
+// Extract snapshots may lag the publisher. Keep only the supported upgrade
+// condition. The purchase minimum varies by region and billing setup.
+function upgrade(text:string){
+  const match=text.replace(/\s+/g,' ').match(/\bUpgrading from the Free Tier to the Paid Tier means linking a billing account(?= and (?:\[prepaying\]\([^)]+\)|prepaying) to add )/i);
+  return match ? match[0]+'.' : undefined;
+}
+
+function databaseQuota(text:string){
+  const sections=text.replace(/\*\*/g,'').split(/^### Free Plan behavior\s*$/im);
+  if(sections.length!==2)return;
+  const block=sections[1].split(/^#{1,3} /m)[0].replace(/\s+/g,' ');
+  const quota=block.match(/Read-only mode depends on disk usage\. The \d+(?:\.\d+)? MB database size quota does not trigger it\. The database size quota is a billing quota for your organization\./i);
+  return quota?'Free Plan behavior. '+quota[0]:undefined;
+}
+
+// Recheck cached and resumed material too, before any unvalidated excerpt
+// can be displayed on a provider outage.
+export function staleScope(url:string,text:string){
+  if(!URL.canParse(url))return true;
+  const host=new URL(url).hostname;
+  return (host==='supabase.com' && /read.only mode/i.test(text)
+      && /(?:enter read.only mode when your database size|read.only mode is triggered by the [\d,.]+ MB database size)/i.test(text))
+    || (['ai.google.dev','aistudio.google.com'].includes(host)
+      && /prepaying to add a minimum of\s*\$/i.test(text));
+}
+
 export function officialPages(topic:string,domains:string[]):Page[] {
   if(!wantsOfficial(topic)||domains.length!==1||!researchDimensions(topic).length)return [];
   const billing=/\b(?:billing units?|pricing|subscriptions?|plan requirements?|free allowances?)\b/i.test(topic);
@@ -56,7 +82,7 @@ export function officialPages(topic:string,domains:string[]):Page[] {
       if(billing&&/\bGemini API\b/i.test(topic)&&!/\b(?:model|batch|flex|priority|video|image|audio|live api)\b/i.test(topic)){
         const pages:Page[]=[
           {url:'https://ai.google.dev/gemini-api/docs/tokens',title:'Gemini API token accounting',select:meter},
-          {url:'https://ai.google.dev/gemini-api/docs/billing',title:'Gemini API billing',select:paragraph(/upgrading from the free tier to the paid tier/i)}
+          {url:'https://ai.google.dev/gemini-api/docs/billing',title:'Gemini API billing',select:upgrade}
         ];
         if(/\b(?:prices?|pricing|cost)\b/i.test(topic))pages.push({url:'https://ai.google.dev/gemini-api/docs/pricing',title:'Gemini model pricing',select:modelPrice});
         return pages;
@@ -70,7 +96,7 @@ export function officialPages(topic:string,domains:string[]):Page[] {
     case 'supabase.com':
       if(/\bfree\b/i.test(topic)&&/\bdatabase size\b/i.test(topic))
         return [{url:'https://supabase.com/docs/guides/platform/database-size',title:'Supabase database size',
-          select:text=>paragraph(/Free Plan projects enter[\s\S]*database size/i)(text.replace(/ Once in read-only mode, you have these options:[ \t]*$/gm,''))}];
+          select:databaseQuota}];
       break;
     case 'docs.github.com':
       if(/\bcommercial\b/i.test(topic))return [{url:'https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits',

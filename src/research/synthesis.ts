@@ -3,6 +3,7 @@ import type { Execution } from '../intelligence/runtime.ts';
 
 import { quantitative, matchesQuantity } from './quantity.ts';
 import { findings, type SourceRecord } from './findings.ts';
+import { staleScope } from './documents.ts';
 import { researchDimensions } from './dimensions.ts';
 import { matchesPublisher, publisherDomains, wantsOfficial } from './publishers.ts';
 
@@ -77,6 +78,8 @@ export async function synthesize(query: string, report: string, ai: AIProvider |
   const domains = wantsOfficial(query) ? publisherDomains(query) : [];
   if(wantsOfficial(query) && (!domains.length || sources.some(s=>!s.url.startsWith('https://') || !domains.some(d=>matchesPublisher(new URL(s.url).hostname,d)))))
     return 'Official-source evidence could not be validated. Request a fresh lookup for the specific publisher.';
+  if(sources.some(s=>staleScope(s.url,s.excerpt)))
+    return 'Retained evidence has outdated billing or capacity terms. Request a fresh lookup before relying on this comparison.';
   trace.sources += sources.length;
   const dimensions = researchDimensions(query);
   const unresolved=domains.length>1&&dimensions.length?'\nUnresolved comparison for '+domains.join(', ')+': '+dimensions.map(d=>d.name).join(', ')+'.':'';

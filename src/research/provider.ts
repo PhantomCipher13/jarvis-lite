@@ -6,7 +6,7 @@ import { preparePublicQuery } from "./query.ts";
 import { billingSearch, matchesPublisher, publisherDomains, scopedTopic, wantsOfficial } from "./publishers.ts";
 import { billingScope, findings } from "./findings.ts";
 import { researchDimensions } from "./dimensions.ts";
-import { officialPages } from "./documents.ts";
+import { officialPages, staleScope } from "./documents.ts";
 
 export interface ResearchProvider {
   research(query: string, retained?: {query:string;report:string}, cacheOnly?:boolean): Promise<string>;
@@ -297,11 +297,11 @@ export class TavilyResearchProvider implements ResearchProvider {
         if(!part||part.length>950||looksSensitive(part))continue;
         const excerpt=cleanText(part.replace(/\\(?=[[*])/g,'').replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/\*\*/g,''),950);
         const source:Source={url:new URL(page.url),title:page.title,excerpt,date:undefined,matches:1,score:null,answersQuantity:matchesQuantity(topic,excerpt)};
-        if(findings({id:1,title:page.title,url:page.url,excerpt},topic).length)sources.push(source);
+        if(!staleScope(page.url,excerpt)&&findings({id:1,title:page.title,url:page.url,excerpt},topic).length)sources.push(source);
         continue;
       }
       const source = readSource(result, queryTerms,topic);
-      if (!source) continue;
+      if (!source||staleScope(source.url.href,source.excerpt)) continue;
       if(wantsOfficial(topic) && source.url.protocol!=='https:')continue;
       if(wantsOfficial(topic) && /\/llms(?:-full)?\.txt$/i.test(source.url.pathname))continue;
       if (domains.length && !domains.some(domain=>matchesPublisher(source.url.hostname,domain) ||
