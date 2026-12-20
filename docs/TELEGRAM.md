@@ -1,5 +1,9 @@
 # Telegram commands for JARVIS V1.0
 
+## Nightly planning shortcut
+
+Send `/evening`, `/unfinished`, `/goals` and `/tasks open`. Review college, business, client acquisition, AI development and personal goals. Choose only real next actions. Reuse an existing ID before adding a task. Use the project field for grouping. Enter confirmed commitments only. Use tomorrow’s date and actual available window with `/today YYYY-MM-DD HH:MM-HH:MM`. Inspect the buffer and deferrals. Next morning use `/briefing` and adjust with `/replan MINUTES`. No automatic evening delivery is required.
+
 ## RC3 Android acceptance and nightly planning
 
 Use the private allowlisted chat. Fully shut down the laptop and turn off phone Wi-Fi. Use mobile data. Report elapsed time and pass, partial or fail for each check. Keep personal text, IDs and approval codes private.

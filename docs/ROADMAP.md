@@ -1,6 +1,10 @@
-# Roadmap to 18 December 2026
+# Roadmap
 
-## Current gate · 14 December
+## 20–24 December 2026
+
+Hold stable promotion. Finish [cloud acceptance](DAY1.md) and decide whether to release restricted research. Subject to approval, prove one synthetic local request in V1.1 before V1.2 routing. Stop major changes by 23 December. Reserve the two hours on 24 December for verification, rollback readiness and Antigravity handover. Defer unverified integrations. [Implementation plan](HYBRID.md).
+
+## Previous gate · 14 December
 
 RC3 is deployed. Finish owner Android acceptance, verify retained research in a real conversation, evaluate the scope guard and obtain the owner's release decision. [Acceptance ledger](V1_ACCEPTANCE.md). The date is a target, never a waiver. No local or hybrid implementation has started. After stable acceptance, evaluate an opt-in local adapter for synthetic, offline tasks. A later hybrid router would require explicit destination consent, private-context isolation, measured latency and a safe path when the laptop is off.
 

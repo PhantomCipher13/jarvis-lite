@@ -1,5 +1,9 @@
 # Inference and research
 
+## RC4 candidate
+
+The limits below are unchanged. A Tavily basic extraction uses one search reservation per publisher call, even if it requests multiple registered pages. Measure credits separately. [Extraction](https://docs.tavily.com/documentation/api-reference/endpoint/extract) · [Credit accounting](https://docs.tavily.com/documentation/api-credits). Production fallback remains off. After the separate operator and owner gates below, use `/providers on`, `/providers` and `/providers off` in the private chat. An eligible example is “How does DNS work?” Most free-form prompts are intentionally ineligible. Never manufacture a production outage to test it. [Current evidence](DAY1.md).
+
 ## RC3 operational limits
 
 Normal limits are 40 model attempts, 24,000 reserved output tokens and 10 searches per owner per UTC day. Three external operations and 24 seconds are available per update by default. An attempt starting with less than four seconds remaining requests at most 360 output tokens. An official comparison can consume two search reservations. The standalone evaluation harness uses isolated SQLite sessions. Monitor account-wide use separately.

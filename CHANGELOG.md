@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-rc.4 · local candidate · 20 December 2026
+
+- Scope supported official comparisons by publisher and dimension. Retain evidence on interruption. Check extracted tables, document identity and known superseded terms.
+- Isolate hypothetical requests from owner context through continuation and critical review. Remove unsolicited practice prompts. Restrict automatic fallback to recognized public questions.
+- Keep existing budgets, schema and deployment settings. [Acceptance and limitations](docs/DAY1.md).
+
 ## Unreleased · 14 December 2026
 
 Fixed the comparison prompt's invalid example after evidence filtering. Preserved original citations, narrowed billing scope and added five regression tests. Updated the Android checklist, optional activation gates and maintenance handover. RC3 remains the live text release. [Acceptance results](docs/V1_ACCEPTANCE.md)

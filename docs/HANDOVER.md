@@ -1,6 +1,10 @@
 # JARVIS Lite handover for Gemini in Antigravity
 
-## 14 December 2026 · current
+## 20 December 2026 · local RC4 candidate
+
+Read [Day 1](DAY1.md) before older records. Compare branch `fix/v1-bounded-comparisons` to `v1.0.0-rc.3`. The live-provider run used 4ac391e. The subsequent scope correction has offline evidence only. Hold release for hosted verification, fresh operator checks and explicit owner decisions. Preserve the restricted fallback and freeze new features during acceptance. [Next assignment](HYBRID.md).
+
+## 14 December 2026 · previous checkpoint
 
 Start with [RC3 production and patch evidence](V1_ACCEPTANCE.md), then [testing](TESTING.md). The live tag is `v1.0.0-rc.3` at `31d92fdc`. Review `git diff v1.0.0-rc.3...HEAD` on `fix/v1-comparison-acceptance`. The package version is intentionally unchanged during review. A health header alone cannot identify the patch. Match the deployed version metadata to the private rollout record.
 

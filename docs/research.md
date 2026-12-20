@@ -1,4 +1,10 @@
-# Research in the 0.2.1 candidate
+# Research
+
+## RC4 retrieval
+
+`publisherDomains` and `researchDimensions` describe the requested comparison. `retrieveEvidence` splits supported official two-publisher cases. `completePublisherCoverage` can add one scoped lookup and retains a completion marker. `officialPages` in `src/research/documents.ts` chooses up to three fixed pages per supported publisher for basic Tavily extraction. Unrecognized topics keep the search path. Never follow arbitrary links. The common limits are eight seconds and 768 KiB per lookup within the shared deadline. A changed table, incompatible scope or missing page can leave a gap.
+
+`findings` produces eligible facts. Gemini selects references, and `synthesize` verifies selectors and groups the original evidence by dimension. Decisions remain conditional. Cross-check live terms before relying on a comparison. A retained snapshot can be older than its retrieval date. Known superseded claims are blocked even when a failed synthesis would otherwise expose the old excerpt. [Day 1 findings](DAY1.md).
 
 ## Current comparison behavior
 

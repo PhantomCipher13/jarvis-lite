@@ -1,5 +1,9 @@
 # Security and privacy
 
+## RC4 review
+
+A standalone message could contain confidential text even with history removed. Leave RC3 secondary inference off. The candidate permits only whole, recognized generic English questions or greetings, requires independent consent and rebuilds a single-turn envelope. Never expand this to an arbitrary topic wildcard. Scenario detection is a relevance heuristic. Owner grants and the separate provider boundary remain mandatory. Never treat a matching link as proof of freshness. Exact extraction URL matching, untrusted-text filtering, scoped parsers and stale-term rejection reduce risk. See [known limits](DAY1.md).
+
 An official hostname establishes location only. Verify product, plan, billing unit and the cited passage separately. The model selects allowed numeric pairs. Missing or ambiguous records must never be mapped to the nearest surviving source. Do not expose production identifiers, dashboard screenshots, private transcripts, job approvals, OAuth callback arguments or D1 recovery data in release artifacts. [Current evidence](V1_ACCEPTANCE.md)
 
 Official research checks HTTPS and publisher hostnames on both retrieval and synthesis. Search passages and dates remain untrusted. Explicit `site:` choices require the operator to verify the publisher for an unfamiliar product. Context-off continuation stores a digest, section positions and control flags. A completed search whose evidence has expired needs a new owner request. Check any synthetic exports separately before sharing. [RC3 evidence](PHONE_ACCEPTANCE.md)

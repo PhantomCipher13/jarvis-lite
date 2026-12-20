@@ -1,5 +1,9 @@
 # Verification and testing
 
+## Day 1 replay
+
+Use Node 24.19.0 and the existing offline suite below. The two health/capability version assertions track RC4. The original behavior cases remain. See [evaluation record](DAY1.md). Run the synthetic live harness only with eligible private process credentials and fresh quota checks. The frozen groups are `final-core` and `final-comparisons`. Keep `final-variants` and `day1-variants` separate. Do not rescore them as unseen. The harness intercepts Telegram, uses isolated local ledgers and caps each invocation separately. Never use that isolation to bypass actual account limits. Keep raw outputs outside Git. For review, compare each link with the corresponding publisher section, tier, meter and qualifications. Preserve contradictory evidence and first attempts.
+
 ## Unreleased comparison patch
 
 Use the RC2 local command sequence below on Node 24.19.0. On Windows set JARVIS_REHEARSAL_ROOT to a short private directory outside the Git checkout if deeply nested local Wrangler paths fail. Five cases in `tests/official-comparison.test.ts` cover missing evidence IDs, altered claims, plan conditions, raw passage selection and unrelated product rates. Current total 173 tests and 18 offline fixtures. The final guard was exercised in a separate interrupted comparison. Verify the remaining scope limitations with the owner. [Scoring and limitations](V1_ACCEPTANCE.md)

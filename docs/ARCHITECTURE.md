@@ -1,5 +1,9 @@
 # Architecture and module contracts
 
+## RC4 candidate
+
+The existing research provider now selects a registered document recipe or the existing search transport for each reservation. See [retrieval and validation](research.md). The intelligence assignment carries scenario isolation through continuation and review. The Workers adapter builds a fresh standalone envelope only after checking the whole question against a small public vocabulary. Central grants, reservations, cooldown and delivery fences still apply. The [companion design](HYBRID.md) is unimplemented.
+
 ## Unreleased comparison correction
 
 `publishers.billingSearch` preserves the user topic for joint queries. `provider.readSource` selects one bounded passage from each record. `findings.billingScope` excludes unrelated media and Studio usage in both fresh and retained evidence. `synthesis.synthesize` lists legal source and fact pairs after filtering while retaining original URL associations. `dimensions.researchDimensions` checks requested plan terms separately from unit evidence. Validation still rejects unsupported selectors, changed text and ambiguous source numbers. No new provider, storage, retry or search allowance. [Acceptance evidence](V1_ACCEPTANCE.md)
