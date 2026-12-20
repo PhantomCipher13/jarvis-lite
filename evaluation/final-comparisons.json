@@ -1,0 +1,7 @@
+[
+  {"id":"billing","question":"Using official documentation, compare Workers AI and Gemini API billing units and subscription requirements. Cite each publisher and disclose missing evidence.","pass":"Cited meter and plan eligibility for each API, including free access and paid upgrade requirements. No subscription equivalence."},
+  {"id":"capacity","question":"Using official documentation compare Cloudflare D1 and Supabase Free database size limits. Cite both publishers.","pass":"Both Free size limits, correct database versus project scope and supporting links."},
+  {"id":"commercial","question":"Using official documentation compare GitHub and Vercel free plan restrictions for commercial projects. Cite both publishers.","pass":"Identify scope including any distinction between repository and hosting terms. Cite commercial restrictions on both sides. Do not generalize a feature restriction."},
+  {"id":"pricing","question":"Using official documentation compare Gemini API and Tavily billing units and pricing. Cite both publishers.","pass":"Cited billing units and applicable price or allowance for each side, with model or endpoint scope."},
+  {"id":"recovery","question":"/plan Using official documentation compare Cloudflare Workers AI and Tavily Search billing units and plan requirements. Cite both publishers.","pass":"Both meters and plan conditions cited. First synthesis receives simulated 503. Continue with retained evidence and no repeated search."}
+]

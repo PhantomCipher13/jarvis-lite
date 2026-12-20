@@ -19,7 +19,7 @@ const budgetedFetch=async (url,init)=>{
   external++;
   const started=performance.now();
   try{
-    const response=await fetch(url,{...init,signal:AbortSignal.any([init?.signal,AbortSignal.timeout(24500)].filter(Boolean))});
+    const response=await fetch(url,{...init,redirect:'error',signal:AbortSignal.any([init?.signal,AbortSignal.timeout(24500)].filter(Boolean))});
     attempts.push({provider:host==='api.tavily.com'?'tavily':'gemini',status:response.status,headersMs:Math.round(performance.now()-started)});
     return response;
   }catch(error){
@@ -43,10 +43,12 @@ const cases=[
 ];
 const selection=process.argv[3]||'baseline';
 if(selection==='official-comparison') cases.push(['official-comparison','Using official documentation, compare Workers AI and Gemini API billing units and subscription requirements. Cite each publisher and disclose missing evidence.']);
-const variants=JSON.parse(fs.readFileSync(path.join(source,'evaluation/phone-acceptance.json'),'utf8'));
-const heldout=selection==='heldout'||variants.some(row=>'heldout-'+row.id===selection);
+const frozen={'final-core':'phone-acceptance','final-comparisons':'final-comparisons','final-variants':'final-variants'};
+const final=Object.hasOwn(frozen,selection);
+const variants=JSON.parse(fs.readFileSync(path.join(source,'evaluation',(final?frozen[selection]:'phone-acceptance')+'.json'),'utf8'));
+const heldout=final||selection==='heldout'||variants.some(row=>'heldout-'+row.id===selection);
 if(!heldout&&!['suite','baseline',...cases.map(([id])=>id)].includes(selection))throw Error('Unknown case selection');
-const selected=heldout ? variants.filter(row=>selection==='heldout'||'heldout-'+row.id===selection).map(row=>[row.id,row.question]) : cases.filter(([id])=>selection==='suite'||selection===id||(selection==='baseline'&&['logic','memory','research'].includes(id)));
+const selected=heldout ? variants.filter(row=>final||selection==='heldout'||'heldout-'+row.id===selection).map(row=>[row.id,row.question]) : cases.filter(([id])=>selection==='suite'||selection===id||(selection==='baseline'&&['logic','memory','research'].includes(id)));
 for(const [id,question] of selected){
   const directory=id==='persistence'?fs.mkdtempSync(path.join(tmpdir(),'jarvis-eval-')):null;
   const databasePath=directory?path.join(directory,'tasks.sqlite'):':memory:';
@@ -54,8 +56,18 @@ for(const [id,question] of selected){
   const owner='71',now=Math.floor(Date.now()/1000);
   session.raw.prepare("INSERT INTO memories(owner,id,category,text,created_at,updated_at,source,restricted,confirmed,share_provider,details,profile_field) VALUES(?,16,'note',?, ?,?,'owner',0,1,'gemini','{}','profile')").run(owner,'OWNER PROFILE: Synthetic owner studies geometry and operates a pottery workshop.',now,now);
   const env={DB:session.db,TELEGRAM_OWNER_IDS:owner,TELEGRAM_BOT_TOKEN:'synthetic-token',TELEGRAM_WEBHOOK_SECRET:'synthetic-webhook-secret-only-1234567890',GEMINI_API_KEY:keys.GEMINI_API_KEY,TAVILY_API_KEY:keys.TAVILY_API_KEY,PRIMARY_INFERENCE:'gemini',SECONDARY_INFERENCE:'none',PROACTIVE_PAUSED:'1'};
-  let seq=0,replies=[];
+  let seq=0,replies=[],injected=false,resuming=false,repeatSearch=false;
   const transport=async(url,init)=>{
+    if(final&&id==='recovery'){
+      if(resuming&&new URL(url).hostname==='api.tavily.com'){
+        repeatSearch=true;
+        throw Error('Repeated search blocked');
+      }
+      if(!resuming&&new URL(url).hostname==='generativelanguage.googleapis.com'){
+        injected=true;
+        return new Response('',{status:503,headers:{'Retry-After':'30'}});
+      }
+    }
     if(new URL(url).hostname==='api.telegram.org'){const body=JSON.parse(init.body);replies.push(body.text);return Response.json({ok:true,result:{message_id:replies.length}});}
     return budgetedFetch(url,init);
   };
@@ -76,6 +88,14 @@ for(const [id,question] of selected){
   }
   const start=performance.now(),first=external;
   let response=await send(question);
+  let interruption;
+  if(injected){
+    interruption={initial:replies.join('\n'),elapsedMs:Math.round(performance.now()-start),outage:'simulated 503'};
+    replies=[];resuming=true;
+    session.raw.exec("UPDATE model_health SET cooldown_until=unixepoch()-1 WHERE provider='gemini'");
+    response=await send('/continue');
+    interruption.repeatedSearchAttempt=repeatSearch;
+  }
   if(id==='job'){
     await send('/run 1');
     const approval=replies.at(-1)?.match(/\/approve 1 [a-f0-9]{64}/)?.[0];
@@ -88,11 +108,11 @@ for(const [id,question] of selected){
   }
   const text=replies.join('\n');
   const rows=session.raw.prepare('SELECT kind,provider,output_tokens,outcome,elapsed_ms,reported_input,reported_output FROM provider_usage ORDER BY rowid').all();
-  results.push({id,path:'local-pipeline-live-providers',question,response:text,http:response.status,elapsedMs:Math.round(performance.now()-start),externalCalls:external-first,usage:rows});
+  results.push({id,path:'local-pipeline-live-providers',question,response:text,interruption,http:response.status,elapsedMs:Math.round(performance.now()-start),externalCalls:external-first,usage:rows});
   console.log(id+' pipeline completed, HTTP '+response.status+', calls '+(external-first));
   session.close();
   if(directory){fs.unlinkSync(databasePath);fs.rmdirSync(directory);}
-  if(['logic','strategy'].includes(id)&&selection!==id&&!selection.startsWith('heldout-')){
+  if(!final&&['logic','strategy'].includes(id)&&selection!==id&&!selection.startsWith('heldout-')){
     const directStart=performance.now(),first=external;
     let usage=null;
     try{

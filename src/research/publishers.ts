@@ -21,6 +21,23 @@ export function matchesPublisher(host:string,domain:string) {
   return host===domain || (domain==='ai.google.dev' && host==='aistudio.google.com');
 }
 
+// Keep the original public objective for validation. Only narrow the outbound search.
+export function scopedTopic(topic:string,domain:string) {
+  const peers=publisherDomains(topic);
+  if(peers.length!==2 || !peers.includes(domain) || !wantsOfficial(topic))return;
+  const other=publishers.find(([,host])=>host!==domain && peers.includes(host));
+  if(!other)return;
+  const subject=topic.replace(new RegExp(other[0].source,'gi'),' ').replace(/\b(?:compare|versus|vs|and|using official documentation)\b/gi,' ')
+    .replace(/\bcite (?:each|both) publishers?[^.]*\.?/gi,' ').replace(/\s+/g,' ').trim();
+  const terms:string[]=[];
+  if(/\b(?:pricing|billing units?|subscription requirements?)\b/i.test(topic)){
+    if(domain==='ai.google.dev')terms.push('API cost input and output tokens free tier upgrade billing account');
+    if(domain==='docs.tavily.com')terms.push('Search API credits basic advanced free plan');
+    if(domain==='developers.cloudflare.com' && /\bWorkers AI\b/i.test(topic))terms.push('pricing neurons free allocation paid plan');
+  }
+  return (subject+' '+terms.join(' ')).trim().slice(0,400);
+}
+
 export function billingSearch(topic:string,domains:string[]) {
   if(!wantsOfficial(topic)||!/\b(?:billing units?|subscription requirements?)\b/i.test(topic))return;
   // Preserve the other product and any requested model or plan in a joint search.

@@ -3,7 +3,7 @@ import { DAY_LIMIT, DEFAULT_MODEL, MINUTE_LIMIT, owners, type Env } from './conf
 import { Repository } from './memory/repository.ts';
 import { ExecutionBudget, limits } from './intelligence/budget.ts';
 import { capabilities, VERSION } from './intelligence/runtime.ts';
-import { completePublisherCoverage, evidence, synthesize } from './research/synthesis.ts';
+import { retrieveEvidence, evidence, synthesize } from './research/synthesis.ts';
 import { ResearchCache } from './research/cache.ts';
 import { ModelRegistry } from './providers/registry.ts';
 import { TavilyResearchProvider } from './research/provider.ts';
@@ -111,7 +111,7 @@ async function processMessage(msg: InboundMessage, env: Env, fetcher: typeof fet
               ? retained.report : undefined;
             const cached = saved ?? await cache.get(msg.owner, query, policy.cacheSeconds);
             if(!cached && cacheOnly)throw new ProviderError('The earlier search completed, but its evidence is no longer available. Start a new /plan with the public topic to authorize a fresh search.');
-            const report = cached || await completePublisherCoverage(query,await search.research(query),topic=>search.research(topic));
+            const report = cached || await retrieveEvidence(query,topic=>search.research(topic));
             if(cached)budget.trace.cached=true;
             else await cache.put(msg.owner, query, report, policy.cacheSeconds);
             if(report.length<=6000&&evidence(report).length)budget.trace.researchRecord={query,report};

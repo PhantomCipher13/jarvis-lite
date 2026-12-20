@@ -3,8 +3,9 @@ import { ProviderError } from "../providers/types.ts";
 import { looksSensitive } from "../security/input.ts";
 import { matchesQuantity, quantitative, tablePassage } from "./quantity.ts";
 import { preparePublicQuery } from "./query.ts";
-import { billingSearch, matchesPublisher, publisherDomains, wantsOfficial } from "./publishers.ts";
-import { billingScope } from "./findings.ts";
+import { billingSearch, matchesPublisher, publisherDomains, scopedTopic, wantsOfficial } from "./publishers.ts";
+import { billingScope, findings } from "./findings.ts";
+import { researchDimensions } from "./dimensions.ts";
 
 export interface ResearchProvider {
   research(query: string, retained?: {query:string;report:string}, cacheOnly?:boolean): Promise<string>;
@@ -60,6 +61,27 @@ function matchTerm(word: string): string {
   return word.length > 4 && /[^s]s$/.test(word) ? word.slice(0, -1) : word;
 }
 
+// Prefer complete paragraphs that actually address a requested dimension. No table
+// flattening or fragment concatenation. Selection never turns a snippet into a quote.
+function comparisonPassage(raw:string,topic:string,initial:string,title:string,url:URL) {
+  const dimensions=researchDimensions(topic);
+  if(!dimensions.length||!raw)return initial;
+  const score=(excerpt:string)=>{
+    const facts=findings({id:1,title,url:url.href,excerpt},topic);
+    if(!facts.length)return -1;
+    return dimensions.filter(d=>facts.some(f=>d.pattern.test(f))).length;
+  };
+  let best=initial,weight=score(initial);
+  for(const part of raw.split(/\n\s*\n/).slice(0,100)){
+    if(part.length>850||part.includes('|')||!/[.!]\s*$/.test(part)||looksSensitive(part))continue;
+    const plain=cleanText(part.replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/\*\*/g,''),651);
+    if(!plain||plain.length>650||looksSensitive(plain))continue;
+    const quality=score(plain);
+    if(quality>weight){best=plain;weight=quality;}
+  }
+  return best;
+}
+
 function readSource(value: unknown, queryTerms: Set<string>, topic:string): Source | undefined {
   if (!isRecord(value) || typeof value.url !== "string" || value.url.length > 500) return;
   let url: URL;
@@ -94,6 +116,7 @@ function readSource(value: unknown, queryTerms: Set<string>, topic:string): Sour
       && (!/\bfree\b/i.test(topic) || /\bfree\b/i.test(p)) && /[.!?]\s*$/.test(p));
     if (paragraph && !looksSensitive(paragraph)) excerpt = cleanText(paragraph,650);
   }
+  if(wantsOfficial(topic)&&!numeric)excerpt=comparisonPassage(raw,topic,excerpt,title,url);
   if (looksSensitive(excerpt) || !billingScope(topic,excerpt)) return;
   if (!title || !excerpt) return;
   const timestamp = typeof value.published_date === "string" ? Date.parse(value.published_date) : NaN;
@@ -134,14 +157,28 @@ function rankSources(sources: Source[], constrained: boolean, topic:string): Sou
     || b.matches - a.matches || (b.score ?? 0) - (a.score ?? 0));
   const seenLinks = new Set<string>();
   const seenPassages = new Set<string>();
-  return ranked.filter(source => {
+  const unique=ranked.filter(source => {
     const key = sourceIdentity(source.url);
     const passage = source.excerpt.toLowerCase().replace(/[^\p{L}\d]+/gu, " ").trim();
     if (seenLinks.has(key) || seenPassages.has(passage)) return false;
     seenLinks.add(key);
     seenPassages.add(passage);
     return true;
-  }).slice(0, 3);
+  });
+  const dimensions=constrained?researchDimensions(topic):[];
+  if(!dimensions.length)return unique.slice(0,3);
+  // With three slots, prefer new evidence over another copy of an already covered term.
+  const missing=new Set(dimensions);
+  const choices=unique.map(s=>({s,facts:findings({...s,id:1,url:s.url.href},topic)}));
+  const picked:Source[]=[];
+  while(choices.length && picked.length<3){
+    const coverage=(facts:string[])=>[...missing].filter(d=>facts.some(f=>d.pattern.test(f)));
+    choices.sort((a,b)=>coverage(b.facts).length-coverage(a.facts).length||Number(!!b.facts.length)-Number(!!a.facts.length));
+    const next=choices.shift()!;
+    picked.push(next.s);
+    coverage(next.facts).forEach(d=>missing.delete(d));
+  }
+  return picked;
 }
 
 // Compare only like units. Distinct plans and publication dates can explain different figures.
@@ -236,14 +273,14 @@ export class TavilyResearchProvider implements ResearchProvider {
       maxResponseBytes: 768 * 1024,
       body: {
         query: !domains.length && known.length===1 && known[0]==='developers.cloudflare.com' && topic.length<350 && /\b(?:quotas?|limits?|pricing)\b/i.test(topic)
-          ? focused+' site:developers.cloudflare.com' : billingSearch(topic,domains) ?? focused,
+          ? focused+' site:developers.cloudflare.com' : (filter?scopedTopic(topic,domains[0]):undefined) ?? billingSearch(topic,domains) ?? focused,
         ...(domains.length ? { include_domains: domains.includes('ai.google.dev') ? [...domains,'aistudio.google.com'] : domains } : {}),
         search_depth: "basic",
         auto_parameters: false,
         max_results: 5,
         include_published_date: true,
         include_answer: false,
-        include_raw_content: numeric || (wantsOfficial(topic) && /\b(?:billing units?|subscription requirements?)\b/i.test(topic)) ? "markdown" : false,
+        include_raw_content: numeric || (wantsOfficial(topic) && (researchDimensions(topic).length || /\b(?:billing units?|subscription requirements?)\b/i.test(topic))) ? "markdown" : false,
       },
     });
     if (!isRecord(data) || !Array.isArray(data.results)) throw new ProviderError("Search returned an unreadable result.");

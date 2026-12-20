@@ -1,0 +1,4 @@
+[
+  {"id":"commercial-hosting","question":"Compare GitHub Pages versus Vercel Hobby for commercial hosting using official documentation. Cite plan restrictions.","pass":"Both hosting policies cited, limited to the relevant products."},
+  {"id":"free-allowance","question":"Compare the free allowances of Workers AI and Tavily Search using official documentation. Give units and reset periods.","pass":"Correct daily and monthly units and scope with two publisher links."}
+]
