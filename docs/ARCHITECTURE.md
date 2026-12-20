@@ -1,5 +1,7 @@
 # Architecture and module contracts
 
+The post-RC4 orchestrator can prove a narrow English exclusion from two matched premises before inference. The advice validator screens common invented collection dates. The Windows benchmark in `scripts/local-feasibility.mjs` runs outside the Worker. It has no access path to application records or tools. [Trial procedure](HYBRID.md)
+
 ## RC4 candidate
 
 The existing research provider now selects a registered document recipe or the existing search transport for each reservation. See [retrieval and validation](research.md). The intelligence assignment carries scenario isolation through continuation and review. The Workers adapter builds a fresh standalone envelope only after checking the whole question against a small public vocabulary. Central grants, reservations, cooldown and delivery fences still apply. The [companion design](HYBRID.md) is unimplemented.

@@ -1,5 +1,23 @@
 # Day 1 cloud release decision · 20 December 2026
 
+## Closure retest · restricted trial pending
+
+Local RC4 `6ca7f04b` matches its tag. The exact branch and tag were absent on the remote and there was no push workflow for this SHA at the closure check. RC3 still reported healthy and the Telegram queue was empty. Wrangler authentication failed. Preserve the release gates below.
+
+The original 11/17 and 12/21 scores stand. The retest used five previously seen prompts with the local handler, synthetic data, intercepted Telegram and isolated SQLite. Engineering review graded each case. No production request or owner score is represented.
+
+| Source | Case | ms | Review |
+|---|---|---:|---|
+| Tagged RC4 | Billing | 3446 | Partial. Correct units and account link. No fixed prepayment claim. Additional payment setup was omitted. |
+| Tagged RC4 | Capacity | 3733 | Partial. D1 excerpt only. Disclosed missing Supabase evidence and did not repeat the obsolete trigger. |
+| Tagged RC4 | Pricing | 8649 | Complete for the cited Gemini model and Tavily search endpoints. |
+| Follow-up 6f6970f | Logic | 48 | Complete. Both premises and the supported conclusion without model inference. |
+| Follow-up 6f6970f | Strategy | 10613 | Complete. Feasible allocation and tradeoff in 65 words without unsupported payment timing. |
+
+Ten successful live HTTP requests included six basic Tavily extractions and four Gemini calls. Gemini reported 2168 input and 268 output tokens. No paid service or Workers AI request was used. The account meter remained at 43/1000, zero pay-as-you-go. Actual incremental credits remain unresolved. The median across these five separate retests was 3733 ms. No claims of overall score improvement.
+
+The follow-up is on `fix/v1-rc4-reasoning`, outside the RC4 tag. The package version is unchanged. Verify source by SHA. The narrow English proof rule requires matching nouns and predicates. Other deductions continue through normal routing. Payment phrase checks cover common unsupported timing claims and cannot validate arbitrary prose. No database change. Separate authorization is necessary to deploy the follow-up.
+
 **Hold stable release.** The RC4 candidate is local. Production still answered as RC3. Consider only a restricted research trial after the gates below. Treat comparisons as leads requiring a publisher check. No general guarantee of freshness or complete cross-product coverage.
 
 ## Checkpoints

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased after RC4
+
+Constrain direct two-premise deductions and unsupported payment timing. Expand private-input fallback regressions. Prepare a synthetic Windows loopback benchmark with fixed model digests, response bounds and aggregate resource sampling. [Retest and limits](docs/DAY1.md).
+
 ## 1.0.0-rc.4 · local candidate · 20 December 2026
 
 - Scope supported official comparisons by publisher and dimension. Retain evidence on interruption. Check extracted tables, document identity and known superseded terms.

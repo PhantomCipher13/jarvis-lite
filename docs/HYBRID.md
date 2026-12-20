@@ -4,6 +4,32 @@ Design only, 20 December 2026. Start after stable core acceptance and owner appr
 
 ## Laptop readiness
 
+### Operator procedure for the first trial
+
+Installation and model download require prior approval. No local provider is part of RC4. Use a Windows user session with normal development applications still open. Confirm local memory pressure and paging in Task Manager. Record only aggregate values. The benchmark has no pull or install action.
+
+1. Obtain the stable Windows installer from [Ollama](https://ollama.com/download/windows). Check the Windows signature and publisher before execution. Follow [Windows setup](https://docs.ollama.com/windows). Use a per-user install. Do not grant network exposure. Quit the tray service and check that port 11434 has no existing listener. Do not terminate an unrelated service.
+2. Set the following process environment in PowerShell before launching a dedicated server. Keep the tray service closed. Use the same first three lines in a second PowerShell for the test. Verify the listener with `netstat.exe -ano -p tcp` and check the server's cloud-disabled startup status privately. Stop for a wildcard or LAN listener, extra origins or an unidentified service. Do not publish logs. Preserve the loopback and cloud-disabled settings for any later startup.
+
+```powershell
+$env:OLLAMA_HOST='127.0.0.1:11434'
+$env:OLLAMA_NO_CLOUD='1'
+$env:OLLAMA_NUM_PARALLEL='1'
+ollama serve
+```
+
+3. Only after approval for 0.5B, run the following from the repository root in the second shell. The script checks the official manifest digest and an empty resident model list. A tag change requires independent review. It never unloads unrelated models.
+
+```powershell
+ollama pull qwen2.5:0.5b
+node scripts/local-feasibility.mjs qwen2.5:0.5b --approved-synthetic
+ollama ps
+ollama stop qwen2.5:0.5b
+```
+
+4. Close the dedicated server after the trial. Use an empty resident set to measure initial loading, followed by seven warm requests. The script records local first content latency, reported model load and output rate, sampled aggregate Ollama working set, system CPU, low available memory and reported VRAM. Summed process working sets can double-count shared pages and miss short spikes. An unloaded model can still be in the OS file cache. Record disk paging separately. [Chat API](https://docs.ollama.com/api/chat)
+5. Proposed feasibility gate for a synthetic adapter only. Require all eight responses within the 30 second per-request and 180 second total deadlines, both JSON schemas valid, both basic inference cases correct, at least six exact grades and adequate memory without sustained paging. Report both language grades separately. One question per language cannot establish fluency. No production routing follows automatically. The script uses conservative available-memory guards of 3 GiB for 0.5B, 5 GiB for 1.5B and stops below 1.5 GiB during sampling. These are local trial choices, not manufacturer requirements. Consider 1.5B only with sufficient free memory, a reason to compare and download approval.
+
 Keep device inventory private. The initial inspection supports a small CPU-first trial only. Integrated graphics do not establish dedicated VRAM or supported acceleration. No common inference runner was detected in standard locations. Custom installations remain possible.
 
 Repeat before choosing a model. In Task Manager → Performance check available RAM, CPU and GPU dedicated versus shared memory. Check free space on the intended install drive. These PowerShell checks omit account and machine identifiers. CIM was inaccessible during the first inspection.

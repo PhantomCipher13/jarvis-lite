@@ -1,5 +1,7 @@
 # JARVIS development contract
 
+Distinguish the immutable RC4 tag from the [closure retests](docs/DAY1.md). Run only the offline benchmark self-check without installation approval. Keep the [synthetic feasibility gate](docs/HYBRID.md) separate from provider integration.
+
 Read [Day 1 evidence and release gates](docs/DAY1.md) first. Keep RC3 production separate from RC4 local results. Check citations against current publisher text, including retained material. A successful HTTP request and a matching source ID cannot establish current terms. Preserve the closed secondary-provider envelope. No local implementation before separate approval.
 
 Read [the RC3 acceptance record](docs/V1_ACCEPTANCE.md) before any release work. Keep the deployed tag separate from the comparison patch. Preserve sparse evidence IDs on continuation and test invalid selectors, incomplete publisher coverage and out-of-scope pricing. Never score a repeated question as an unseen success.

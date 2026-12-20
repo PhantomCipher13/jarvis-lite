@@ -1,5 +1,7 @@
 # JARVIS Lite handover for Gemini in Antigravity
 
+Start with [closure results](DAY1.md). RC4 at `6ca7f04b` and the reasoning follow-up at `6f6970f` are distinct. Publish and verify the approved SHA. Keep Workers AI off RC3. The [local benchmark](HYBRID.md) is ready for an approved trial. No local adapter or companion was implemented. Preserve the existing rollback version and D1 data.
+
 ## 20 December 2026 · local RC4 candidate
 
 Read [Day 1](DAY1.md) before older records. Compare branch `fix/v1-bounded-comparisons` to `v1.0.0-rc.3`. The live-provider run used 4ac391e. The subsequent scope correction has offline evidence only. Hold release for hosted verification, fresh operator checks and explicit owner decisions. Preserve the restricted fallback and freeze new features during acceptance. [Next assignment](HYBRID.md).

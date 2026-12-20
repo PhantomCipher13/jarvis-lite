@@ -1,5 +1,7 @@
 # Roadmap
 
+Closure priority is the restricted RC4 decision and a separately approved 0.5B [feasibility test](HYBRID.md). Only a passing measured trial permits a synthetic adapter prototype. Defer hybrid routing, private records and secondary activation to their respective security and consent gates.
+
 ## 20–24 December 2026
 
 Hold stable promotion. Finish [cloud acceptance](DAY1.md) and decide whether to release restricted research. Subject to approval, prove one synthetic local request in V1.1 before V1.2 routing. Stop major changes by 23 December. Reserve the two hours on 24 December for verification, rollback readiness and Antigravity handover. Defer unverified integrations. [Implementation plan](HYBRID.md).
