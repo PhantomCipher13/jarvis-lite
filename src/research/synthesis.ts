@@ -125,8 +125,16 @@ export async function synthesize(query: string, report: string, ai: AIProvider |
     const missing = domains.filter(d=>!sources.some(s=>selected.some(f=>f.source===s.id) && matchesPublisher(new URL(s.url).hostname,d)));
     let coverageComplete=missing.length===0&&!comparison;
     trace.validatedFindings = [...claims, ...sources.filter(s=>cited.has(s.id)).map(s=>'['+s.id+'] '+s.url)];
+    const displayed=new Set<string>();
     const grouped=dimensions.map(d=>{
-      const matching=selected.filter(s=>d.pattern.test(s.fact)).map(s=>s.line);
+      const matching=selected.filter(s=>d.pattern.test(s.fact)).map(s=>{
+        if(domains.length<2)return s.line;
+        const domain=domains.find(host=>sources.some(r=>r.id===s.source&&matchesPublisher(new URL(r.url).hostname,host)));
+        const label=(domain??'Source')+' · ';
+        if(displayed.has(s.line))return label+'See the finding above ['+s.source+'].';
+        displayed.add(s.line);
+        return label+s.line;
+      });
       const uncovered=domains.length>1 ? domains.filter(domain=>!selected.some(f=>d.pattern.test(f.fact) && sources.some(s=>s.id===f.source && matchesPublisher(new URL(s.url).hostname,domain)))) : [];
       if(!matching.length||uncovered.length)coverageComplete=false;
       return d.name+'\n'+(matching.length?matching.join('\n'):'Insufficient retrieved evidence for this dimension.')

@@ -55,7 +55,7 @@ export const knowledge: readonly Entry[] = [
   { name: 'Financial literacy', signal: /savings|loan|cash flow|debt|margin|fixed cost|break.even|budget|revenue|runway/i,
     instruction: 'Distinguish cash from profit and fixed from variable costs. Calculate from the supplied amounts, show units and state which expenses are missing.' },
   { name: 'Learning and problem-solving', signal: /learn|study|exam|practice|teach|algorithm|revise|revision|homework/i,
-    instruction: 'Start with a worked example matched to prior knowledge. Ask the learner to solve a nearby variation from memory and diagnose any error.' },
+    instruction: 'Use a worked example when useful. If the user requests practice, match the exercise to their objective and prior knowledge.' },
 ];
 
 const specialists: Record<Mode, string> = {
@@ -67,7 +67,7 @@ const specialists: Record<Mode, string> = {
   business: 'Use the buyer’s problem, willingness to pay, cost and delivery capacity to assess the plan. Propose a small demand test before scaling.',
   technical: 'Start with the stated environment and constraints. Compare concrete alternatives, likely failure modes, and a cheap way to verify the choice.',
   alignment: 'Use authorized goals and constraints as context. If a proposed activity competes with them, name the trade-off and suggest a choice or the idea vault. Treat rest, exercise, family and intentional recreation as legitimate priorities. Ask when priorities are unknown.',
-  learning: 'Teach one usable concept at the learner’s level with a short example and a practice question. Check understanding before adding complexity.',
+  learning: 'Explain the requested concept at the learner’s level. Include a practice question only if explicitly requested.',
   memory: 'Distinguish confirmed facts from inferred preferences. Explain how to retrieve, correct or save information using the supported controls. An advisory response cannot write memory.',
 };
 

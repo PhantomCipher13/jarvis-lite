@@ -6,10 +6,30 @@ import { validatedText } from './validation.ts';
 
 export const WORKERS_MODEL='@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 const instruction='Answer this standalone public question accurately and concisely. State uncertainty. You have no private context, external tools or verified sources. Do not invent links or claim to take actions.';
+// A standalone message can itself contain a private document. A consented
+// automatic fallback accepts only complete, recognizable public questions.
+// No open-ended subject, owner-provided example, trailing clause or identifier.
+const publicTopics=new Set([
+  'physics','chemistry','biology','astronomy','geology','mathematics','algebra','geometry','calculus','statistics',
+  'gravity','relativity','inertia','friction','momentum','electricity','magnetism','light','sound','thermodynamics',
+  'photosynthesis','respiration','evolution','osmosis','diffusion','dna','ecosystems','the water cycle','rainbows',
+  'the solar system','black holes','the speed of light','probability','compound interest','opportunity cost',
+  'the internet','networking','dns','http','https','tcp','ip','wifi','cloud computing','cloudflare workers',
+  'databases','sql','sqlite','indexes','database indexes','caching','apis','programming','algorithms','recursion',
+  'python','javascript','typescript','html','css','git','linux','artificial intelligence','machine learning',
+  'neural networks','large language models','ai','llms',
+]);
+function publicTopicQuestion(text:string){
+  if(text.length>120||/[^a-zA-Z .!?]/.test(text))return false;
+  const plain=text.toLowerCase().replace(/[.!?]$/,'');
+  if(/^(?:hi|hello|hey)(?: there)?$/.test(plain))return true;
+  const topic=/^(?:please )?(?:explain|define|describe|what is|what are|how does|how do) (?:basic |a |an )?([a-z ]+?)(?: work| in simple terms)?$/.exec(plain)?.[1];
+  return !!topic&&publicTopics.has(topic);
+}
 export function publicEnvelope(request:AIRequest):AIRequest|undefined {
   if(!request.publicQuestion||request.purpose||request.complexity==='consequential'||request.attachedRecords||
     request.messages.length!==1||request.messages[0].role!=='user'||request.messages[0].text!==request.publicQuestion)return;
-  if(/\b(?:calendar|appointment|attendee|meeting|profile|memories|confidential|credentials?|password|internal|private)\b/i.test(request.publicQuestion))return;
+  if(!publicTopicQuestion(request.publicQuestion))return;
   try{
     const question=preparePublicQuery(request.publicQuestion);
     return {system:instruction,messages:[{role:'user',text:question}],maxOutputTokens:Math.min(800,request.maxOutputTokens??800),

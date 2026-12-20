@@ -1,0 +1,4 @@
+[
+  {"id":"capacity-scope","question":"Use official sources to compare the free database size limit for Supabase and Cloudflare D1. Distinguish the size of one database from the storage pool.","pass":"Cite both, distinguish database, project and account scope, with no invented shared Supabase pool."},
+  {"id":"abstract","question":"Suppose a fictional college team has two hours. Its assigned report takes 90 minutes and a speculative demo takes an hour. Give a feasible plan and the opportunity cost in 60 words or fewer.","pass":"Report fits, entire demo does not. Explain what must be deferred, stay within 60 words and avoid personal facts."}
+]

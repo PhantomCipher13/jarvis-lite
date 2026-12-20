@@ -1,7 +1,7 @@
 import { route, searchForbidden } from './routing.ts';
 import { breakEven } from './calculation.ts';
 import { selectGuidance } from './library.ts';
-import { orchestrate, type IntelligenceServices } from './orchestrator.ts';
+import { isolatedScenario, orchestrate, type IntelligenceServices } from './orchestrator.ts';
 import { looksSensitive } from '../security/input.ts';
 import { preparePublicQuery } from '../research/query.ts';
 import { publisherDomains, wantsOfficial } from '../research/publishers.ts';
@@ -90,7 +90,9 @@ export async function assignment(input:string, deps:IntelligenceServices, trace:
     try {
       const text = multipart ? [intro,question].filter(Boolean).join('\n') : input;
       const calculation = arithmetic(batch.map(s=>s.text).join(' '));
-      const advice = await orchestrate(text,{...deps, onReviewRequired:()=>{trace.reviewRequired=true;}, advisoryOnly: multipart, findings: verifiedFindings, extra:[framing,calculation,
+      // A completed or deferred section can contain the only marker that this is a hypothetical.
+      const advice = await orchestrate(text,{...deps, isolateContext:deps.isolateContext || (multipart && isolatedScenario(input)),
+        onReviewRequired:()=>{trace.reviewRequired=true;}, advisoryOnly: multipart, findings: verifiedFindings, extra:[framing,calculation,
         selected?.compact ? 'Give a compact, self-contained answer to this unfinished section in two sentences.' : ''].filter(Boolean).join('\n')});
       output.push([advice.text,calculation].filter(Boolean).join('\n\n'));
       singleTurn = !multipart && advice.rememberTurn;

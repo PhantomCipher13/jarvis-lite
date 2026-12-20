@@ -6,6 +6,7 @@ import { preparePublicQuery } from "./query.ts";
 import { billingSearch, matchesPublisher, publisherDomains, scopedTopic, wantsOfficial } from "./publishers.ts";
 import { billingScope, findings } from "./findings.ts";
 import { researchDimensions } from "./dimensions.ts";
+import { officialPages } from "./documents.ts";
 
 export interface ResearchProvider {
   research(query: string, retained?: {query:string;report:string}, cacheOnly?:boolean): Promise<string>;
@@ -265,13 +266,14 @@ export class TavilyResearchProvider implements ResearchProvider {
     const queryTerms = new Set((topic.toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) ?? []).filter(term => !stop.has(term)));
     const numeric = quantitative(topic);
     const focused = numeric ? topic.replace(/^(?:what is |the current )+/i,"").replace(/row[- ]read\b/gi,"rows read").replace(/\s*(?:[?!.]\s*)?(?:cite the source[.!]?)$/i,"").trim() : topic;
+    const pages=officialPages(topic,domains);
     const data = await postJson(this.fetcher, {
       service: "Tavily",
-      endpoint: "https://api.tavily.com/search",
+      endpoint: pages.length?"https://api.tavily.com/extract":"https://api.tavily.com/search",
       headers: { Authorization: "Bearer " + this.apiKey },
       timeoutMs: 8000,
       maxResponseBytes: 768 * 1024,
-      body: {
+      body: pages.length ? {urls:pages.map(p=>p.url),extract_depth:'basic',format:'markdown',timeout:7} : {
         query: !domains.length && known.length===1 && known[0]==='developers.cloudflare.com' && topic.length<350 && /\b(?:quotas?|limits?|pricing)\b/i.test(topic)
           ? focused+' site:developers.cloudflare.com' : (filter?scopedTopic(topic,domains[0]):undefined) ?? billingSearch(topic,domains) ?? focused,
         ...(domains.length ? { include_domains: domains.includes('ai.google.dev') ? [...domains,'aistudio.google.com'] : domains } : {}),
@@ -287,6 +289,17 @@ export class TavilyResearchProvider implements ResearchProvider {
 
     const sources: Source[] = [];
     for (const result of data.results.slice(0, 5)) {
+      if(pages.length){
+        if(!isRecord(result)||typeof result.raw_content!=='string'||result.raw_content.length>160000)continue;
+        const page=pages.find(p=>p.url===result.url);
+        if(!page||sources.some(s=>s.url.href===page.url))continue;
+        const part=page.select(result.raw_content.replace(/\r\n/g,'\n'));
+        if(!part||part.length>950||looksSensitive(part))continue;
+        const excerpt=cleanText(part.replace(/\\(?=[[*])/g,'').replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/\*\*/g,''),950);
+        const source:Source={url:new URL(page.url),title:page.title,excerpt,date:undefined,matches:1,score:null,answersQuantity:matchesQuantity(topic,excerpt)};
+        if(findings({id:1,title:page.title,url:page.url,excerpt},topic).length)sources.push(source);
+        continue;
+      }
       const source = readSource(result, queryTerms,topic);
       if (!source) continue;
       if(wantsOfficial(topic) && source.url.protocol!=='https:')continue;
@@ -297,14 +310,14 @@ export class TavilyResearchProvider implements ResearchProvider {
     }
     const selected = rankSources(sources, domains.length>0,topic);
     if (!selected.length) return "I found no usable sources for this query. Try a narrower question or the publisher’s domain.";
-    const findings = selected.map((s, i) => {
+    const passages = selected.map((s, i) => {
       const date = s.date ? " · source date " + s.date + " (estimated)" : "";
       return "[" + (i + 1) + "] " + s.title + date + "\n“" + s.excerpt + "”\n" + s.url.href;
     });
     const date = new Date().toISOString().slice(0, 10);
     return [
       "Web excerpts retrieved " + date + " UTC",
-      ...findings,
+      ...passages,
       compareEligibility(selected) || compareFigures(selected),
       (selected.length === 1 ? "Only one relevant source was retrieved. " : "These excerpts may omit qualifications. ") + readingSuggestion(query, selected.length),
     ].filter(Boolean).join("\n\n");

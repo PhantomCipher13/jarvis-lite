@@ -20,7 +20,8 @@ const budgetedFetch=async (url,init)=>{
   const started=performance.now();
   try{
     const response=await fetch(url,{...init,redirect:'error',signal:AbortSignal.any([init?.signal,AbortSignal.timeout(24500)].filter(Boolean))});
-    attempts.push({provider:host==='api.tavily.com'?'tavily':'gemini',status:response.status,headersMs:Math.round(performance.now()-started)});
+    const endpoint=host==='api.tavily.com'?new URL(url).pathname:undefined;
+    attempts.push({provider:host==='api.tavily.com'?'tavily':'gemini',endpoint,status:response.status,headersMs:Math.round(performance.now()-started)});
     return response;
   }catch(error){
     attempts.push({provider:host==='api.tavily.com'?'tavily':'gemini',status:'transport-or-timeout',headersMs:Math.round(performance.now()-started)});
@@ -43,7 +44,7 @@ const cases=[
 ];
 const selection=process.argv[3]||'baseline';
 if(selection==='official-comparison') cases.push(['official-comparison','Using official documentation, compare Workers AI and Gemini API billing units and subscription requirements. Cite each publisher and disclose missing evidence.']);
-const frozen={'final-core':'phone-acceptance','final-comparisons':'final-comparisons','final-variants':'final-variants'};
+const frozen={'final-core':'phone-acceptance','final-comparisons':'final-comparisons','final-variants':'final-variants','day1-variants':'day1-variants'};
 const final=Object.hasOwn(frozen,selection);
 const variants=JSON.parse(fs.readFileSync(path.join(source,'evaluation',(final?frozen[selection]:'phone-acceptance')+'.json'),'utf8'));
 const heldout=final||selection==='heldout'||variants.some(row=>'heldout-'+row.id===selection);

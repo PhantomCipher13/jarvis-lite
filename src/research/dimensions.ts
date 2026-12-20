@@ -13,7 +13,12 @@ const dimensions = [
 
 export function researchDimensions(query:string){
   if(!/\b(?:compar\w*|versus|vs|trade.?offs?|investigat\w*)\b/i.test(query))return [];
-  return dimensions.filter(d=>('requested' in d ? d.requested : d.pattern).test(query)).slice(0,6).map(d=>{
+  return dimensions.filter(d=>('requested' in d ? d.requested : d.pattern).test(
+    d.name==='Deployment'?query.replace(/\bcommercial hosting\b/gi,''):query)).slice(0,6).map(d=>{
+    if(d.name==='Plan eligibility'&&/\bcommercial\b/i.test(query))
+      return {...d,pattern:/\b(?:free (?:hobby plan|plan|web-hosting service)|paid plan|plan restrictions?)\b/i};
+    if(d.name==='Plan eligibility'&&/\bplan requirements?\b/i.test(query))
+      return {...d,pattern:/\b(?:paid plan|billing account|credit card|free plan|free:\s*[\d,]+ credits\/month)\b/i};
     // A model-specific Free tier exception does not establish the subscription requirements.
     if(d.name==='Plan eligibility' && /\bsubscription requirements?\b/i.test(query))
       return {...d,pattern:/\b(?:subscription|subscribe|paid plan|billing (?:account|method)|credit card|prepay)\b/i};
