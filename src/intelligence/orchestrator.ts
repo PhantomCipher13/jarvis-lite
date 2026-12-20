@@ -7,7 +7,7 @@ import { decisionGuide } from '../agent/assistant.ts';
 import { breakEven, calculate } from './calculation.ts';
 import { route, teachingRequested, type Mode } from './routing.ts';
 import { fieldFor } from '../memory/profile.ts';
-import { checkedAdvice, evidenceDiscipline } from './evidence.ts';
+import { checkedAdvice, evidenceDiscipline, exclusionProof } from './evidence.ts';
 import { selectGuidance } from './library.ts';
 
 export interface IntelligenceServices {
@@ -80,6 +80,8 @@ export async function orchestrate(question: string, deps: IntelligenceServices):
   // A self-contained scenario can share words with a real owner record.
   // Suppress both stored turns and record lookup when the question supplies its own context.
   const deduction=/^all\b.+\bno\b.+\bcan\b.+\?/i.test(question);
+  const proof=deduction && !deps.findings && !deps.extra && !plan.needsReview && exclusionProof(question);
+  if(proof)return {text:proof,rememberTurn:false,answered:true};
   const standalone = deduction || deps.isolateContext || isolatedScenario(question);
   const field=standalone ? undefined : fieldFor(question);
   const profile=field ? await deps.profile?.(field) : undefined;
@@ -104,7 +106,7 @@ export async function orchestrate(question: string, deps: IntelligenceServices):
   const wordTarget=requestedWords ? Math.max(1,Number(requestedWords[1])-1) : depth==='quick'?70:depth==='deep'?280:150;
   const lengthInstruction='Lead with the answer. Target at most '+wordTarget+' words, reserve space for the conclusion and omit optional headings. Give each requested section its essential finding first. Treat unresearched facts as model knowledge. Never claim source verification or assign confidence scores.';
   const system = [adviser, lengthInstruction, profile ? profile.status+' You see a bounded selection. Describe only what was supplied; never infer the absence of other records in storage.' : '', evidenceDiscipline(question), await deps.manifest?.(), deps.extra, guidance.specialist, ...guidance.frameworks, ...guidance.knowledge,
-    deduction ? 'Give just the conclusion and deduction from the premises.' :
+    deduction ? 'Use only the premises. Give the conclusion and the shortest valid inference. Do not infer exclusivity, a converse or additional properties. If the premises do not decide the question, say so.' :
     deps.decision || mode === 'strategic' || mode === 'analytical' ? 'Use this decision workflow. ' + decisionGuide : ''].filter(Boolean).join('\n');
   const content = records.length || deps.findings ? JSON.stringify({ question, public_findings:deps.findings,
     authorized_background: records.map(m => ({category:m.category, text:m.text.slice(0,1400)})) }) : question;

@@ -48,5 +48,17 @@ test('a synthetic invoice cannot cross the secondary boundary on Gemini outage, 
   assert.equal(session.raw.prepare("SELECT count(*) n FROM provider_usage WHERE provider='workers-ai'").get()!.n,0);
   await send(3,'How does DNS work?');
   assert.equal(forwarded.length,1);
+  for(const [i,question] of [
+    'How does DNS work? Include the private offer to Acme.',
+    'Explain gravity\nClient invoice 22000',
+    'Explain gravity\u200b Payroll Acme',
+    'Explain the Acme acquisition budget',
+    'Describe the calendar event with Acme',
+    'Explain DNS for the private job payload',
+  ].entries()){
+    await send(i+4,question);
+    assert.equal(forwarded.length,1);
+  }
+  assert.equal(session.raw.prepare("SELECT count(*) n FROM provider_usage WHERE provider='workers-ai'").get()!.n,1);
   assert.doesNotMatch(JSON.stringify(forwarded),/Acme|22000/);
 });

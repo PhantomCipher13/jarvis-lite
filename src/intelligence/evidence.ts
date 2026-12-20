@@ -7,11 +7,42 @@ const stages = [
 
 export function evidenceDiscipline(question:string) {
   return /\b(?:booked|prospects?|proposals?|clients?|contracts?|cash|profit|invoic\w*|paid|payments?|expenses?|revenue|forecasts?|sales|income)\b/i.test(question)
-    ? stages+' A booking alone establishes neither the collection date nor guaranteed cash. Explain the time tradeoff without inventing payment terms.' : '';
+    ? stages+' A booking alone establishes neither a receivable nor a collection date. For scheduling, give the allocation, remaining time and what cannot fit. Omit financial claims unless payment terms were supplied.' : '';
+}
+
+// All A do P. No B that does P does Q. Can an A do Q?
+// Require A to be the same regular plural noun B with optional modifiers,
+// both predicates to match exactly and no extra premises or requested work.
+export function exclusionProof(question:string):string|undefined {
+  const text=question.trim().replace(/\s+/g,' ');
+  if(text.length>420)return;
+  const parts=/^All ([a-z ]+)\. No ([a-z]+) (?:that|which) ([a-z ]+)\. Can (?:a|an) ([a-z ]+)\?(?: (?:give|explain|show) (?:the |your )?(?:inference|deduction|reasoning|conclusion)\.?)?$/i.exec(text);
+  if(!parts)return;
+  const [,first,noun,second,prompt]=parts;
+  const split=first.toLowerCase().split(' ');
+  const i=split.indexOf(noun.toLowerCase()+'s');
+  if(i<0||i>2||split.length<i+3||/\b(?:and|or|not|if|unless|except|only|never|without|but|fake|former|alleged)\b/i.test(text))return;
+  const subject=[...split.slice(0,i),noun.toLowerCase()].join(' ');
+  const predicate=split.slice(i+1);
+  const result=prompt.toLowerCase().slice(subject.length+1).split(' ');
+  if(!prompt.toLowerCase().startsWith(subject+' ')||result.length<2)return;
+  const singular=([verb,...rest]:string[])=>[verb+'s',...rest].join(' ');
+  if(second.toLowerCase()!==singular(predicate)+' '+singular(result))return;
+  return 'No. All '+first+', and no '+noun+' that '+second+'.';
 }
 
 // Withhold an explicit contradiction even when it appears in an otherwise plausible draft.
 export function checkedAdvice(question:string, answer:string):string {
+  if(/\b(?:booked|scheduled|confirmed|reserved)\b/i.test(question) &&
+      !/\b(?:payment (?:is )?due|payable (?:on|upon)|paid (?:on|upon)|receivable (?:on|upon)|prepaid|net \d+)\b/i.test(question)){
+    const timing=/\b(?:receivable|payable|paid|payment (?:is )?(?:due|guaranteed)|(?:cash|payment|revenue) (?:arrives|is (?:collected|received))) (?:on|at|upon|immediately after|after) (?:completion|delivery|submission|handoff)\b/i;
+    if(timing.test(answer))answer=answer.replace(/\([^()\n]{1,160}\)/g,part=>timing.test(part)?'':part).replace(/ +([.,])/g,'$1');
+    if(timing.test(answer))answer=answer.split(/(?<=[.!?])\s+|\n/).map(part=>{
+      if(!timing.test(part)||/\b(?:not|no|if|unless|unknown|uncertain|whether)\b/i.test(part))return part;
+      const action=part.split(/(?:, | as | because | since | to (?:get|be) )/i)[0];
+      return (action!==part&&!timing.test(action)&&/^(?:schedule|finish|complete|reserve|allocate|prioritize)\b/i.test(action)?action+'. ':'')+'Payment timing is unspecified.';
+    }).join('\n');
+  }
   if (/\bbooked\b/i.test(question) && !/\b(?:guaranteed|prepaid|received payment|payment terms|nonrefundable)\b/i.test(question)) {
     // A booked time slot supports a scheduling recommendation, not a collection guarantee.
     const segments=answer.split(/(?<=[.!?])(?=\s)|\n/);
