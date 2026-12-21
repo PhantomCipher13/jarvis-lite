@@ -69,7 +69,7 @@ test('public liveness, method, authentication and input bounds are enforced befo
   const h = setup(t);
   const health = await handle(new Request('https://worker.example/health'), h.env);
   assert.deepEqual(await health.json(), { service: 'jarvis-lite', status: 'ok' });
-  assert.equal(health.headers.get('X-Jarvis-Version'), '1.0.0-rc.4');
+  assert.equal(health.headers.get('X-Jarvis-Version'), '1.0.0-rc.5');
   assert.equal(health.headers.get('Cache-Control'), 'no-store');
   assert.equal((await handle(new Request('https://worker.example/'), h.env)).status, 404);
   assert.equal((await handle(new Request('https://worker.example/telegram'), h.env)).status, 405);

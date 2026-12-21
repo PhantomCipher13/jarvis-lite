@@ -1,5 +1,7 @@
 # Roadmap
 
+RC5 needs its own hosted checks, authenticated preflight and owner decision. Keep local trials on a separate branch and block automatic hybrid routing pending device security acceptance.
+
 21 December checkpoint. Verify RC4 publication and owner consent independently of the local trial. Confirm a single private listener before any authorized inference. Defer the local provider until [measured acceptance](HYBRID.md).
 
 Closure priority is the restricted RC4 decision and a separately approved 0.5B [feasibility test](HYBRID.md). Only a passing measured trial permits a synthetic adapter prototype. Defer hybrid routing, private records and secondary activation to their respective security and consent gates.

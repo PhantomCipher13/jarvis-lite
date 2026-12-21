@@ -1,5 +1,7 @@
 # JARVIS development contract
 
+RC5 combines the restricted RC4 research and fallback policy with the post-RC4 reasoning corrections. Verify the annotated tag, remote SHA and hosted CI before requesting exact deployment approval. Keep local trial code outside the Worker and preserve RC4. [Release checks](docs/DAY1.md)
+
 Distinguish the immutable RC4 tag from the [closure retests](docs/DAY1.md). Run only the offline benchmark self-check without installation approval. Keep the [synthetic feasibility gate](docs/HYBRID.md) separate from provider integration.
 
 Read [Day 1 evidence and release gates](docs/DAY1.md) first. Keep RC3 production separate from RC4 local results. Check citations against current publisher text, including retained material. A successful HTTP request and a matching source ID cannot establish current terms. Preserve the closed secondary-provider envelope. No local implementation before separate approval.

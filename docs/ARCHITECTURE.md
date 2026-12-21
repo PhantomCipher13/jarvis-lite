@@ -1,5 +1,7 @@
 # Architecture and module contracts
 
+RC5 combines the RC4 provider privacy barrier with the narrow deterministic exclusion rule and advice checks. No local adapter is imported by the Worker. There are no changes to bindings, migrations or resource limits. [Release checks](DAY1.md)
+
 Local benchmark preflight reads both Windows TCP address families before model discovery and each prompt. It fails closed on missing visibility, multiple listeners or any other bind address on the trial port. This check is outside the Worker. [Trial steps](HYBRID.md)
 
 The post-RC4 orchestrator can prove a narrow English exclusion from two matched premises before inference. The advice validator screens common invented collection dates. The Windows benchmark in `scripts/local-feasibility.mjs` runs outside the Worker. It has no access path to application records or tools. [Trial procedure](HYBRID.md)

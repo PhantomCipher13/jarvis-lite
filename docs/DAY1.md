@@ -1,5 +1,11 @@
 # Day 1 cloud release decision · 20 December 2026
 
+## RC5 candidate · 21 December
+
+The remote RC4 annotated tag resolves to `6ca7f04b`. Hosted checks succeeded for [RC4](https://github.com/PhantomCipher13/jarvis-lite/actions/runs/50822568755), [reasoning](https://github.com/PhantomCipher13/jarvis-lite/actions/runs/50822470550) and [local preflight](https://github.com/PhantomCipher13/jarvis-lite/actions/runs/50822525511). Verify RC5 independently. The candidate advances version reporting only from the preflight checkpoint. No new D1 migration or paid service. Keep the production secondary, proactive dispatch, Calendar and voice disabled. Do not deploy the public placeholder configuration.
+
+The research limitations and observed scores below still apply. Keep the original tag immutable. Confirm hosted results at the candidate SHA and request owner authorization for that exact commit. Refresh the active RC3 version, existing binding, account eligibility, D1 preservation and recovery bookmark before any approved trial. Use only the owner-approved Worker rollback target if required. Never restore D1 as part of a code rollback.
+
 ## Closure retest · restricted trial pending
 
 Local RC4 `6ca7f04b` matches its tag. The exact branch and tag were absent on the remote and there was no push workflow for this SHA at the closure check. RC3 still reported healthy and the Telegram queue was empty. Wrangler authentication failed. Preserve the release gates below.

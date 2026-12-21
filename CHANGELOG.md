@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0-rc.5 · candidate
+
+Bundle RC4's public-only fallback restrictions and scoped research with the matching-premise deduction and booking validation corrections. Preserve the [research limitations](docs/DAY1.md). Runtime version and the matching health and capability assertions advance to RC5. No schema or deployment changes.
+
 ## 21 December 2026 · local feasibility preparation
 
 Check IPv4 and IPv6 listeners before local model discovery and every synthetic prompt. Reject unexpected or missing listeners. No production code, settings or schema changes.
