@@ -1,5 +1,7 @@
 # Verification and testing
 
+On 21 December the local benchmark self-check covered missing and duplicate listeners, concurrent IPv4 and IPv6 exposure and an unrelated IPv6 service. Run `node scripts/local-feasibility.mjs --check` without Ollama or downloads. The 192 automated tests, strict TypeScript, 18 routing fixtures and local Worker/D1 smoke passed. No measured model result follows from the listener fixtures.
+
 The closure branch passed 192 tests, 18 routing fixtures, typecheck and local Worker/D1 runtime. Added two reasoning regressions and extended the simulated secondary-provider outage with six more private inputs. Run `node scripts/local-feasibility.mjs --check` for offline scoring and listener fixtures. It cannot establish model performance. [Live retests](DAY1.md) · [Approved local trial procedure](HYBRID.md)
 
 ## Day 1 replay

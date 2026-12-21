@@ -30,19 +30,30 @@ function score(text,expected){
 const origin='http://127.0.0.1:11434';
 const memory=()=>Math.round(freemem()/2**20);
 const clock=()=>cpus().reduce(([idle,total],cpu)=>[idle+cpu.times.idle,total+Object.values(cpu.times).reduce((a,b)=>a+b,0)],[0,0]);
-function verifyListeners(stdout){
+function verifyListeners(runCommand=execFileSync){
+  // Windows treats TCP and TCPv6 as different -p filters. Read both, then
+  // inspect only listening TCP sockets on the one approved local port.
+  const stdout=runCommand('netstat.exe',['-ano'],{encoding:'utf8',timeout:5000,windowsHide:true});
   const listeners=stdout.split(/\r?\n/).map(line=>line.trim().split(/\s+/))
     .filter(row=>row[0]==='TCP'&&row[1]?.endsWith(':11434')&&row[2]?.endsWith(':0'));
-  assert(listeners.length>0&&listeners.every(row=>row[1]==='127.0.0.1:11434'),'Require IPv4 loopback only');
+  assert(listeners.length===1&&listeners[0][1]==='127.0.0.1:11434','Require a single IPv4 loopback listener');
 }
 function check(){
   assert.equal(score('{"count":7}',7).exact,true);
   for(const value of ['null','[]','{"count":"7"}','{"count":7,"x":0}','invalid'])assert.equal(score(value,7).valid,false);
   assert.equal(score('NO.','NO').exact,false);
   const good='TCP 127.0.0.1:11434 0.0.0.0:0 LISTENING 18';
-  verifyListeners(good);
-  for(const bad of ['0.0.0.0:11434','192.168.0.1:11434','[::]:11434'])
-    assert.throws(()=>verifyListeners(good+'\nTCP '+bad+' 0.0.0.0:0 LISTENING 20'));
+  const fixture=rows=>()=>rows;
+  verifyListeners((program,args)=>{
+    assert.equal(program,'netstat.exe');
+    assert.deepEqual(args,['-ano']);
+    return good+'\r\nTCP [::]:443 [::]:0 LISTENING 30';
+  });
+  for(const bad of ['0.0.0.0:11434 0.0.0.0:0','192.168.0.1:11434 0.0.0.0:0',
+    '[::]:11434 [::]:0','[2001:db8::1]:11434 [::]:0','[::1]:11434 [::]:0'])
+    assert.throws(()=>verifyListeners(fixture(good+'\nTCP '+bad+' LISTENING 20')));
+  assert.throws(()=>verifyListeners(fixture('')));
+  assert.throws(()=>verifyListeners(fixture(good+'\n'+good)));
   console.log('Offline scoring and listener fixtures passed. No inference.');
 }
 async function run(model){
@@ -50,7 +61,7 @@ async function run(model){
   assert(process.env.OLLAMA_NO_CLOUD==='1'&&process.env.OLLAMA_HOST==='127.0.0.1:11434');
   assert(!process.env.NODE_USE_ENV_PROXY&&!process.env.OLLAMA_ORIGINS);
   assert(memory()>=(model.endsWith('1.5b')?5120:3072),'Insufficient starting headroom');
-  verifyListeners(execFileSync('netstat.exe',['-ano','-p','tcp'],{encoding:'utf8',timeout:5000,windowsHide:true}));
+  verifyListeners();
   const stop=new AbortController();
   const total=AbortSignal.timeout(180000);
   const signal=ms=>AbortSignal.any([stop.signal,total,AbortSignal.timeout(ms)]);
@@ -75,6 +86,7 @@ async function run(model){
     assert(peak>0,'Process sampler unavailable');
     const first=clock();
     for(const [id,prompt,answer] of cases){
+      verifyListeners();
       const started=performance.now();
       const format=typeof answer==='number'?{type:'object',properties:{count:{type:'integer'}},required:['count'],additionalProperties:false}:undefined;
       const response=await fetch(origin+'/api/chat',{method:'POST',redirect:'error',signal:signal(30000),

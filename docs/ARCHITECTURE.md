@@ -1,5 +1,7 @@
 # Architecture and module contracts
 
+Local benchmark preflight reads both Windows TCP address families before model discovery and each prompt. It fails closed on missing visibility, multiple listeners or any other bind address on the trial port. This check is outside the Worker. [Trial steps](HYBRID.md)
+
 The post-RC4 orchestrator can prove a narrow English exclusion from two matched premises before inference. The advice validator screens common invented collection dates. The Windows benchmark in `scripts/local-feasibility.mjs` runs outside the Worker. It has no access path to application records or tools. [Trial procedure](HYBRID.md)
 
 ## RC4 candidate

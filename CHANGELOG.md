@@ -1,5 +1,9 @@
 # Changelog
 
+## 21 December 2026 · local feasibility preparation
+
+Check IPv4 and IPv6 listeners before local model discovery and every synthetic prompt. Reject unexpected or missing listeners. No production code, settings or schema changes.
+
 ## Unreleased after RC4
 
 Constrain direct two-premise deductions and unsupported payment timing. Expand private-input fallback regressions. Prepare a synthetic Windows loopback benchmark with fixed model digests, response bounds and aggregate resource sampling. [Retest and limits](docs/DAY1.md).

@@ -1,5 +1,7 @@
 # JARVIS Lite handover for Gemini in Antigravity
 
+21 December update. Use branch `fix/v1-local-preflight` for the local benchmark because it inspects both TCP address families. The Worker source matches `da2c0cb3`. Preserve the original RC4 SHA for its separate release decision. The [closure retest](DAY1.md) already covers the five diagnostic cases. No approval or live result is implied by the [benchmark fixtures](TESTING.md).
+
 Start with [closure results](DAY1.md). RC4 at `6ca7f04b` and the reasoning follow-up at `6f6970f` are distinct. Publish and verify the approved SHA. Keep Workers AI off RC3. The [local benchmark](HYBRID.md) is ready for an approved trial. No local adapter or companion was implemented. Preserve the existing rollback version and D1 data.
 
 ## 20 December 2026 · local RC4 candidate
