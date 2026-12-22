@@ -1,5 +1,13 @@
 # Day 1 cloud release decision · 20 December 2026
 
+## Production activation · 22 December 2026
+
+The owner confirmed Workers Free, an unbilled Gemini project and disabled Tavily pay-as-you-go. The exact RC5 tag below replaced RC3 on the existing Worker with 100% traffic. The recovery bookmark and prior version are retained privately. No migration, database restore, new infrastructure, paid change or optional activation occurred.
+
+Two immediate version probes differed during propagation. Normal and uncached reads then returned HTTP 200 with `1.0.0-rc.5` and `no-store`. Two complete post-deployment checks passed, with health at 751 and 580 ms. The webhook matched and had no pending updates. All 18 migrations, 30 original table fingerprints, five secret names and the configuration matched before and after smoke, excluding exactly four new delivery records. No rollback was needed.
+
+The [live smoke](TESTING.md) verified delivery handling. The [phone test](PHONE_ACCEPTANCE.md) and optional integrations remain unverified. Keep the release restricted. Historical 11/17 and 12/21 completion scores and the partial billing and capacity retests below remain in force. Do not promote to stable without passing the original acceptance criteria and obtaining explicit approval.
+
 ## Day 3 release handover · 22 December
 
 RC5 branch `release/v1-rc5` and annotated tag `v1.0.0-rc.5` resolved to `ef0d32f90e08d4bb07a5eead28c3c4dfca10f02a`. Both [hosted checks](https://github.com/PhantomCipher13/jarvis-lite/actions/runs/51032676612) and the [second push run](https://github.com/PhantomCipher13/jarvis-lite/actions/runs/51032804868) passed. The [prior local feasibility branch](https://github.com/PhantomCipher13/jarvis-lite/actions/runs/51032786364) passed separately. Keep the Day 3 benchmark and test branch outside the RC5 rollout.

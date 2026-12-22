@@ -1,5 +1,7 @@
 # Architecture and module contracts
 
+The [restricted RC5 deployment](HANDOVER.md) uses the existing Telegram webhook, Worker and D1 schema 0018. The owner gate precedes admission. Delivery staging commits authorized writes before sending, checkpoints each part and clears reply text on completion. Only daily cleanup runs automatically. The Day 3 files are independent of the deployed runtime.
+
 The Day 3 changes only extend local measurements and simulated integration coverage. The Worker keeps the existing provider registry. No device route or local data grant exists. [Measurement and decision](HYBRID.md)
 
 The optional Windows managed benchmark starts a dedicated portable CLI with cloud functionality disabled. It verifies the process and this machine's addresses before each prompt. The existing-service mode still requires a visible socket table. Neither mode is a Worker binding. See [local measurement](HYBRID.md).

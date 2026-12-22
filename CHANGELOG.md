@@ -1,5 +1,9 @@
 # Changelog
 
+## Restricted RC5 production trial · 22 December 2026
+
+Deployed the existing RC5 tag without schema or billing changes. Verified the original records, webhook authorization, deterministic delivery and duplicate handling. Published Day 3 checks passed separately. Added [operator recovery](docs/HANDOVER.md) and [mobile acceptance](docs/PHONE_ACCEPTANCE.md). Optional capabilities remain disabled. No stable release.
+
 ## Day 3 · 22 December 2026
 
 Extend the managed benchmark for verified 1.5B inference, supplemental skills and bounded diagnostics. Preserve strict grading. Test recurring reminders, quiet windows, simultaneous ticks, cancellation, daily summaries, manual planning and English voice replay with synthetic transports. No application, database or deployment changes.

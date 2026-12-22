@@ -1,5 +1,13 @@
 # Security and privacy
 
+## RC5 optional activation gates
+
+Require separate approval for each private configuration change. Check current consent, pending work, account usage and the last known good version before deployment. Keep all unrelated switches unchanged. Preserve the existing D1 binding and webhook. No paid upgrade. [Workers AI limits and model rates](https://developers.cloudflare.com/workers-ai/platform/pricing/) provide 10,000 free neurons per UTC day shared across the account. A missing analytics group cannot certify an exact balance. Check the dashboard if needed. Local reservations are estimates. [Cloudflare data handling](https://developers.cloudflare.com/workers-ai/platform/data-usage/) also describes exceptions for stateful processing. Do not enable gateway logging or storage.
+
+- **Fallback.** Keep Gemini primary. Only after approval add the `AI` binding, `WORKERS_INFERENCE_ENABLED=1` and `SECONDARY_INFERENCE=workers-ai`. Require `/providers on`. The closed public envelope excludes attached data, history, private topics and consequential work. The registry can prefer a faster eligible provider on routine requests. Use isolated synthetic primary failure and a single live “How does DNS work?” call. Check contributor, reservation and metered usage independently. Do not break production Gemini or send private negative fixtures to an external model. The fallback reservation ceiling is 1800 units/day.
+- **Voice.** The same binding plus `VOICE_ENABLED=1` does not require enabling text fallback. Require `/voice both`. Cloudflare processes the audio. Use only the explicit public question path to Gemini for testing. Whisper large v3 turbo and Aura 2 English share the account allocation. The local speech ceiling is 2500 units/day. Keep the staged written answer. English only for this trial.
+- **Scheduling.** Follow [the one-time trial](PROACTIVE.md). A grant for one integration never authorizes another. Preserve the prior trigger set privately. Disable optional flags and verify grants and pending work on exit.
+
 For standalone trials keep the verified Windows runtime and model directory outside Git. Accept no model, endpoint or executable path from Telegram. Use the approved local directory and a private home. The managed benchmark checks the dedicated server startup address and refuses unexpected reachable interfaces. Never port-forward the local API. Disable cloud functionality before launch. [Procedure](HYBRID.md)
 
 ## RC4 review

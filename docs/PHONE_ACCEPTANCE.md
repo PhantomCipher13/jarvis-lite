@@ -1,4 +1,16 @@
-# Phone acceptance and V1.0 RC3 · 13 December 2026
+# Phone acceptance
+
+## Restricted RC5 · owner verification pending
+
+Power the laptop completely off. Disable Wi-Fi and use the existing private bot on mobile data. Record time, observed version and pass/fail only. Do not forward transcripts, screenshots or memory contents.
+
+1. Send `/capabilities`, `/providers` and `/usage`. Expect RC5 and Gemini primary. Configured providers can still be cooling down.
+2. Check `/details ID` privately for a known saved record and its existing grant. Send `/tasks all` for a known task. Close and reopen Telegram and repeat the checks. Do not change permissions or execute old jobs.
+3. Send `/briefing`, then `/evening` and `/unfinished` at night. Review `/planning` and choose tomorrow’s priorities manually. Only supply a planning window if you intend to save a plan. These reads do not establish scheduled delivery.
+4. For an approved reminder, stay offline on the laptop for the scheduled tick and the next quarter-hour tick. Verify a single arrival and `/schedule status ID`. Follow [supervised scheduling](PROACTIVE.md). An inactive scheduler cannot pass this test.
+5. After English voice activation only, send `/voice both` and record “Public voice question, what is gravity?” under ten seconds. Check relevance, audible English and the written answer. A generic audio notice is distinct from a spoken answer. Verify `/voice off` afterwards. A successful dual reply alone cannot prove live failure recovery.
+
+## V1.0 RC3 · 13 December 2026
 
 The existing Telegram webhook had zero queued updates. Its Worker returned HTTP 200 in 979 ms with the RC1 version header. The owner reported successful phone-based capability and provider checks, authorized business advice, task creation and retrieval, buffered planning, shorter-window deferral, a briefing and profile permission checks. A proposed job awaits a verified result. No production changes were made in this phase.
 

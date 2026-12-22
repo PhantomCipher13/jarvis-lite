@@ -1,5 +1,7 @@
 # JARVIS development contract
 
+The [current production handover](docs/HANDOVER.md) supersedes earlier readiness notes. RC5 is a restricted trial on schema 0018. Preserve the original approval boundary and [separate integration gates](docs/SECURITY.md). Never apply historical upgrade instructions to the live schema.
+
 Both local models failed the original inference threshold. Read [Day 3](docs/HYBRID.md) before any new model decision. Preserve exact scores independently of semantic review. Neither model is authorized for automatic routing. Do not deploy the local testing branch over RC5.
 
 The measured [Qwen2.5 0.5B trial](docs/HYBRID.md) failed the agreed gate. Keep the original scoring and negative results. Do not infer provider readiness from valid JSON alone. The trial operator must independently verify the release archive before trusting the portable executable digest.

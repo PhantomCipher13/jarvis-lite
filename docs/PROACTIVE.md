@@ -1,4 +1,15 @@
-# Proactive scheduling · local candidate
+# Proactive scheduling
+
+## RC5 supervised one-time trial
+
+At activation there were zero enabled schedules and no notification grants. Dispatch is paused. Obtain separate authorization and confirm the planning timezone, future window, quiet period and UTC-day cap. Verify trigger capacity, `/planning`, `/schedules`, `/notifications` and `/proactive` again. Only after approval set `PROACTIVE_PAUSED=0` and add `*/15 * * * *` alongside `17 3 * * *` in private configuration. Verify both triggers after deployment.
+
+1. Set `/notifications quiet HH:MM-HH:MM`, the approved `/proactive limit N` and `/notifications on`. Do not lift an existing emergency stop without permission.
+2. Use `/schedule once YYYY-MM-DDTHH:MM+HH:MM reminder Synthetic check` with the actual future local time and UTC offset. Record the returned ID. Check `/schedule status ID` and `/proactive jobs` after the next eligible quarter hour and the following tick. Match one arrival to one dispatch. A duplicate-free ledger alone cannot prove device receipt.
+3. Verify quiet-hour deferral, cap exhaustion, cancel-before-due and emergency stop only in individually agreed windows. Quiet hours defer work. A reached daily ceiling ends the occurrence with a quota result. Cancel pending test entries using `/schedule cancel ID`. Use `/proactive stop` and `/notifications off`. Already dispatched work may finish. Never replay an ambiguous send.
+4. Use interactive `/briefing`, `/evening`, `/unfinished` and `/planning`. Scheduled summaries need separately approved once-only entries ending in `briefing` or `evening` with no text. Avoid daily and weekly entries. Return to paused dispatch and cleanup-only configuration at trial exit. Recheck schedules, consent and triggers.
+
+The sections below are historical. Do not run their earlier migration or recurring-schedule examples against RC5.
 
 ## RC3 operator acceptance
 

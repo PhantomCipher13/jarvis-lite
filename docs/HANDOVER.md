@@ -1,6 +1,26 @@
 # JARVIS Lite handover for Gemini in Antigravity
 
-**22 December.** Start with the [RC5 release ledger](DAY1.md) and [1.5B decision](HYBRID.md). Both models failed general acceptance. Keep the verified portable installation private. The trial work on `feature/day3-local-acceptance` changes no production implementation. The last verified public runtime was RC3. Do not conflate publication, deployment and owner acceptance. Keep the optional consent gates separate.
+## Current operator handover · 22 December 2026
+
+**Restricted RC5 is live.** The annotated tag `v1.0.0-rc.5` and `release/v1-rc5` resolve to `ef0d32f90e08d4bb07a5eead28c3c4dfca10f02a`. See [release evidence](DAY1.md) and [phone checks](PHONE_ACCEPTANCE.md). The Day 3 branch `feature/day3-local-acceptance` is published at `3a6f7fe5173d1bf73de72a84460e57b2f3bacee1` with [successful CI](https://github.com/PhantomCipher13/jarvis-lite/actions/runs/51039401219). It changes tests, local scripts and documentation only. Preserve both [local model results](HYBRID.md) and keep the server stopped.
+
+The existing owner-only Telegram Worker uses D1, Gemini and Tavily. Search coverage is partial. Workers AI fallback, voice, Calendar and proactive dispatch are off. Only the cleanup trigger runs at 03:17 UTC. No adapter or laptop is required by the Worker. Owner confirmation of independent mobile operation is outstanding.
+
+### Maintenance and deployment
+
+1. Use Node 24.19.0. Check `git status -sb`, `git rev-parse 'v1.0.0-rc.5^{}'`, `git ls-remote origin 'refs/tags/v1.0.0-rc.5*' refs/heads/release/v1-rc5` and Actions for the exact SHA. Preserve tags and use a new branch for changes. Follow [verification](TESTING.md) before requesting another release.
+2. Use the private operator workspace. Confirm Wrangler authentication against the original account. Inspect `wrangler deployments list --json`, the active version's DB binding, variable values, secret names, enabled schedules, free-plan headroom, D1 migration names through 0018 and delivery backlog privately. Verify the exact registered Telegram webhook with zero pending updates. Do not put bot URLs, login output or owner records in a ticket.
+3. Before any approved change capture a new `wrangler d1 time-travel info DB --json` bookmark and ordered in-database preservation fingerprints privately. Check for expiring records before owner smoke. Stage each blob from the approved commit in an isolated directory. Replace only the public zero UUID with the existing D1 binding. Compare every other byte and refuse additional files. Use the locked Wrangler CLI and private logs. No migration for RC5.
+4. Run `wrangler deploy --dry-run --keep-vars`. Require explicit approval of the SHA, any configuration delta and rollback version. Recheck the prior version immediately before `wrangler deploy --keep-vars --message "Restricted RC5 trial ef0d32f9"`. Never repeat a timed-out upload without consulting the active deployment. Poll the no-store health header and active percentage through propagation. Confirm both match before owner traffic.
+5. Compare all original fingerprints and settings before and after deterministic smoke. Exclude only identified test delivery rows. Reconcile new legitimate writes privately. Check the webhook secret gate, unlisted sender, authorized delivery, duplicate update and empty queue. Record only timing, state and counts.
+
+### Recovery and troubleshooting
+
+- For persistent wrong headers, authorization failure or binding drift, stop trials. Read the prior version from the private preflight record and verify it against the specific owner-approved rollback ID. From the same private target use `wrangler rollback <approved-version-id> --message "Mandatory verification failed"`. Verify 100% traffic, health, triggers, secrets, owner access, ledger and fingerprints again. Keep secondary inference off on RC3. Reconcile outstanding work before retrying. Never restore D1 or undo newer owner writes with a Worker rollback. [Cloudflare rollback behavior](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/)
+- A webhook 403 without a secret is expected. If authorized requests fail, compare the registration and installed secret names privately. For a stuck reply check lease, cursor and state before retrying. Never replay an ambiguous external action. For rate limits, check `/usage` and `/providers`, wait for cooldown and use deterministic commands. For partial research, retain the missing publisher or plan as unresolved and narrow the question. Do not alter citation checks.
+- Check `/proactive`, `/notifications` and `/schedules` before any dispatch change. Stop with `/proactive stop` and `/notifications off`. Revoke individual grants with `/providers off` and `/voice off`. Verify the operator flags, binding and trigger set after rollback. The [security gates](SECURITY.md) and [phone checklist](PHONE_ACCEPTANCE.md) govern opt-in trials.
+
+## Earlier checkpoints in chronological context
 
 **Local feasibility outcome.** Qwen2.5 0.5B ran on CPU and failed the existing quality gate. See [measured results](HYBRID.md). Preserve the failed attempt and the complete run. Do not connect this model to the Worker or owner records. RC5 remains a separate release branch with no local service dependency. Confirm publication and hosted CI independently before requesting deployment approval.
 

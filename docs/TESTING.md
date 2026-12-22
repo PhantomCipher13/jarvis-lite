@@ -1,5 +1,18 @@
 # Verification and testing
 
+## RC5 production smoke · 22 December 2026
+
+Synthetic updates reached the deployed webhook and sent real replies to the authorized private chat. No phone-originated result is implied. Missing authentication returned 403. An authenticated empty update returned 200. An unlisted sender was acknowledged without a delivery. An authorized replay left one ledger row.
+
+| Command | Webhook elapsed | Verified result |
+|---|---:|---|
+| `/capabilities` | 2864 ms | One reply part, replay acknowledged |
+| `/tasks open` | 2051 ms | One reply part |
+| `/briefing` | 3563 ms | One reply part |
+| `/research confidential synthetic test` | 1999 ms | One reply part, no external reservation |
+
+All four deliveries completed and cleared their staged reply. No owner message text was exported. The smoke used zero model or search reservations. It verifies the confidential search boundary and dispatch path. It does not score answer quality, live search completeness, outage recovery or human receipt. See [preservation results](DAY1.md).
+
 **Day 3.** Node 24 verified the 192 existing cases plus three new scheduler and English voice integration cases, 18 offline fixtures, strict types and local Worker/D1 smoke. The scheduler tests use isolated SQLite, a fixed clock and intercepted sends. Voice tests use fixture audio and simulated transcription and synthesis. They do not establish live Telegram delivery or multilingual accuracy. See [actual local CPU inference](HYBRID.md) for the independent model results.
 
 Managed-mode checks cover an occupied port, extra listeners, unavailable network information and an unexpected connection error. The product trial uses the original eight 0.5B questions, fixed scoring, digest and resource guards. Only a real run can pass the [feasibility gate](HYBRID.md).

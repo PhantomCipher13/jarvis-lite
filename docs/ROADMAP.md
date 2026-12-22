@@ -1,6 +1,8 @@
 # Roadmap
 
-**22 December.** Stop model experiments. Prioritize the authorized restricted RC5 rollout and independent phone acceptance. Keep later tests of public fallback, a single reminder and English voice separately gated. Preserve 24 December for verification and handover.
+**22 December.** [Restricted RC5 is deployed](HANDOVER.md). Verify mobile independence, then individually approved optional trials. Keep 24 December for acceptance and handover. General intelligence and comparative research remain below the stable gate. Preserve the original scores and do not begin new model experiments.
+
+## Historical planning notes
 
 The 0.5B synthetic trial failed the quality threshold. Defer the adapter and hybrid routing. Prioritize RC5 hosted verification and the restricted research decision. An alternative local model needs separately approved download, adequate memory under normal workload and a passing measured trial.
 
