@@ -1,5 +1,7 @@
 # Security and privacy
 
+The RC5.1 release gate includes checking sentence boundaries, punctuation-only suffixes, incomplete prefixes, unsupported audio, restricted examples, caller identity and replay. Preserve the original consent and per-attempt limits. Speech recognition processes audio before the text privacy checks. Never promise that arbitrary audio is local or that the recognizer always preserves the invocation phrase.
+
 The [RC5 English synthetic trial](VOICE_CALENDAR.md) exposed a public-prefix isolation defect. Keep voice disabled on the tagged code even when the AI binding is present. Never use an authenticated synthetic update to grant model, audio or dispatch permission. Obtain actual owner Telegram opt-ins. Treat usage rows as delayed operational measurements. Reconcile provider receipts with account-wide analytics before enabling new calls.
 
 ## RC5 optional activation gates

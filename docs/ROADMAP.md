@@ -1,5 +1,7 @@
 # Roadmap
 
+**Feature freeze.** Publish and verify the RC5.1 patch, obtain exact deployment approval and complete English Telegram acceptance. Preserve 24 December for verification and handover. No stable designation or new model phase until the existing acceptance gates are met.
+
 **Optional trials.** Follow the [latest operator state](HANDOVER.md). Complete owner opt-ins and a supervised single notification, verify the corrected public voice prefix after release approval, then record laptop-off mobile acceptance. Preserve the existing research and general intelligence criteria.
 
 **22 December.** [Restricted RC5 is deployed](HANDOVER.md). Verify mobile independence, then individually approved optional trials. Keep 24 December for acceptance and handover. General intelligence and comparative research remain below the stable gate. Preserve the original scores and do not begin new model experiments.

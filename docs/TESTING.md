@@ -1,5 +1,13 @@
 # Verification and testing
 
+## RC5.1 patch verification
+
+Node 24.19.0 passed strict TypeScript, 199/199 tests, 18/18 offline routing fixtures, local D1 migrations and the compiled Worker runtime smoke. The separate live read of the owner-confirmed original reminder found one attempt, one dispatch, one terminal sent record, no retained prepared text and no active schedule. No additional reminder was created.
+
+On the published prefix checkpoint an ellipsis after an empty public voice prefix consumed a model reservation. After the guard, all nine additional synthetic cases avoided model reservations. The test set includes prior turns, business confidentiality, a personal address, Calendar and several incomplete prefixes. Replay uses one speech operation for each input. Unsupported audio still fails before download. Speech fixtures simulate transcription, written delivery, synthesis failure and retry. These are separate from live speech and phone results.
+
+All 197 existing tests are retained. The health assertion now expects `1.0.0-rc.5.1` to distinguish the corrected runtime. Two new regressions check incomplete input, spoken slash commands, confidential data and replay. The earlier DNS receipts below confirm HTTP success and output tokens for both attempts. Only the second recorded the exact link rejection. Both reached their diagnostic generation caps. This does not establish truncation as the first failure cause. No attempt was discarded and no provider retest or validation change was warranted.
+
 ## RC5 optional activation and isolated tests · 22 December 2026
 
 Two private configuration changes on the same tagged source passed health, webhook authentication, traffic, binding, secret-name and preservation checks. Each compared all 30 table fingerprints across the configuration change. The second disabled voice. Authorized deterministic commands set quiet hours and the daily cap. Interactive briefing and evening review completed. Emergency stop was set, verified and cleared with consent off and an empty queue. This verifies the switch without proving suppression of an in-flight notification.

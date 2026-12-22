@@ -1,5 +1,17 @@
 # JARVIS Lite handover for Gemini in Antigravity
 
+## RC5.1 voice patch · feature freeze
+
+The [handover branch](https://github.com/PhantomCipher13/jarvis-lite/actions/runs/51103506464) at `fb4c070c` and [prefix branch](https://github.com/PhantomCipher13/jarvis-lite/actions/runs/51103504889) at `52563134` passed hosted CI. Preserve both and RC1–RC5. Use `fix/rc5-voice-acceptance` for the `v1.0.0-rc.5.1` candidate. This patch adds an empty-input guard and an identifiable runtime header. It leaves the DB, provider registry, scheduler, citation checks and budgets intact. Tag only after local verification. Verify the remote tag resolves to the branch SHA and check Actions on that SHA.
+
+1. For a local checkout use Node 24.19.0 and `npm ci`. Run `npm run typecheck`, `npm test`, `npm run evaluate`, `npm run db:local` and `npm run test:runtime` in isolated staging. Keep secrets out of source, test fixtures and CI. See [test evidence](TESTING.md).
+2. From the private operator workspace verify Wrangler identity with `wrangler whoami` and refresh with `wrangler login` if required. Keep all output private. Confirm the live Worker, traffic, prior configuration, intended DB, schema 0018, no pending deliveries, usage and recovery bookmark. Record the live version in the private release record. Do not restore D1.
+3. Follow the deployment procedure below with the **patch** tag and message. The public configuration defaults would disable working features. From clean tag blobs substitute the existing D1 binding and preserve the AI binding, Gemini primary, Workers AI secondary, proactive settings and both triggers listed below. Preserve the secret names and use `--keep-vars`. No migrations. Require exact SHA approval before deployment. The owner must also approve enabling speech. Never enable it on the old code.
+4. Verify the patch health header, 100% traffic, real webhook, D1 fingerprints, grants, quiet settings and budgets. For an approved speech trial set `VOICE_ENABLED=1` only on the corrected runtime. Require [private Telegram consent and acceptance](VOICE_CALENDAR.md). On a mandatory failure return only to the freshly verified pre-patch Worker with fallback and dispatch intact and voice off. Recheck triggers and data. The earlier cleanup-only target below pertains solely to the earlier optional activation.
+5. Preserve the [local trial evidence and hybrid design](HYBRID.md). Both models failed acceptance. Do not run a local service, add routing or share production records. Retain the original 11/17 and 12/21 scores. General intelligence and comparative publisher coverage remain release blockers.
+
+The original supervised reminder has a terminal sent occurrence with one attempt and one dispatch. The queue is empty. The owner confirmed receipt. No new schedule is required. Record independent mobile data and laptop power conditions separately.
+
 ## Current configuration after optional trials · 22 December 2026
 
 The owner completed both Telegram opt-ins. D1 confirmed fallback permission, notification permission, the quiet period and the two-per-day ceiling. The operator queued one synthetic reminder with a 16:52 IST due time for the 17:00 trigger. The owner reported the exact reminder text on the phone. No recurring entry was created. Do not repeat the trial to obtain evidence. Inspect the existing occurrence and confirm the device conditions separately.

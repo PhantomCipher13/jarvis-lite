@@ -1,5 +1,9 @@
 # Voice and Calendar operator guide
 
+## RC5.1 controlled acceptance
+
+Verify the precise corrected runtime, opt-in gates and account headroom first. A successful rollout must preserve fallback and proactive dispatch. After approval the owner sends `/voice both` and records “Public voice question, what is gravity?” as a short English Telegram voice note. Confirm spoken content, written reply and one delivery privately. Do not send a second note to test duplicate suppression. Check aggregate attempts, usage and delivery cursor, then verify `/voice off` when ending the trial. Keep live results separate from simulated recovery. The historical hold below applies to RC5.
+
 ## RC5 English trial on hold
 
 The live Aura English → Whisper large v3 turbo synthetic loop returned the right words twice. The second probe confirmed a period between “Public voice question” and the question. The tagged handler accepted commas, colons, dashes and spaces but missed that period. A missed prefix can enter ordinary chat, where prior opted-in turns may be attached. No production owner voice data was used in these probes. Audio was processed in memory. Keep the operator voice switch off.

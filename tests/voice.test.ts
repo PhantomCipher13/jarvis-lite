@@ -101,6 +101,31 @@ test('ambiguous public voice prefix requests clarification without normal chat p
   assert.match(h.replies.at(-1)!,/standalone public question/i);
   assert.equal(h.raw.prepare('SELECT count(*) n FROM provider_usage').get()!.n,0);
 });
+test('public voice with only separators or a spoken command cannot invoke chat or tools',async t=>{
+  const h=harness(t);h.env.GEMINI_API_KEY='fixture';await h.send(1,{text:'/voice both'});
+  let id=2;
+  for(const suffix of ['...', '?!', '…', ': /proactive stop']){
+    h.state.text='Public voice question'+suffix;
+    await h.send(id++,{voice:note});
+    assert.match(h.replies.at(-1)!,/standalone public question/i);
+  }
+  assert.equal(h.raw.prepare('SELECT count(*) n FROM provider_usage').get()!.n,0);
+  assert.equal(h.raw.prepare('SELECT count(*) n FROM notification_settings').get()!.n,0);
+});
+test('public voice rejects confidential examples without including prior turns or speaking the input',async t=>{
+  const h=harness(t);h.env.GEMINI_API_KEY='fixture';
+  await h.send(1,{text:'/voice both'});await h.send(2,{text:'/context on'});
+  h.raw.exec("INSERT INTO turns VALUES('71',99,'synthetic prior','synthetic answer',unixepoch())");
+  let id=3;
+  for(const input of ['My confidential contract', 'Email person@example.test', 'Use my calendar']){
+    h.state.text='Public voice question. '+input;
+    await h.send(id,{voice:note});await h.send(id++,{voice:note});
+    assert.match(h.replies.at(-1)!,/public spoken answer unavailable/i);
+  }
+  assert.deepEqual(h.spoken,Array(3).fill('Your written reply is ready in Telegram.'));
+  assert.equal(h.raw.prepare('SELECT count(*) n FROM provider_usage').get()!.n,0);
+  assert.equal(h.raw.prepare('SELECT count(*) n FROM turns').get()!.n,1);
+});
 test('voice-only short response preserves written fallback after failed synthesis',async t=>{
   const h=harness(t);await h.send(1,{text:'/voice spoken'});h.state.text='list my open tasks';
   let n=h.replies.length;await h.send(2,{voice:note});assert.equal(h.replies.length,n);assert.equal(h.spoken.at(-1),'No matching tasks.');

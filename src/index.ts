@@ -103,7 +103,8 @@ async function processMessage(msg: InboundMessage, env: Env, fetcher: typeof fet
         ? { text: 'Local request limit reached (' + MINUTE_LIMIT + '/minute, ' + DAY_LIMIT + '/UTC day). Try again after the window resets.' }
         : voiceNotice ? {text:voiceNotice}
         : msg.voice===undefined && /^\/providers(?:\s|$)/i.test(msg.text) ? await registry.settings(msg.text.slice(10).trim().toLowerCase())
-        : publicQuestion ? await publicAnswer(publicQuestion,ai)
+        : publicQuestion && !publicQuestion.startsWith('/') && /[\p{L}\p{N}]/u.test(publicQuestion)
+          ? await publicAnswer(publicQuestion,ai)
         : publicIntent ? {text:'Say “Public voice question” followed by one standalone public question.'}
         : msg.voice===undefined && /^\/voice(?:\s|$)/i.test(msg.text) ? await voiceSettings(env,lease,msg.text.slice(6).trim().toLowerCase())
         : msg.voice===undefined && /^\/calendar(?:\s|$)/i.test(msg.text) ? await calendarCommand(env,lease,msg.text.slice(9).trim(),external)
