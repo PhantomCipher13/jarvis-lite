@@ -2,6 +2,8 @@
 
 ## Active restricted release · 22 December 2026
 
+**Acceptance boundary.** The first real English note returned a transcription error after the owner enabled both reply modes. See [voice evidence](VOICE_CALENDAR.md). Do not treat configuration, successful synthetic audio, or reservation counts as phone acceptance. Continue using text for daily work. Only the owner can confirm audible replies and independent mobile operation.
+
 Production uses [`v1.0.0-rc.5.1`](https://github.com/PhantomCipher13/jarvis-lite/tree/v1.0.0-rc.5.1), commit `5324710838de4e1f91ddb509dba758ca154a53a1` on `fix/rc5-voice-acceptance`. Both hosted runs passed. [First check](https://github.com/PhantomCipher13/jarvis-lite/actions/runs/51105985265) · [Second check](https://github.com/PhantomCipher13/jarvis-lite/actions/runs/51105985306). Keep the deployment tag immutable. The subsequent handover branch is documentation only. Start future maintenance from a verified release in a new branch. CI verifies source and does not deploy.
 
 **Current configuration.** One existing Worker, one D1 binding through migration 0018 and the existing private Telegram webhook. Gemini is primary. Workers AI is the consent-gated public alternate. Tavily handles bounded public research. English speech is enabled for controlled owner acceptance. Calendar stays off. Quarter-hour dispatch and daily cleanup remain installed. Only explicit schedules can notify. The owner configuration uses Asia/Kolkata, 23:00–07:00 quiet hours and two notifications per UTC day. The supervised reminder finished once and has no active recurrence.

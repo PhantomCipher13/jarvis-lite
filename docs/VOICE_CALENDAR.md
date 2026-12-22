@@ -4,6 +4,10 @@ RC5.1 passed the core production checks before the English speech switch was ena
 
 ## RC5.1 controlled acceptance
 
+**First live attempt failed at transcription.** The written error arrived. There was no model reservation for reasoning, no synthesis attempt and no new conversation row for this update. Do not call a text error a successful spoken answer. The deployed handler deliberately groups file lookup, download, validation and recognition errors into the same response. A listen reservation confirms admission only. A generic synthesized acknowledgement also differs from a spoken answer.
+
+For diagnosis inspect only non-content metadata, the delivery cursor, aggregate usage and provider outcomes. Do not fetch private recordings or log Telegram URLs. An isolated synthetic Ogg Opus sample passed the release validator. An initial REST transcription probe was incomplete. The second synthetic probe returned the expected words and a recognized public prefix in 5316 ms. This does not confirm the production Telegram path. Preserve the size, format, duration, permission and privacy gates.
+
 Verify the precise corrected runtime, opt-in gates and account headroom first. A successful rollout must preserve fallback and proactive dispatch. After approval the owner sends `/voice both` and records “Public voice question, what is gravity?” as a short English Telegram voice note. Confirm spoken content, written reply and one delivery privately. Do not send a second note to test duplicate suppression. Check aggregate attempts, usage and delivery cursor, then verify `/voice off` when ending the trial. Keep live results separate from simulated recovery. The historical hold below applies to RC5.
 
 ## RC5 English trial on hold
