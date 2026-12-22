@@ -1,5 +1,11 @@
 # Verification and testing
 
+## RC5.2 voice intake
+
+Node 24 passed strict TypeScript, 204 automated tests including the prior 199, 18 offline routing fixtures, local D1 and compiled Worker smoke. The health assertion tracks the patch version. 16 repository voice tests plus nine additional isolated synthetic checks passed. The latter overlap the regression suite and are not another 25 independent full-suite cases.
+
+The synthetic Ogg fixture uses mono Opus silence, checksummed pages, a continued tags packet, multi-packet audio pages, pre-skip, end trimming and a nonzero timestamp origin. The pre-fix validator rejected the offset fixture. A second regression reproduced rejection of a changed file ID with matching stable identity. Negative cases include identity disagreement, exact size, wrong path, malformed pages, excessive packet duration, impossible granules, expired deadline, voice retries, untrusted error details and replay. No owner recording was available. The [production failure](VOICE_CALENDAR.md) remains unlocalized until a staged reason code or successful acceptance is observed.
+
 ## RC5.1 production verification
 
 The signed-in operator verified matching remote branch and annotated tag plus two successful hosted runs. The voice-off release passed with HTTP 200 health at 955 ms. An unlisted sender produced no delivery. Two synthetic authenticated owner commands delivered one part each. `/capabilities` took 1208 ms and a replay left one delivery record. `/providers` took 668 ms. Only the delivery table changed in that interval.

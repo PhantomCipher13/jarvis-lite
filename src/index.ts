@@ -13,7 +13,7 @@ import { respond } from './telegram/commands.ts';
 import { chunks, numberedChunks, privateMessage, sendText, type InboundMessage } from './telegram/messages.ts';
 
 import { publicAnswer } from './voice/public.ts';
-import { deliverSpeech, preference, speechReady, spokenSummary, transcribe, voiceSettings } from './voice/worker.ts';
+import { deliverSpeech, preference, speechReady, spokenSummary, transcribe, voiceFailure, voiceSettings } from './voice/worker.ts';
 import { callback, calendarCommand, configured } from './calendar/oauth.ts';
 import { calendarSource } from './calendar/availability.ts';
 import { naturalExecutive } from './executive/commands.ts';
@@ -80,7 +80,7 @@ async function processMessage(msg: InboundMessage, env: Env, fetcher: typeof fet
             if(parsed[1].startsWith('add '))msg.text='/job task '+parsed[1].slice(4);
             else voiceNotice='Please confirm task changes using a typed command.';
           }
-        }catch{voiceNotice='Voice transcription unavailable. Check /voice or send your request as text.';}
+        }catch(error){voiceNotice=voiceFailure(error);}
       }
       const budget = new ExecutionBudget(env.DB, lease, policy);
       const external = budget.fetcher(fetcher);

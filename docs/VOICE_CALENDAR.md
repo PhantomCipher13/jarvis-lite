@@ -1,5 +1,31 @@
 # Voice and Calendar operator guide
 
+## RC5.2 voice intake candidate
+
+RC5.1 acknowledged three independent updates. Each reserved transcription once, delivered one written part, cleared the staged reply and created no reasoning call, synthesis attempt or new chat turn. The observed request windows showed no metered speech inference. Earlier validation or a failed service request remains possible. The generic error omitted the stage, and no recording was retained for diagnosis. **The exact live cause is unresolved.** Multiple occurrences of the same error do not establish replay.
+
+The [Telegram Bot API](https://core.telegram.org/bots/api#file) permits optional file size metadata and [multiple valid identifiers](https://core.telegram.org/bots/api#sending-files) for a file. Require the authenticated voice update's size. A different download ID requires the same stable unique ID. Any returned size must agree, and actual downloaded bytes must exactly match the declared size. Use only the fixed Telegram host, no redirects and an allowlisted voice path. The [voice duration](https://core.telegram.org/bots/api#voice) is an integer. Independently check decoded frames and the normalized last granule with the existing one-second tolerance.
+
+The [Opus framing specification](https://www.rfc-editor.org/rfc/rfc6716.html#section-3.2.5) bounds packet duration. [Ogg Opus timing](https://www.rfc-editor.org/rfc/rfc7845.html#section-4.5) permits a nonzero origin on the first completed audio page. Carry only that bounded offset through the stream. Later nonfinal granules must match decoded samples and the final page can trim only within that page. Keep the 30-second, 384 KiB and 120 ms per packet ceilings. Neither reproduced compatibility issue is proof about the owner's recording.
+
+### Private chat troubleshooting
+
+Report the bracketed code only. A rejection must not replay an external call. Do not retrieve recordings, message text or upstream bodies for diagnosis.
+
+| Code | Where processing stopped |
+|---|---|
+| V-CONSENT, V-BUDGET | Owner grant, operator switch, operation budget or existing reservation. Check `/voice` and `/usage`. |
+| V-GET, V-META | Telegram file lookup or response parsing. |
+| V-ID, V-SIZE, V-PATH | File identity, declared size or path not accepted. Never bypass these checks. |
+| V-DOWNLOAD, V-READ | Download failure or incomplete, oversized or unreadable response. |
+| V-OGG, V-OPUS, V-TIME | Ogg pages, Opus packets or timing disagreement. |
+| V-AI, V-TEXT | Speech service call failed or transcript unusable. |
+| V-DEADLINE, V-OTHER | Time exhausted or unexpected local handling failure. |
+
+After successful hosted CI and exact deployment approval, check the new header, recovery version, owner controls and available neurons. Use one short English note with an explicit public prefix. Require one written answer and one useful spoken answer. Verify privately and record only counts and outcome. If it still fails, stop the trial, revoke with `/voice off` and disable the operator speech switch while preserving the text assistant, public fallback and dispatch. Do not restore D1 or alter unrelated permissions.
+
+## Previous deployment
+
 RC5.1 passed the core production checks before the English speech switch was enabled. The voice grant remains owner-controlled. The registered models are Whisper large v3 turbo and Aura 2 English. Send an Ogg Opus voice note of at most 30 seconds and 384 KiB. Only use synthetic public content for acceptance. Audio is processed transiently by the Worker and transmitted to Cloudflare for transcription. Telegram retains its own chat media. Do not promise local-only audio handling, perfect recognition or reliable multilingual use. [Owner checklist](PHONE_ACCEPTANCE.md)
 
 ## RC5.1 controlled acceptance

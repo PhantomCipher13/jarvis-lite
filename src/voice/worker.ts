@@ -3,7 +3,7 @@ import { owners } from '../config/env.ts';
 import type { Env } from '../config/env.ts';
 import { limits } from '../intelligence/budget.ts';
 import type { Lease } from '../memory/repository.ts';
-import { MAX_BYTES, readBytes, validateOpus, type VoiceNote } from './audio.ts';
+import { AudioError, MAX_BYTES, readBytes, validateOpus, type VoiceNote } from './audio.ts';
 
 export type VoiceMode='text'|'both'|'spoken';
 export interface SpeechBinding {run(model:string,input:Record<string,unknown>,options?:{signal:AbortSignal}):Promise<unknown>}
@@ -43,26 +43,85 @@ function within<T>(operation:Promise<T>,signal:AbortSignal):Promise<T>{
     operation.then(resolve,reject).finally(()=>signal.removeEventListener('abort',stop));
   });
 }
+// Fixed owner-facing codes only. Never forward exception text or upstream data.
+const intakeErrors = {
+  CONSENT:'Voice input is off. Check /voice before sending a note.',
+  BUDGET:'No speech reservation available. Check /voice or use text.',
+  GET:'Telegram file lookup failed. Use text for now.',
+  META:'The Telegram file response was invalid. Use text for now.',
+  ID:'Telegram file identity could not be verified. Use text for now.',
+  SIZE:'Telegram reported inconsistent file sizes. Use text for now.',
+  PATH:'The Telegram voice file path was not recognized. Use text for now.',
+  DOWNLOAD:'The voice download failed. Use text for now.',
+  READ:'The recording was incomplete or too large. Use a short voice note.',
+  OGG:'Invalid Ogg container. Use the Telegram microphone.',
+  OPUS:'Unsupported Opus audio. Use the Telegram microphone.',
+  TIME:'Audio timing did not match. Keep the note under 30 seconds.',
+  AI:'Voice transcription unavailable at the speech service. Use text for now.',
+  TEXT:'No usable speech was recognized. Use text for now.',
+  DEADLINE:'Voice processing timed out. Use text for now.',
+} as const;
+type Stage=keyof typeof intakeErrors;
+class IntakeError extends Error {
+  readonly stage:Stage;
+  constructor(stage:Stage){super(stage);this.stage=stage;}
+}
+export function voiceFailure(error:unknown){
+  return error instanceof IntakeError ? '[V-'+error.stage+'] '+intakeErrors[error.stage]
+    : '[V-OTHER] Voice processing unavailable. Send your question as text.';
+}
+
+function verifiedPath(result:Record<string,unknown>,note:VoiceNote){
+  const {file_id:id,file_unique_id:unique,file_path:path,file_size:size}=result;
+  // Telegram permits more than one file_id per file. Never accept an alias
+  // unless the stable identifier agrees with the authenticated update.
+  if(typeof id!=='string'||!/^[-\w]{1,200}$/.test(id)||
+    (note.uniqueId!==undefined&&unique!==note.uniqueId)||
+    (id!==note.fileId&&(!note.uniqueId||unique!==note.uniqueId)))throw new IntakeError('ID');
+  if(size!==undefined&&size!==note.size)throw new IntakeError('SIZE');
+  if(typeof path!=='string'||!/^voice\/[a-zA-Z0-9_-]+\.(oga|ogg)$/.test(path))throw new IntakeError('PATH');
+  return path;
+}
+
 export async function transcribe(env:Env,lease:Lease,note:VoiceNote,fetcher:typeof fetch,deadline:number){
   const scope=speechReady(env)&&await preference(env,lease.owner)?'voice-input':undefined;
-  if(policy({tool:'voice.transcribe',input:'owner-note'},owners(env.TELEGRAM_OWNER_IDS).has(lease.owner),false,scope)!=='allowed')throw Error('Speech not authorized');
-  const remaining=Math.min(9000,deadline-Date.now());
-  if(remaining<=0||!await reserve(env,lease,'listen',Math.ceil((note.seconds+1)*47/60)))throw Error('Speech limit');
+  if(policy({tool:'voice.transcribe',input:'owner-note'},owners(env.TELEGRAM_OWNER_IDS).has(lease.owner),false,scope)!=='allowed')throw new IntakeError('CONSENT');
+  const stopAt=Math.min(Date.now()+9000,deadline);
+  if(stopAt<=Date.now())throw new IntakeError('DEADLINE');
+  if(!await reserve(env,lease,'listen',Math.ceil((note.seconds+1)*47/60)))throw new IntakeError('BUDGET');
+  const remaining=stopAt-Date.now();
+  if(remaining<=0)throw new IntakeError('DEADLINE');
   const signal=AbortSignal.timeout(remaining);
-  const api='https://api.telegram.org/';
-  const meta=await fetcher(api+'bot'+env.TELEGRAM_BOT_TOKEN+'/getFile',{method:'POST',redirect:'manual',signal,
-    headers:{'Content-Type':'application/json'},body:JSON.stringify({file_id:note.fileId})});
-  const body=JSON.parse(new TextDecoder().decode(await readBytes(meta,8192)));
-  const path=body?.result?.file_path;
-  if(body?.ok!==true||body.result.file_id!==note.fileId||body.result.file_size!==note.size||
-    typeof path!=='string'||!/^voice\/[a-zA-Z0-9_-]+\.(oga|ogg)$/.test(path))throw Error('Invalid file');
-  const file=await fetcher(api+'file/bot'+env.TELEGRAM_BOT_TOKEN+'/'+path,{signal,redirect:'manual'});
-  const bytes=await readBytes(file,Math.min(note.size,MAX_BYTES));validateOpus(bytes,note);
-  let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
-  const result=await within(env.AI!.run('@cf/openai/whisper-large-v3-turbo',{audio:btoa(binary),task:'transcribe',vad_filter:true},{signal}),signal);
-  const transcript=(result as {text?:unknown})?.text;
-  if(typeof transcript!=='string'||!transcript.trim()||transcript.length>3000)throw Error('Invalid transcript');
-  return transcript.trim();
+  let stage:Stage='GET';
+  try {
+    const api='https://api.telegram.org/';
+    const meta=await fetcher(api+'bot'+env.TELEGRAM_BOT_TOKEN+'/getFile',{method:'POST',redirect:'manual',signal,
+      headers:{'Content-Type':'application/json'},body:JSON.stringify({file_id:note.fileId})});
+    if(!meta.ok)throw new IntakeError('GET');
+    stage='META';
+    const body=JSON.parse(new TextDecoder().decode(await readBytes(meta,8192)));
+    if(body?.ok!==true||!body.result||typeof body.result!=='object')throw new IntakeError('META');
+    const path=verifiedPath(body.result,note);
+    stage='DOWNLOAD';
+    const file=await fetcher(api+'file/bot'+env.TELEGRAM_BOT_TOKEN+'/'+path,{signal,redirect:'manual'});
+    if(!file.ok)throw new IntakeError('DOWNLOAD');
+    stage='READ';
+    const bytes=await readBytes(file,Math.min(note.size,MAX_BYTES));
+    if(bytes.length!==note.size)throw new IntakeError('READ');
+    stage='OGG';
+    validateOpus(bytes,note);
+    let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+    if(Date.now()>=stopAt)throw new IntakeError('DEADLINE');
+    stage='AI';
+    const result=await within(env.AI!.run('@cf/openai/whisper-large-v3-turbo',{audio:btoa(binary),task:'transcribe',vad_filter:true},{signal}),signal);
+    const transcript=(result as {text?:unknown})?.text;
+    if(typeof transcript!=='string'||!transcript.trim()||transcript.length>3000)throw new IntakeError('TEXT');
+    return transcript.trim();
+  }catch(error){
+    if(signal.aborted||Date.now()>=stopAt)throw new IntakeError('DEADLINE');
+    if(error instanceof IntakeError)throw error;
+    throw new IntakeError(error instanceof AudioError?error.code:stage);
+  }
 }
 
 // Ordinary private answers use application acknowledgements or planning counts.

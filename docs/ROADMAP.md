@@ -1,5 +1,7 @@
 # Roadmap
 
+RC5.2 is a bounded voice reliability patch. Check one controlled note after release authorization. Preserve text operation and suspend speech if it fails. Laptop-off owner verification and general intelligence acceptance are outstanding.
+
 **RC5.1 deployed.** Major work is frozen. Preserve the final acceptance window for independent phone verification, controlled English speech and handover. Do not re-run the supervised one-time reminder. Retain restricted status until mandatory intelligence and owner criteria pass.
 
 **Feature freeze.** Publish and verify the RC5.1 patch, obtain exact deployment approval and complete English Telegram acceptance. Preserve 24 December for verification and handover. No stable designation or new model phase until the existing acceptance gates are met.

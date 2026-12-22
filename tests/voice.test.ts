@@ -4,7 +4,8 @@ import { seal } from '../src/calendar/secrets.ts';
 import { policy,validStep } from '../src/agent/tools.ts';
 import { handle } from '../src/index.ts';
 import { validateOpus, voiceNote } from '../src/voice/audio.ts';
-import { spokenSummary } from '../src/voice/worker.ts';
+import { spokenSummary,transcribe,voiceFailure } from '../src/voice/worker.ts';
+import { Repository } from '../src/memory/repository.ts';
 import { openTestDb } from './support/sqlite.ts';
 import type { Env } from '../src/config/env.ts';
 
@@ -21,7 +22,8 @@ const note={file_id:'test123',mime_type:'audio/ogg',duration:1,file_size:audio.l
 function harness(t:TestContext){
   const store=openTestDb();t.after(store.close);
   const log:string[]=[],spoken:string[]=[],replies:string[]=[];
-  const state={text:'create a task Draft demo',failTts:false,failStt:false,failText:false};
+  const state={text:'create a task Draft demo',failTts:false,failStt:false,failText:false,
+    metadata:{...note,file_path:'voice/fixture.oga'} as Record<string,unknown>,file:audio,failLookup:false,failDownload:false};
   const env:Env={DB:store.db,VOICE_ENABLED:'1',TELEGRAM_WEBHOOK_SECRET:'synthetic'.repeat(5),TELEGRAM_OWNER_IDS:'71',TELEGRAM_BOT_TOKEN:'synthetic',
     AI:{async run(model,input){log.push(model);if(model.includes('whisper')){if(state.failStt)throw Error();return {text:state.text};}
       spoken.push(String(input.text));if(state.failTts)throw Error();return new Response('audio fixture').body;}}};
@@ -32,8 +34,14 @@ function harness(t:TestContext){
       return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:'Yeast releases gas that expands the dough.'}]}}]});
     }
     if(path==='freeBusy')return Response.json({calendars:{primary:{busy:[{start:'2031-04-01T12:30:00Z',end:'2031-04-01T13:00:00Z'}]}}});
-    if(path==='getFile')return Response.json({ok:true,result:{...note,file_path:'voice/fixture.oga'}});
-    if(path==='fixture.oga')return new Response(audio);
+    if(path==='getFile'){
+      if(state.failLookup)throw Error('private-transport-fixture');
+      return Response.json({ok:true,result:state.metadata});
+    }
+    if(path==='fixture.oga'){
+      if(state.failDownload)throw Error('private-download-fixture');
+      return new Response(state.file);
+    }
     if(path==='sendMessage'){if(state.failText)return new Response(null,{status:503});replies.push(JSON.parse(String(init?.body)).text);}
     return Response.json({ok:true});
   };
@@ -58,6 +66,54 @@ test('spoken evening request uses the authorized primary calendar, prioritizes e
   assert.equal(h.raw.prepare('SELECT count(*) n FROM day_plans').get()!.n,1);
   assert.equal(policy({tool:'calendar.availability',input:'2031-04-01'},true,true),'denied');
   assert.equal(validStep({tool:'voice.transcribe',input:'owner-note'}),false);
+});
+test('Telegram file alias requires matching stable identity and exact downloaded size',async t=>{
+  const h=harness(t);await h.send(1,{text:'/voice both'});
+  h.state.text='list my open tasks';
+  const voice={...note,file_unique_id:'stable_1'};
+  Object.assign(h.state.metadata,{file_id:'new_valid_alias',file_unique_id:'stable_1'});
+  await h.send(2,{voice});assert.equal(h.replies.at(-1),'No matching tasks.');
+  delete h.state.metadata.file_size;
+  await h.send(3,{voice});assert.equal(h.replies.at(-1),'No matching tasks.');
+  h.state.metadata.file_unique_id='other';
+  await h.send(4,{voice});assert.match(h.replies.at(-1)!,/V-ID/);
+  await h.send(5,{voice:note});assert.match(h.replies.at(-1)!,/V-ID/);
+  Object.assign(h.state.metadata,{file_unique_id:'stable_1',file_size:audio.length+1});
+  await h.send(6,{voice});assert.match(h.replies.at(-1)!,/V-SIZE/);
+  Object.assign(h.state.metadata,{file_size:audio.length,file_path:'voice/../fixture.oga'});
+  await h.send(7,{voice});assert.match(h.replies.at(-1)!,/V-PATH/);
+  assert.equal(h.log.filter(x=>x==='fixture.oga').length,2);
+  assert.equal(h.log.filter(x=>x.includes('whisper')).length,2);
+});
+test('voice failures identify the stage privately, suppress replay and keep independent notes distinct',async t=>{
+  const h=harness(t);await h.send(1,{text:'/voice both'});
+  for(const [i,code] of ['GET','DOWNLOAD','READ','OGG','OPUS','TIME','AI','TEXT'].entries()){
+    h.state.failLookup=code==='GET';h.state.failDownload=code==='DOWNLOAD';
+    h.state.file=audio.slice(code==='READ'?1:0);
+    if(code==='OGG')h.state.file[0]=0;
+    if(code==='OPUS')h.state.file[28]=0;
+    if(code==='TIME')new DataView(h.state.file.buffer).setBigInt64(audio.length-31+6,9999999n,true);
+    h.state.failStt=code==='AI';h.state.text='';
+    const before=h.replies.length;
+    for(let j=0;j<2;j++)assert.equal((await h.send(2+i,{voice:note})).status,200);
+    assert.equal(h.replies.length,before+1);
+    assert.ok(h.replies.at(-1)!.includes('[V-'+code+']'));
+    assert.doesNotMatch(h.replies.at(-1)!,/private-|fixture|test123|telegram\.org/i);
+  }
+  assert.equal(h.log.filter(x=>x.includes('whisper')).length,2);
+  assert.equal(h.raw.prepare('SELECT count(*) n FROM voice_attempts').get()!.n,8);
+  assert.equal(h.raw.prepare('SELECT count(*) n FROM provider_usage').get()!.n,0);
+  assert.deepEqual(h.spoken,[]);
+});
+test('expired voice deadline never starts a lookup or spends a reservation',async t=>{
+  const h=harness(t);await h.send(1,{text:'/voice both'});
+  const claim=await new Repository(h.db).claim('71',2);
+  assert.equal(claim.kind,'work');
+  let calls=0;
+  await assert.rejects(transcribe(h.env,claim.lease,voiceNote(note)!,async()=>{calls++;throw Error();},Date.now()-1),
+    e=>voiceFailure(e).includes('[V-DEADLINE]'));
+  assert.equal(calls,0);
+  assert.equal(h.raw.prepare('SELECT count(*) n FROM voice_attempts').get()!.n,0);
 });
 test('English task query delivers text and audio once, then preserves text on synthesis failure',async t=>{
   const h=harness(t);

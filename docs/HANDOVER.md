@@ -1,5 +1,7 @@
 # JARVIS Lite handover for Gemini in Antigravity
 
+**RC5.2 preparation.** The [voice diagnosis](VOICE_CALENDAR.md) distinguishes three failed production updates from the synthetic compatibility regressions. `fix/rc5-2-voice-intake` targets `v1.0.0-rc.5.2` and includes the RC5.1 handover. Verify hosted CI and obtain exact approval before rollout. Use the private release record for the current recovery version. Preserve the AI binding, both triggers, quiet hours, permissions and limits. No schema change. Keep daily work on text until a fresh owner test succeeds.
+
 ## Active restricted release · 22 December 2026
 
 **Acceptance boundary.** The first real English note returned a transcription error after the owner enabled both reply modes. See [voice evidence](VOICE_CALENDAR.md). Do not treat configuration, successful synthetic audio, or reservation counts as phone acceptance. Continue using text for daily work. Only the owner can confirm audible replies and independent mobile operation.
