@@ -2,6 +2,8 @@
 
 ## Current configuration after optional trials · 22 December 2026
 
+The owner completed both Telegram opt-ins. D1 confirmed fallback permission, notification permission, the quiet period and the two-per-day ceiling. The operator queued one synthetic reminder with a 16:52 IST due time for the 17:00 trigger. The owner reported the exact reminder text on the phone. No recurring entry was created. Do not repeat the trial to obtain evidence. Inspect the existing occurrence and confirm the device conditions separately.
+
 **Restricted RC5, schema 0018.** The live source is still `ef0d32f90e08d4bb07a5eead28c3c4dfca10f02a`. The later `fix/rc5-voice-prefix` branch is a separate local candidate. Compare exact SHA and private configuration before changes. The original RC5 record below documents the earlier cleanup-only deployment.
 
 | Area | Verified operator configuration | Required control |

@@ -2,6 +2,8 @@
 
 ## RC5 supervised one-time trial
 
+The later owner Telegram grants were verified. One approved reminder was scheduled and the owner confirmed receipt. The synthetic policy test used the deployed source in isolated SQLite with an intercepted Telegram transport. It verified 22:59, 23:00, 06:59 and 07:00 boundaries, one delayed notification, overlap and duplicate protection, pending cancellation, stop and resume, and suppression of the third dispatch. Do not count simulated suppression as a live quiet-hours or quota test.
+
 **Operator update.** Quarter-hour dispatch is installed on RC5. Asia/Kolkata, 23:00–07:00 quiet hours and a maximum of two per UTC day were verified. The live emergency stop changed state and was reset with no active entries. The interactive morning briefing and evening review were delivered through authorized synthetic webhook commands. No owner notification opt-in or schedule existed at that checkpoint. Do not infer delivery, suppression, cancellation or duplicate prevention from these settings alone. Check consent and the active list before continuing. Never replay an uncertain dispatch.
 
 Before a supervised trial confirm the planning timezone, future window, quiet period and UTC-day cap. Verify trigger capacity, `/planning`, `/schedules`, `/notifications` and `/proactive` again. The approved private configuration sets `PROACTIVE_PAUSED=0` and includes `*/15 * * * *` alongside `17 3 * * *`. Verify both triggers after deployment.
