@@ -1,5 +1,7 @@
 # JARVIS development contract
 
+Both local models failed the original inference threshold. Read [Day 3](docs/HYBRID.md) before any new model decision. Preserve exact scores independently of semantic review. Neither model is authorized for automatic routing. Do not deploy the local testing branch over RC5.
+
 The measured [Qwen2.5 0.5B trial](docs/HYBRID.md) failed the agreed gate. Keep the original scoring and negative results. Do not infer provider readiness from valid JSON alone. The trial operator must independently verify the release archive before trusting the portable executable digest.
 
 RC5 combines the restricted RC4 research and fallback policy with the post-RC4 reasoning corrections. Verify the annotated tag, remote SHA and hosted CI before requesting exact deployment approval. Keep local trial code outside the Worker and preserve RC4. [Release checks](docs/DAY1.md)

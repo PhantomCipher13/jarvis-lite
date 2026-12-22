@@ -1,5 +1,7 @@
 # Architecture and module contracts
 
+The Day 3 changes only extend local measurements and simulated integration coverage. The Worker keeps the existing provider registry. No device route or local data grant exists. [Measurement and decision](HYBRID.md)
+
 The optional Windows managed benchmark starts a dedicated portable CLI with cloud functionality disabled. It verifies the process and this machine's addresses before each prompt. The existing-service mode still requires a visible socket table. Neither mode is a Worker binding. See [local measurement](HYBRID.md).
 
 RC5 combines the RC4 provider privacy barrier with the narrow deterministic exclusion rule and advice checks. No local adapter is imported by the Worker. There are no changes to bindings, migrations or resource limits. [Release checks](DAY1.md)

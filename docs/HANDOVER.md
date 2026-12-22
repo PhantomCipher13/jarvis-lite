@@ -1,5 +1,7 @@
 # JARVIS Lite handover for Gemini in Antigravity
 
+**22 December.** Start with the [RC5 release ledger](DAY1.md) and [1.5B decision](HYBRID.md). Both models failed general acceptance. Keep the verified portable installation private. The trial work on `feature/day3-local-acceptance` changes no production implementation. The last verified public runtime was RC3. Do not conflate publication, deployment and owner acceptance. Keep the optional consent gates separate.
+
 **Local feasibility outcome.** Qwen2.5 0.5B ran on CPU and failed the existing quality gate. See [measured results](HYBRID.md). Preserve the failed attempt and the complete run. Do not connect this model to the Worker or owner records. RC5 remains a separate release branch with no local service dependency. Confirm publication and hosted CI independently before requesting deployment approval.
 
 Use `release/v1-rc5` for the combined candidate, separate from V1.1 local development. RC4 is preserved. RC3 was the last observed live runtime. Follow [the exact release checks](DAY1.md). Local inference trials provide no production access or deployment approval.

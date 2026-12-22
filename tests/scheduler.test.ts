@@ -58,3 +58,40 @@ test('daily and weekly recurrence retain local hour across daylight saving trans
   assert.equal(following(start,'America/New_York','weekly',start),Date.parse('2026-03-14T13:00Z')/1000);
   assert.equal(quiet(15,1320,420),true);assert.equal(quiet(600,1320,420),false);
 });
+
+test('daily reminder defers during quiet hours, sends once per date and stops after cancellation',async()=>{
+  const h=fixture();try{
+    await h.cmd('/schedule daily 2037-05-05T13:30+05:30 reminder Synthetic break');
+    await h.cmd('/notifications on');
+    await h.cmd('/notifications quiet 13:00-13:45');
+    await h.run();
+    assert.deepEqual(h.messages,[]);
+    for(const day of [0,86400]){
+      const after=h.at+day+900;
+      await Promise.all([h.run(after),h.run(after)]);
+      await h.run(after+60);
+    }
+    assert.deepEqual(h.messages,['Synthetic break','Synthetic break']);
+    await h.cmd('/schedule cancel 1');
+    await h.run(h.at+172800+900);
+    assert.equal(h.messages.length,2);
+  }finally{h.close();}
+});
+
+test('morning and evening summaries work without inference, and nightly planning remains manual',async()=>{
+  const h=fixture();try{
+    await h.cmd('/task add Synthetic outline | minutes=30 | priority=high');
+    await h.cmd('/schedule daily 2037-05-05T08:30+05:30 briefing');
+    await h.cmd('/schedule daily 2037-05-05T20:30+05:30 evening');
+    await h.cmd('/notifications on');
+    for(const due of [h.at-5*3600,h.at+7*3600]){
+      await h.run(due);await h.run(due);
+    }
+    assert.equal(h.messages.length,2);
+    assert.match(h.messages[0],/Recorded projects/);
+    assert.match(h.messages[1],/Tomorrow/);
+    const tomorrow=new Date(Date.now()+86400000).toISOString().slice(0,10);
+    assert.match(await h.cmd('/today '+tomorrow+' 09:00-11:00'),/Synthetic outline/);
+    assert.equal(h.raw.prepare('SELECT count(*) n FROM executive_tasks').get()!.n,1);
+  }finally{h.close();}
+});

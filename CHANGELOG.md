@@ -1,5 +1,9 @@
 # Changelog
 
+## Day 3 · 22 December 2026
+
+Extend the managed benchmark for verified 1.5B inference, supplemental skills and bounded diagnostics. Preserve strict grading. Test recurring reminders, quiet windows, simultaneous ticks, cancellation, daily summaries, manual planning and English voice replay with synthetic transports. No application, database or deployment changes.
+
 ## Local trial after RC5
 
 Add a dedicated Windows standalone benchmark mode and process-tree memory measurements. Record [actual 0.5B quality and latency](docs/HYBRID.md). No Worker integration, additional migration or production change.

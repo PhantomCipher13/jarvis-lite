@@ -59,6 +59,21 @@ test('spoken evening request uses the authorized primary calendar, prioritizes e
   assert.equal(policy({tool:'calendar.availability',input:'2031-04-01'},true,true),'denied');
   assert.equal(validStep({tool:'voice.transcribe',input:'owner-note'}),false);
 });
+test('English task query delivers text and audio once, then preserves text on synthesis failure',async t=>{
+  const h=harness(t);
+  await h.send(1,{text:'/voice both'});
+  h.state.text='list my open tasks';
+  const start=h.replies.length;
+  for(const id of [2,2])assert.equal((await h.send(id,{voice:note})).status,200);
+  assert.deepEqual(h.replies.slice(start),['No matching tasks.']);
+  assert.equal(h.log.filter(item=>item==='sendVoice').length,1);
+  assert.equal(h.log.filter(item=>item.includes('whisper')).length,1);
+  h.state.failTts=true;
+  await h.send(3,{voice:note});
+  assert.equal(h.log.filter(item=>item==='sendVoice').length,1);
+  assert.equal(h.replies.at(-1),'No matching tasks.');
+  assert.equal(h.replies.length,start+2);
+});
 test('explicit public spoken answer uses only its question and falls back to the same staged answer',async t=>{
   const h=harness(t);h.env.GEMINI_API_KEY='fixture';await h.send(1,{text:'/voice spoken'});
   await h.send(2,{text:'/remember note Private fixture note'});await h.send(3,{text:'/context on'});

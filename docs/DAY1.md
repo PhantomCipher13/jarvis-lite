@@ -1,5 +1,11 @@
 # Day 1 cloud release decision · 20 December 2026
 
+## Day 3 release handover · 22 December
+
+RC5 branch `release/v1-rc5` and annotated tag `v1.0.0-rc.5` resolved to `ef0d32f90e08d4bb07a5eead28c3c4dfca10f02a`. Both [hosted checks](https://github.com/PhantomCipher13/jarvis-lite/actions/runs/51032676612) and the [second push run](https://github.com/PhantomCipher13/jarvis-lite/actions/runs/51032804868) passed. The [prior local feasibility branch](https://github.com/PhantomCipher13/jarvis-lite/actions/runs/51032786364) passed separately. Keep the Day 3 benchmark and test branch outside the RC5 rollout.
+
+Preflight saw RC3 at 100%, the intended D1 binding, schema 0018, five required secrets, cleanup-only schedule, optional features off and a matching empty Telegram queue. Private recovery and preservation evidence covers 30 tables. Worker authentication rejected an unauthenticated request and accepted the authenticated empty update. The RC5 dry run passed. Subscription API access was denied. Reconfirm account and project eligibility, exact owner approval and the active version before any rollout. No migration is required. Hold advanced comparative research to its documented scope.
+
 ## RC5 candidate · 21 December
 
 The remote RC4 annotated tag resolves to `6ca7f04b`. Hosted checks succeeded for [RC4](https://github.com/PhantomCipher13/jarvis-lite/actions/runs/50822568755), [reasoning](https://github.com/PhantomCipher13/jarvis-lite/actions/runs/50822470550) and [local preflight](https://github.com/PhantomCipher13/jarvis-lite/actions/runs/50822525511). Verify RC5 independently. The candidate advances version reporting only from the preflight checkpoint. No new D1 migration or paid service. Keep the production secondary, proactive dispatch, Calendar and voice disabled. Do not deploy the public placeholder configuration.

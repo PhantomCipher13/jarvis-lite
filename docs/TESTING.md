@@ -1,5 +1,7 @@
 # Verification and testing
 
+**Day 3.** Node 24 verified the 192 existing cases plus three new scheduler and English voice integration cases, 18 offline fixtures, strict types and local Worker/D1 smoke. The scheduler tests use isolated SQLite, a fixed clock and intercepted sends. Voice tests use fixture audio and simulated transcription and synthesis. They do not establish live Telegram delivery or multilingual accuracy. See [actual local CPU inference](HYBRID.md) for the independent model results.
+
 Managed-mode checks cover an occupied port, extra listeners, unavailable network information and an unexpected connection error. The product trial uses the original eight 0.5B questions, fixed scoring, digest and resource guards. Only a real run can pass the [feasibility gate](HYBRID.md).
 
 For RC5 only the version expectations in `webhook.test.ts` and `reliability.test.ts` advance. Preserve the regression cases and the targeted research results. Do not mark previous successful hosted runs as RC5 CI.

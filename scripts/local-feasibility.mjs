@@ -3,6 +3,7 @@ import { cpus, freemem } from 'node:os';
 import { execFileSync, spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { Readable } from 'node:stream';
+import { skills, supplementalScore, extractionFormat } from './local-skills.mjs';
 import assert from 'node:assert/strict';
 import { checkAddresses, runnerPort, withManagedServer } from './managed-ollama.mjs';
 
@@ -40,6 +41,11 @@ function verifyListeners(runCommand=execFileSync){
   assert(listeners.length===1&&listeners[0][1]==='127.0.0.1:11434','Require a single IPv4 loopback listener');
 }
 async function check(){
+  assert.equal(skills.length,8);
+  assert.equal(new Set(skills.map(x=>x[0])).size,8);
+  assert.equal(supplementalScore('{"item":"pens","quantity":2}',{item:'pens',quantity:2}).exact,true);
+  assert.equal(supplementalScore('{"item":"pens","quantity":"2"}',{item:'pens',quantity:2}).valid,false);
+  assert.equal(supplementalScore('OTHER.','OTHER').exact,false);
   assert.equal(runnerPort('listening on http://localhost:64664'),64664);
   for(const bad of ['0.0.0.0:64664','localhost:11434','localhost:65536','localhost:64664.example'])
     assert.equal(runnerPort('listening on http://'+bad),undefined);
@@ -100,15 +106,26 @@ async function run(model,guard=verifyListeners,serverId){
     for(let i=0;i<80&&!peak&&sampler.exitCode===null;i++)await new Promise(resolve=>setTimeout(resolve,100));
     assert(peak>0,'Process sampler unavailable');
     const first=clock();
-    for(const [id,prompt,answer] of cases){
+    const suite=process.argv[6]??'frozen';
+    assert(['frozen','skills','previous-limits','day3'].includes(suite));
+    assert(suite!=='previous-limits'||model==='qwen2.5:0.5b');
+    assert(suite!=='day3'||model==='qwen2.5:1.5b');
+    const frozen=suite==='frozen'||suite==='day3';
+    const queue=(frozen?cases:skills).map(row=>[...row.slice(0,2),row[2],frozen?'frozen':'skills']);
+    if(suite==='day3')queue.push(...skills.map(row=>[row[0],row[1],row[2],'skills']));
+    if(suite==='previous-limits')queue.push(...cases.filter(row=>['hindi','gujarati'].includes(row[0])).map(row=>[...row,'diagnostic']));
+    let retries=0;
+    for(const [id,prompt,answer,group] of queue){
+      const limit=group==='diagnostic'?256:128;
       await guard();
       const before=clock();
       const started=performance.now();
-      const format=typeof answer==='number'?{type:'object',properties:{count:{type:'integer'}},required:['count'],additionalProperties:false}:undefined;
+      const format=typeof answer==='number'?{type:'object',properties:{count:{type:'integer'}},required:['count'],additionalProperties:false}:
+        typeof answer==='object'?extractionFormat:undefined;
       const response=await fetch(origin+'/api/chat',{method:'POST',redirect:'error',signal:signal(30000),
         headers:{'Content-Type':'application/json'},body:JSON.stringify({
           model,messages:[{role:'user',content:prompt}],stream:true,format,keep_alive:'1m',
-          options:{num_ctx:2048,num_predict:128,temperature:0,num_gpu:0}
+          options:{num_ctx:2048,num_predict:limit,temperature:0,num_gpu:0}
         })});
       assert(response.ok&&response.body,'Local inference failed');
       let ttftMs,output='',final,bytes=0;
@@ -120,12 +137,20 @@ async function run(model,guard=verifyListeners,serverId){
         if(item.done)final=item;
       }
       assert(final&&ttftMs!==undefined&&final.eval_duration>0&&final.eval_count>0&&final.load_duration>=0);
-      const grade=score(output,answer);
+      const grade=group==='skills'?supplementalScore(output,answer):score(output,answer);
+      if(suite==='day3'&&group==='frozen'&&final.done_reason==='length'&&retries<2){
+        queue.push([id,prompt,answer,'diagnostic']);retries++;
+      }
       const after=clock();
-      console.log(JSON.stringify({model,id,ttftMs,elapsedMs:Math.round(performance.now()-started),
+      console.log(JSON.stringify({model,id,group,prompt,output,limit,ttftMs,elapsedMs:Math.round(performance.now()-started),
         systemCpuPercent:after[1]>before[1]?Math.round(100*(1-(after[0]-before[0])/(after[1]-before[1]))):null,
         loadMs:Math.round(final.load_duration/1e6),tokens:final.eval_count,tokensPerSecond:+(final.eval_count*1e9/final.eval_duration).toFixed(2),
-        ...grade,exact:grade.exact&&final.done_reason==='stop',finish:final.done_reason}));
+        ...grade,exact:grade.manualReview?undefined:grade.exact&&final.done_reason==='stop',finish:final.done_reason}));
+      if(group==='frozen'&&id===cases.at(-1)[0]){
+        const end=clock();
+        console.log(JSON.stringify({group:'frozen-resources',sampledPeakOllamaMiB:Math.ceil(peak/2**20),
+          lowAvailableMiB:low,meanSystemCpuPercent:Math.round(100*(1-(end[0]-first[0])/(end[1]-first[1])))}));
+      }
     }
     const last=clock();
     if(serverId)await guard();
@@ -139,7 +164,7 @@ async function run(model,guard=verifyListeners,serverId){
 async function main(){
   if(process.argv[2]==='--check')return check();
   if(process.argv[4]==='--managed'){
-    assert(process.argv[2]==='qwen2.5:0.5b'&&process.argv[3]==='--approved-synthetic');
+    assert(digests.has(process.argv[2])&&process.argv[3]==='--approved-synthetic');
     return withManagedServer(process.argv[5],(guard,pid)=>run(process.argv[2],guard,pid));
   }
   return run(process.argv[2]);

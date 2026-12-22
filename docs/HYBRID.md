@@ -1,5 +1,38 @@
 # Local and hybrid inference implementation plan
 
+## Day 3 outcome · 22 December 2026
+
+**Keep local routing off.** The authorized 1.5B trial used the existing CPU-only installation, a private model directory, disabled Ollama cloud features and synthetic text. The standalone service pulled [Qwen2.5 1.5B](https://ollama.com/library/qwen2.5:1.5b) after the 5 GiB memory check passed. Ollama stored a wrapper manifest with the original manifest as a separate layer. The original pinned SHA-256, wrapper contents, individual layers, config and digest returned by the service all matched. The API port was closed after the trial.
+
+| Frozen case | 1.5B first content ms | Elapsed ms | Grade |
+|---|---:|---:|---|
+| Exclusion | 2187 | 2222 | Exact |
+| Uncertainty | 218 | 308 | Exact |
+| Planning | 273 | 361 | Three tasks instead of two |
+| Second word | 171 | 967 | Correct word with unwanted prose |
+| Hindi | 492 | 581 | Six instead of five |
+| Gujarati | 729 | 4653 | Repeated the question without the answer |
+| Structured addition | 262 | 871 | Valid schema, three instead of seven |
+| Structured subtraction | 194 | 863 | Valid schema, five instead of zero |
+
+| Frozen eight | 0.5B original | 1.5B |
+|---|---:|---:|
+| Exact | 1/8 | 2/8 |
+| Semantic, reviewer | Original text unavailable | 3/8 |
+| Initial model load ms | 1093 | 1833 |
+| Warm median first content / elapsed ms | 223 / 455 | 262 / 863 |
+| Warm median tokens/s | 52.8 | 22.15 |
+| Sampled peak working set MiB | 530 | 1137 |
+| Minimum available MiB | 2814 | 4288 |
+| Mean system CPU including checks | 36% | 26% |
+| Median system CPU during prompts | 67% | 55% |
+
+Warm statistics use seven prompts. OS file cache may have been warm. Foreground workload and sustained paging were unverified. The 1.5B session including the additional skill prompts peaked at 1164 MiB, reached 4188 MiB free and reported zero VRAM. Neither model passed the existing six-exact-answer gate.
+
+**Held-out skills.** Each capability had two new examples per model. Both rewrote two sentences correctly. Both summaries retained the requested facts, but 0.5B exceeded the second word limit. Extraction scored 1/2 for 0.5B and 2/2 for 1.5B. Both scored 0/2 on classification. Two positive examples cannot establish dependable local routing. Keep finance, decisions, permissions, scheduling, research and tools outside the models. No local adapter or hybrid transport was added.
+
+The 1.5B model finished every prompt. The earlier 0.5B Hindi and Gujarati text prompts still failed at 256 tokens with repetition. The original grades stand. The two days' results are separate. Day 3 generated 151 frozen and 94 skill tokens on 1.5B, plus 109 skill and 512 diagnostic tokens on 0.5B. No other models were downloaded.
+
 The local feasibility trial is separate from the future companion protocol. Keep [the provider contract](provider.md) and [privacy rules](SECURITY.md) in force. The benchmark never reads the Worker database or uses Telegram.
 
 ## Measured result · Qwen2.5 0.5B
@@ -24,6 +57,8 @@ Model load took 1093 ms on the first request. The seven warm requests had median
 Only 1/8 passed exact matching against the required 6/8. Both required reasoning grades failed. Exact matching can reject formatting alone. Three unscored diagnostic prompts showed why automatic routing is unsafe. The model gave a correct exclusion without the requested explanation, accepted an infeasible 65-minute plan in 60 usable minutes and rewrote a short sentence correctly. No adapter was implemented. A future trial needs separate model approval and a new measured pass. Stop the dedicated server after testing and keep the cloud deployment independent.
 
 ### Isolated Windows standalone trial
+
+The earlier instructions below describe the original trial. For a separately approved reproduction with an installed model, the managed command also accepts `qwen2.5:1.5b`. Append `day3` after the trial directory for the frozen eight, eight skills and up to two length-only diagnostics. For 0.5B the `previous-limits` selection runs only skills and the two historical truncations. The default remains the frozen eight. Output includes synthetic prompts and answers. Store it privately. These cases are no longer unseen.
 
 The [official standalone Windows CLI](https://docs.ollama.com/windows) can run without the tray service. Use the CPU runtime from a verified release outside Git. Confirm the ZIP SHA-256 against the official release and record the extracted executable hash privately. The managed trial directory contains `runtime/ollama.exe`, its runtime libraries and `models/` with the approved pinned 0.5B manifest and verified blobs. Do not put these files or any account credentials in the repository. The benchmark has no download action.
 
