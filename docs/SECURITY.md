@@ -1,5 +1,7 @@
 # Security and privacy
 
+For standalone trials keep the verified Windows runtime and model directory outside Git. Accept no model, endpoint or executable path from Telegram. Use the approved local directory and a private home. The managed benchmark checks the dedicated server startup address and refuses unexpected reachable interfaces. Never port-forward the local API. Disable cloud functionality before launch. [Procedure](HYBRID.md)
+
 ## RC4 review
 
 A standalone message could contain confidential text even with history removed. Leave RC3 secondary inference off. The candidate permits only whole, recognized generic English questions or greetings, requires independent consent and rebuilds a single-turn envelope. Never expand this to an arbitrary topic wildcard. Scenario detection is a relevance heuristic. Owner grants and the separate provider boundary remain mandatory. Never treat a matching link as proof of freshness. Exact extraction URL matching, untrusted-text filtering, scoped parsers and stale-term rejection reduce risk. See [known limits](DAY1.md).

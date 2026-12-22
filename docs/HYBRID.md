@@ -1,6 +1,37 @@
 # Local and hybrid inference implementation plan
 
-Design only, 20 December 2026. Start after stable core acceptance and owner approval. No adapter, device, queue, migration, listener or model was installed. Keep [the provider contract](provider.md) and [privacy rules](SECURITY.md) in force.
+The local feasibility trial is separate from the future companion protocol. Keep [the provider contract](provider.md) and [privacy rules](SECURITY.md) in force. The benchmark never reads the Worker database or uses Telegram.
+
+## Measured result · Qwen2.5 0.5B
+
+**Do not route requests to this model.** [Ollama 0.40.25](https://github.com/ollama/ollama/releases/tag/v0.40.25) ran locally using the CPU files from the official Windows x64 standalone archive. Its SHA-256 matched the release metadata. The [0.5B model](https://ollama.com/library/qwen2.5:0.5b) manifest and every layer matched their expected digests. No larger model was downloaded.
+
+The first attempt returned one nonmatching answer and stopped when the model runner announced a second loopback port. An empty preload identified the internal localhost listener. Managed mode now distinguishes that high port from the API and checks the reachable interface set for both. The following is the completed eight-prompt trial with unchanged scoring, a fresh model process and potentially warm OS file cache.
+
+| Case | First content ms | End-to-end ms | Generated tokens | Tokens/s | Exact result |
+|---|---:|---:|---:|---:|---|
+| Exclusion | 1408 | 1423 | 2 | 105.26 | Miss |
+| Uncertainty | 186 | 225 | 3 | 75.86 | Miss |
+| Planning | 223 | 267 | 3 | 68.15 | Miss |
+| Second word only | 133 | 193 | 4 | 64.75 | Miss |
+| Hindi | 412 | 2895 | 128 | 51.50 | Length limit |
+| Gujarati | 661 | 3062 | 128 | 52.80 | Length limit |
+| Structured addition | 239 | 455 | 10 | 46.16 | Correct |
+| Structured subtraction | 148 | 529 | 10 | 26.18 | Schema valid, wrong value |
+
+Model load took 1093 ms on the first request. The seven warm requests had median first content 223 ms, median elapsed 455 ms and median throughput 52.8 tokens/s. Very short outputs make rate estimates noisy. Peak sampled aggregate working set was 530 MiB, available RAM reached a low of 2814 MiB and reported VRAM was zero. System CPU averaged 36% including listener checks. Median system CPU during requests was 67%. Paging counters and a representative foreground application inventory were unavailable.
+
+Only 1/8 passed exact matching against the required 6/8. Both required reasoning grades failed. Exact matching can reject formatting alone. Three unscored diagnostic prompts showed why automatic routing is unsafe. The model gave a correct exclusion without the requested explanation, accepted an infeasible 65-minute plan in 60 usable minutes and rewrote a short sentence correctly. No adapter was implemented. A future trial needs separate model approval and a new measured pass. Stop the dedicated server after testing and keep the cloud deployment independent.
+
+### Isolated Windows standalone trial
+
+The [official standalone Windows CLI](https://docs.ollama.com/windows) can run without the tray service. Use the CPU runtime from a verified release outside Git. Confirm the ZIP SHA-256 against the official release and record the extracted executable hash privately. The managed trial directory contains `runtime/ollama.exe`, its runtime libraries and `models/` with the approved pinned 0.5B manifest and verified blobs. Do not put these files or any account credentials in the repository. The benchmark has no download action.
+
+Use `node scripts/local-feasibility.mjs --check` for offline checks. For an authorized standalone trial set `OLLAMA_HOST=127.0.0.1:11434`, `OLLAMA_NO_CLOUD=1` and `JARVIS_OLLAMA_EXE_SHA256` to the independently recorded lowercase executable digest. From the repository run `node scripts/local-feasibility.mjs qwen2.5:0.5b --approved-synthetic --managed PRIVATE_TRIAL_DIRECTORY`.
+
+Managed mode is for sessions without system socket-table visibility. It refuses an occupied trial port, verifies the executable digest and starts a dedicated child process with a private home and a small environment allowlist. It requires the child's loopback startup announcement and checks connections to the trial port on this machine's assigned IPv4 and IPv6 addresses. Only IPv4 loopback may accept connections. Unexpected errors, timeouts or unverified startup stop the test. It rechecks before every synthetic request and checks shutdown. These observations cannot prove reachability from every external network.
+
+The [Windows job](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects) meter samples the dedicated CLI and subsequent runners every 300 ms. Peak summed working sets may miss brief spikes or double-count shared memory. The average system CPU includes safety checks between prompts. Use per-prompt system CPU for the active generation window. First content time is client-observed, while reported load time and throughput use the [Ollama chat API](https://docs.ollama.com/api/chat). Aggregate app metrics and synthetic grades are sufficient for review. Keep raw server diagnostics private.
 
 ## Laptop readiness
 

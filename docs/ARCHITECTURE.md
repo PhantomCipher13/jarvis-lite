@@ -1,5 +1,7 @@
 # Architecture and module contracts
 
+The optional Windows managed benchmark starts a dedicated portable CLI with cloud functionality disabled. It verifies the process and this machine's addresses before each prompt. The existing-service mode still requires a visible socket table. Neither mode is a Worker binding. See [local measurement](HYBRID.md).
+
 RC5 combines the RC4 provider privacy barrier with the narrow deterministic exclusion rule and advice checks. No local adapter is imported by the Worker. There are no changes to bindings, migrations or resource limits. [Release checks](DAY1.md)
 
 Local benchmark preflight reads both Windows TCP address families before model discovery and each prompt. It fails closed on missing visibility, multiple listeners or any other bind address on the trial port. This check is outside the Worker. [Trial steps](HYBRID.md)

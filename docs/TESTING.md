@@ -1,5 +1,7 @@
 # Verification and testing
 
+Managed-mode checks cover an occupied port, extra listeners, unavailable network information and an unexpected connection error. The product trial uses the original eight 0.5B questions, fixed scoring, digest and resource guards. Only a real run can pass the [feasibility gate](HYBRID.md).
+
 For RC5 only the version expectations in `webhook.test.ts` and `reliability.test.ts` advance. Preserve the regression cases and the targeted research results. Do not mark previous successful hosted runs as RC5 CI.
 
 On 21 December the local benchmark self-check covered missing and duplicate listeners, concurrent IPv4 and IPv6 exposure and an unrelated IPv6 service. Run `node scripts/local-feasibility.mjs --check` without Ollama or downloads. The 192 automated tests, strict TypeScript, 18 routing fixtures and local Worker/D1 smoke passed. No measured model result follows from the listener fixtures.

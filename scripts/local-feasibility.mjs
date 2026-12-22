@@ -4,6 +4,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { Readable } from 'node:stream';
 import assert from 'node:assert/strict';
+import { checkAddresses, runnerPort, withManagedServer } from './managed-ollama.mjs';
 
 const digests=new Map([
   ['qwen2.5:0.5b','a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67'],
@@ -38,7 +39,10 @@ function verifyListeners(runCommand=execFileSync){
     .filter(row=>row[0]==='TCP'&&row[1]?.endsWith(':11434')&&row[2]?.endsWith(':0'));
   assert(listeners.length===1&&listeners[0][1]==='127.0.0.1:11434','Require a single IPv4 loopback listener');
 }
-function check(){
+async function check(){
+  assert.equal(runnerPort('listening on http://localhost:64664'),64664);
+  for(const bad of ['0.0.0.0:64664','localhost:11434','localhost:65536','localhost:64664.example'])
+    assert.equal(runnerPort('listening on http://'+bad),undefined);
   assert.equal(score('{"count":7}',7).exact,true);
   for(const value of ['null','[]','{"count":"7"}','{"count":7,"x":0}','invalid'])assert.equal(score(value,7).valid,false);
   assert.equal(score('NO.','NO').exact,false);
@@ -54,14 +58,23 @@ function check(){
     assert.throws(()=>verifyListeners(fixture(good+'\nTCP '+bad+' LISTENING 20')));
   assert.throws(()=>verifyListeners(fixture('')));
   assert.throws(()=>verifyListeners(fixture(good+'\n'+good)));
+  const local={test:['127.0.0.1','::1','192.0.2.1','2001:db8::1'].map(address=>({address}))};
+  const loopback=host=>host==='127.0.0.1';
+  await checkAddresses(false,local,()=>false);
+  await checkAddresses(true,local,loopback);
+  await assert.rejects(checkAddresses(false,local,loopback));
+  await assert.rejects(checkAddresses(true,local,host=>host!=='::1'));
+  await assert.rejects(checkAddresses(true,local,host=>loopback(host)||host==='::1'));
+  await assert.rejects(checkAddresses(true,local,()=>{throw Error('Unknown port state');}));
+  await assert.rejects(checkAddresses(true,{},loopback));
   console.log('Offline scoring and listener fixtures passed. No inference.');
 }
-async function run(model){
+async function run(model,guard=verifyListeners,serverId){
   assert(process.platform==='win32'&&digests.has(model)&&process.argv[3]==='--approved-synthetic');
   assert(process.env.OLLAMA_NO_CLOUD==='1'&&process.env.OLLAMA_HOST==='127.0.0.1:11434');
   assert(!process.env.NODE_USE_ENV_PROXY&&!process.env.OLLAMA_ORIGINS);
   assert(memory()>=(model.endsWith('1.5b')?5120:3072),'Insufficient starting headroom');
-  verifyListeners();
+  await guard();
   const stop=new AbortController();
   const total=AbortSignal.timeout(180000);
   const signal=ms=>AbortSignal.any([stop.signal,total,AbortSignal.timeout(ms)]);
@@ -72,9 +85,11 @@ async function run(model){
   };
   assert((await read('/api/tags')).some(x=>x.name===model&&x.digest===digests.get(model)),'Missing approved local digest');
   assert.equal((await read('/api/ps')).length,0,'Begin with no resident model');
-  const sampler=spawn('powershell.exe',['-NoProfile','-NonInteractive','-Command',
-    "while($true){$p=Get-Process -Name 'ollama*' -ErrorAction SilentlyContinue; [Console]::WriteLine([long](($p | Measure-Object WorkingSet64 -Sum).Sum)); Start-Sleep -Milliseconds 300}"],
-    {windowsHide:true,stdio:['ignore','pipe','ignore']});
+  if(serverId)assert(Number.isSafeInteger(serverId)&&serverId>0);
+  const measure=serverId?['-Command','Add-Type -Path ./OllamaMeter.cs -ErrorAction Stop; [OllamaMeter]::Sample('+serverId+')']:
+    ['-Command',"while($true){$p=Get-Process -Name 'ollama*' -ErrorAction SilentlyContinue; [Console]::WriteLine([long](($p | Measure-Object WorkingSet64 -Sum).Sum)); Start-Sleep -Milliseconds 300}"];
+  const sampler=spawn('powershell.exe',['-NoProfile','-NonInteractive',...measure],
+    {cwd:import.meta.dirname,windowsHide:true,stdio:['ignore','pipe','ignore']});
   let peak=0,low=memory();
   createInterface({input:sampler.stdout}).on('line',line=>{
     peak=Math.max(peak,Number(line));low=Math.min(low,memory());
@@ -82,11 +97,12 @@ async function run(model){
   });
   sampler.on('error',()=>stop.abort());
   try{
-    await new Promise(resolve=>setTimeout(resolve,1500));
+    for(let i=0;i<80&&!peak&&sampler.exitCode===null;i++)await new Promise(resolve=>setTimeout(resolve,100));
     assert(peak>0,'Process sampler unavailable');
     const first=clock();
     for(const [id,prompt,answer] of cases){
-      verifyListeners();
+      await guard();
+      const before=clock();
       const started=performance.now();
       const format=typeof answer==='number'?{type:'object',properties:{count:{type:'integer'}},required:['count'],additionalProperties:false}:undefined;
       const response=await fetch(origin+'/api/chat',{method:'POST',redirect:'error',signal:signal(30000),
@@ -105,11 +121,14 @@ async function run(model){
       }
       assert(final&&ttftMs!==undefined&&final.eval_duration>0&&final.eval_count>0&&final.load_duration>=0);
       const grade=score(output,answer);
+      const after=clock();
       console.log(JSON.stringify({model,id,ttftMs,elapsedMs:Math.round(performance.now()-started),
+        systemCpuPercent:after[1]>before[1]?Math.round(100*(1-(after[0]-before[0])/(after[1]-before[1]))):null,
         loadMs:Math.round(final.load_duration/1e6),tokens:final.eval_count,tokensPerSecond:+(final.eval_count*1e9/final.eval_duration).toFixed(2),
         ...grade,exact:grade.exact&&final.done_reason==='stop',finish:final.done_reason}));
     }
     const last=clock();
+    if(serverId)await guard();
     const resident=(await read('/api/ps')).find(x=>x.digest===digests.get(model));
     assert(resident&&peak>0&&sampler.exitCode===null);
     console.log(JSON.stringify({sampledPeakOllamaMiB:Math.ceil(peak/2**20),lowAvailableMiB:low,
@@ -117,8 +136,15 @@ async function run(model){
       reportedVramBytes:resident.size_vram}));
   }finally{sampler.kill();}
 }
-if(process.argv[2]==='--check')check();
-else run(process.argv[2]).catch(error=>{
+async function main(){
+  if(process.argv[2]==='--check')return check();
+  if(process.argv[4]==='--managed'){
+    assert(process.argv[2]==='qwen2.5:0.5b'&&process.argv[3]==='--approved-synthetic');
+    return withManagedServer(process.argv[5],(guard,pid)=>run(process.argv[2],guard,pid));
+  }
+  return run(process.argv[2]);
+}
+main().catch(error=>{
   console.error('Benchmark stopped',error.name,error.code??'',error.name==='AssertionError'&&error.generatedMessage===false?error.message:'Check local service and memory.');
   process.exitCode=1;
 });

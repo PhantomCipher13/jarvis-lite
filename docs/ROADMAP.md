@@ -1,5 +1,7 @@
 # Roadmap
 
+The 0.5B synthetic trial failed the quality threshold. Defer the adapter and hybrid routing. Prioritize RC5 hosted verification and the restricted research decision. An alternative local model needs separately approved download, adequate memory under normal workload and a passing measured trial.
+
 RC5 needs its own hosted checks, authenticated preflight and owner decision. Keep local trials on a separate branch and block automatic hybrid routing pending device security acceptance.
 
 21 December checkpoint. Verify RC4 publication and owner consent independently of the local trial. Confirm a single private listener before any authorized inference. Defer the local provider until [measured acceptance](HYBRID.md).

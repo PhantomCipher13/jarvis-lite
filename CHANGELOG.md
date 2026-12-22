@@ -1,5 +1,9 @@
 # Changelog
 
+## Local trial after RC5
+
+Add a dedicated Windows standalone benchmark mode and process-tree memory measurements. Record [actual 0.5B quality and latency](docs/HYBRID.md). No Worker integration, additional migration or production change.
+
 ## 1.0.0-rc.5 · candidate
 
 Bundle RC4's public-only fallback restrictions and scoped research with the matching-premise deduction and booking validation corrections. Preserve the [research limitations](docs/DAY1.md). Runtime version and the matching health and capability assertions advance to RC5. No schema or deployment changes.
