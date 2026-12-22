@@ -1,5 +1,9 @@
 # Inference and research
 
+## RC5 activation
+
+The binding is installed and Gemini remains primary. Check owner consent with `/providers`. Use “What is gravity?” for a simple public diagnostic. An answer by Gemini is normal when both providers are healthy. An isolated primary failure with live secondary inference succeeded for gravity. Two DNS trials returned HTTP 200 but no accepted answer. One confirmed link rejection. Keep citation validation intact. See [actual accounting and test boundaries](TESTING.md). The earlier RC4 and RC3 deployment descriptions are historical.
+
 ## RC4 candidate
 
 The limits below are unchanged. A Tavily basic extraction uses one search reservation per publisher call, even if it requests multiple registered pages. Measure credits separately. [Extraction](https://docs.tavily.com/documentation/api-reference/endpoint/extract) · [Credit accounting](https://docs.tavily.com/documentation/api-credits). Production fallback remains off. After the separate operator and owner gates below, use `/providers on`, `/providers` and `/providers off` in the private chat. An eligible example is “How does DNS work?” Most free-form prompts are intentionally ineligible. Never manufacture a production outage to test it. [Current evidence](DAY1.md).

@@ -1,5 +1,7 @@
 # Security and privacy
 
+The [RC5 English synthetic trial](VOICE_CALENDAR.md) exposed a public-prefix isolation defect. Keep voice disabled on the tagged code even when the AI binding is present. Never use an authenticated synthetic update to grant model, audio or dispatch permission. Obtain actual owner Telegram opt-ins. Treat usage rows as delayed operational measurements. Reconcile provider receipts with account-wide analytics before enabling new calls.
+
 ## RC5 optional activation gates
 
 Require separate approval for each private configuration change. Check current consent, pending work, account usage and the last known good version before deployment. Keep all unrelated switches unchanged. Preserve the existing D1 binding and webhook. No paid upgrade. [Workers AI limits and model rates](https://developers.cloudflare.com/workers-ai/platform/pricing/) provide 10,000 free neurons per UTC day shared across the account. A missing analytics group cannot certify an exact balance. Check the dashboard if needed. Local reservations are estimates. [Cloudflare data handling](https://developers.cloudflare.com/workers-ai/platform/data-usage/) also describes exceptions for stateful processing. Do not enable gateway logging or storage.

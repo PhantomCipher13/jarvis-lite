@@ -1,5 +1,21 @@
 # Verification and testing
 
+## RC5 optional activation and isolated tests · 22 December 2026
+
+Two private configuration changes on the same tagged source passed health, webhook authentication, traffic, binding, secret-name and preservation checks. Each compared all 30 table fingerprints across the configuration change. The second disabled voice. Authorized deterministic commands set quiet hours and the daily cap. Interactive briefing and evening review completed. Emergency stop was set, verified and cleared with consent off and an empty queue. This verifies the switch without proving suppression of an in-flight notification.
+
+The following production-account requests used synthetic input, isolated SQLite and the existing registry. The primary 503 was simulated. Secondary responses came from the real Cloudflare REST API. No fault was injected into production. Seven synthetic cases covering private context, attached records, history, purpose and extra clauses were rejected before secondary inference.
+
+| Question | Provider ms | Input / output tokens | Reserved / reported neurons | Outcome |
+|---|---:|---:|---:|---|
+| How does DNS work? | 3031 | 76 / 80 | 26 / 18.41 | No accepted answer, first error detail unavailable |
+| Same question, diagnostic | 5906 | 76 / 320 | 75 / 67.56 | Unverified link rejected |
+| What is gravity? | 3240 | 75 / 206 | 108 / 44.19 | Answered once, contributor Workers AI |
+
+The two English synthetic loops took 473 + 1070 ms and 1889 + 2709 ms for synthesis and recognition. At the seven-request account snapshot, analytics showed 347.78 neurons and 6.288 audio seconds, including the three inference receipts totaling 130.17 neurons. No production grants were used for these probes. The subscription API returned 403. Plan eligibility relies on the owner's Workers Free confirmation, model catalog, current published terms and successful metered requests. Never infer zero consumption from a delayed empty group.
+
+Two additional regressions failed before the local correction. Afterward 197 tests, 18 offline routing fixtures, strict TypeScript, local migrations and Worker/D1 runtime verification passed. The simulated voice replay checks prior history isolation and one delivery. Real Telegram voice, human receipt and independent mobile operation remain separate acceptance gates.
+
 ## RC5 production smoke · 22 December 2026
 
 Synthetic updates reached the deployed webhook and sent real replies to the authorized private chat. No phone-originated result is implied. Missing authentication returned 403. An authenticated empty update returned 200. An unlisted sender was acknowledged without a delivery. An authorized replay left one ledger row.

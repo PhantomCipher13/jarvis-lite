@@ -82,6 +82,25 @@ test('explicit public spoken answer uses only its question and falls back to the
   assert.equal((await h.send(4,{voice:note})).status,200);assert.equal(h.replies.at(-1),'Yeast releases gas that expands the dough.');
   assert.equal(h.spoken.at(-1),h.replies.at(-1));assert.equal(h.raw.prepare("SELECT count(*) n FROM provider_usage WHERE kind='model'").get()!.n,1);
 });
+test('Whisper sentence punctuation keeps public voice isolated from opted-in history across replay',async t=>{
+  const h=harness(t);h.env.GEMINI_API_KEY='fixture';
+  await h.send(1,{text:'/voice both'});await h.send(2,{text:'/context on'});
+  h.raw.exec("INSERT INTO turns VALUES('71',99,'synthetic prior','synthetic answer',unixepoch())");
+  h.state.text='Public voice question. Why does bread rise?';
+  const start=h.replies.length;
+  for(const id of [3,3])assert.equal((await h.send(id,{voice:note})).status,200);
+  assert.deepEqual(h.replies.slice(start),['Yeast releases gas that expands the dough.']);
+  assert.deepEqual(h.spoken,['Yeast releases gas that expands the dough.']);
+  assert.equal(h.raw.prepare('SELECT count(*) n FROM turns').get()!.n,1);
+  assert.equal(h.raw.prepare('SELECT count(*) n FROM provider_usage').get()!.n,1);
+});
+test('ambiguous public voice prefix requests clarification without normal chat processing',async t=>{
+  const h=harness(t);h.env.GEMINI_API_KEY='fixture';await h.send(1,{text:'/voice both'});
+  h.state.text='Public voice question.';
+  await h.send(2,{voice:note});
+  assert.match(h.replies.at(-1)!,/standalone public question/i);
+  assert.equal(h.raw.prepare('SELECT count(*) n FROM provider_usage').get()!.n,0);
+});
 test('voice-only short response preserves written fallback after failed synthesis',async t=>{
   const h=harness(t);await h.send(1,{text:'/voice spoken'});h.state.text='list my open tasks';
   let n=h.replies.length;await h.send(2,{voice:note});assert.equal(h.replies.length,n);assert.equal(h.spoken.at(-1),'No matching tasks.');

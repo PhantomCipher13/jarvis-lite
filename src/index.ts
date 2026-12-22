@@ -94,13 +94,17 @@ async function processMessage(msg: InboundMessage, env: Env, fetcher: typeof fet
         const calendar=configured(env)?(await env.DB.prepare('SELECT 1 FROM calendar_grants WHERE owner=?').bind(msg.owner).first()?'connected':'disconnected'):'disabled';
         return capabilities(model, !!registry.adapters.gemini&&registry.order.includes('gemini'), !!search, !!settings.history_enabled, settings.retention_days, policy, brief)+'\nVoice: '+voice+'. Read-only Calendar: '+calendar+'.\n'+(await registry.settings('')).text;
       };
-      const publicQuestion=spokenRequest.match(/^public voice question[\s,:-]+(.+)$/i)?.[1];
+      // Whisper may end the prefix with a sentence boundary. A recognized
+      // public intent must never fall through to history-aware chat.
+      const publicIntent=/^public\s+voice\b/i.test(spokenRequest);
+      const publicQuestion=spokenRequest.match(/^public\s+voice\s+question[\s,.:;!?\u2013\u2014-]+(.+)$/i)?.[1]?.trim();
       const revoke=msg.voice===undefined && /^(?:\/(?:restrict|unshare) [1-9]\d{0,15}|\/(?:voice|providers|context|notifications|focus) off|\/calendar disconnect|\/proactive stop)$/i.test(msg.text.trim());
       const result = claim.limited && !revoke
         ? { text: 'Local request limit reached (' + MINUTE_LIMIT + '/minute, ' + DAY_LIMIT + '/UTC day). Try again after the window resets.' }
         : voiceNotice ? {text:voiceNotice}
         : msg.voice===undefined && /^\/providers(?:\s|$)/i.test(msg.text) ? await registry.settings(msg.text.slice(10).trim().toLowerCase())
         : publicQuestion ? await publicAnswer(publicQuestion,ai)
+        : publicIntent ? {text:'Say “Public voice question” followed by one standalone public question.'}
         : msg.voice===undefined && /^\/voice(?:\s|$)/i.test(msg.text) ? await voiceSettings(env,lease,msg.text.slice(6).trim().toLowerCase())
         : msg.voice===undefined && /^\/calendar(?:\s|$)/i.test(msg.text) ? await calendarCommand(env,lease,msg.text.slice(9).trim(),external)
         : await respond(msg.text, lease, {

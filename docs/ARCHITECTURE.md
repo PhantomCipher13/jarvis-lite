@@ -1,5 +1,7 @@
 # Architecture and module contracts
 
+For the current private configuration see [handover](HANDOVER.md). Fallback and dispatch have separate server and owner gates. English speech is disabled. The local correction keeps recognized public voice prefixes out of ordinary chat after transcription, including a period inserted by speech recognition. It reuses the standalone public answer path and the existing staged reply. No schema, model, grant, history or budget change.
+
 The [restricted RC5 deployment](HANDOVER.md) uses the existing Telegram webhook, Worker and D1 schema 0018. The owner gate precedes admission. Delivery staging commits authorized writes before sending, checkpoints each part and clears reply text on completion. Only daily cleanup runs automatically. The Day 3 files are independent of the deployed runtime.
 
 The Day 3 changes only extend local measurements and simulated integration coverage. The Worker keeps the existing provider registry. No device route or local data grant exists. [Measurement and decision](HYBRID.md)

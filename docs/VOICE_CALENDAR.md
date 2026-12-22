@@ -1,5 +1,11 @@
 # Voice and Calendar operator guide
 
+## RC5 English trial on hold
+
+The live Aura English → Whisper large v3 turbo synthetic loop returned the right words twice. The second probe confirmed a period between “Public voice question” and the question. The tagged handler accepted commas, colons, dashes and spaces but missed that period. A missed prefix can enter ordinary chat, where prior opted-in turns may be attached. No production owner voice data was used in these probes. Audio was processed in memory. Keep the operator voice switch off.
+
+The local fix accepts sentence boundaries and asks for clarification when a recognized public voice prefix lacks a usable question. Verify with history already populated, written delivery, audio, replay and failed synthesis. Misrecognition of the words themselves remains possible. After hosted CI, explicit approval and fresh headroom checks, enable only the approved configuration. The owner must then send `/voice both` and one short English public question as a Telegram voice note. Check both outputs privately and compare attempt counts with aggregate usage. A speech reservation proves an attempt only. Use `/voice off` to revoke. Do not claim Hindi, Gujarati or mixed-language reliability.
+
 ## RC3 setup and troubleshooting
 
 Keep each switch off until its own approval. The [isolated REST trials](V1_ACCEPTANCE.md) did not install a Worker binding. Check the [Cloudflare dashboard](https://dash.cloudflare.com/) for Free and available neurons first. The pinned [Llama](https://developers.cloudflare.com/workers-ai/models/llama-3.3-70b-instruct-fp8-fast/), [Whisper](https://developers.cloudflare.com/workers-ai/models/whisper-large-v3-turbo/) and [Aura English](https://developers.cloudflare.com/workers-ai/models/aura-2-en/) models answered synthetic requests. This does not establish Telegram delivery or multilingual accuracy.

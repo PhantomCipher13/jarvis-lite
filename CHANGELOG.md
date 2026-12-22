@@ -1,5 +1,9 @@
 # Changelog
 
+## RC5 optional trials and local voice correction · 22 December 2026
+
+Configured the public fallback binding and quarter-hour scheduler behind owner permissions. Disabled English voice after two live synthetic speech loops exposed punctuation-sensitive isolation. Added a local prefix fix with history and replay regressions. No schema changes or new model downloads. [Operator status](docs/HANDOVER.md)
+
 ## Restricted RC5 production trial · 22 December 2026
 
 Deployed the existing RC5 tag without schema or billing changes. Verified the original records, webhook authorization, deterministic delivery and duplicate handling. Published Day 3 checks passed separately. Added [operator recovery](docs/HANDOVER.md) and [mobile acceptance](docs/PHONE_ACCEPTANCE.md). Optional capabilities remain disabled. No stable release.

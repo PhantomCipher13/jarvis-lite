@@ -1,5 +1,7 @@
 # JARVIS development contract
 
+Read the [optional activation handover](docs/HANDOVER.md) before changing any live settings. RC5 voice is disabled after a real speech punctuation mismatch. The voice prefix fix is local. Never synthesize an owner's Telegram consent. Keep all production configuration and recovery records outside Git.
+
 The [current production handover](docs/HANDOVER.md) supersedes earlier readiness notes. RC5 is a restricted trial on schema 0018. Preserve the original approval boundary and [separate integration gates](docs/SECURITY.md). Never apply historical upgrade instructions to the live schema.
 
 Both local models failed the original inference threshold. Read [Day 3](docs/HYBRID.md) before any new model decision. Preserve exact scores independently of semantic review. Neither model is authorized for automatic routing. Do not deploy the local testing branch over RC5.

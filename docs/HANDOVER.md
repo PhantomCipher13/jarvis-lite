@@ -1,6 +1,21 @@
 # JARVIS Lite handover for Gemini in Antigravity
 
-## Current operator handover · 22 December 2026
+## Current configuration after optional trials · 22 December 2026
+
+**Restricted RC5, schema 0018.** The live source is still `ef0d32f90e08d4bb07a5eead28c3c4dfca10f02a`. The later `fix/rc5-voice-prefix` branch is a separate local candidate. Compare exact SHA and private configuration before changes. The original RC5 record below documents the earlier cleanup-only deployment.
+
+| Area | Verified operator configuration | Required control |
+|---|---|---|
+| Inference | Gemini primary, `AI` binding, `SECONDARY_INFERENCE=workers-ai`, `WORKERS_INFERENCE_ENABLED=1` | Check `/providers` and private owner opt-in. Only the closed public envelope is eligible. Never induce production downtime. |
+| Dispatch | `PROACTIVE_PAUSED=0`, `*/15 * * * *` plus cleanup `17 3 * * *` | Check `/notifications`, `/proactive`, `/schedules` and `/planning`. Asia/Kolkata, quiet 23:00–07:00, cap two per UTC day. One authorized occurrence only. |
+| Voice | `VOICE_ENABLED=0` | Keep disabled until corrected code is published, tested and explicitly approved. Do not use the intermediate voice-enabled deployment for recovery. |
+| Calendar and local models | `CALENDAR_ENABLED=0`, no device routing | Manual commitments only. Preserve both prior CPU trials. |
+
+**Operator recovery.** Read the latest private activation record. The optional-trial rollback target is the verified cleanup-only RC5 configuration. Use the recorded prior version, never an inferred previous entry from the deployments list. A Worker rollback cannot revoke D1 grants or cancel schedules. Inspect and stop pending dispatch first if needed. Verify that both the AI binding and the quarter-hour trigger are absent on full rollback. If the trigger persists, reconcile against the authorized private cleanup-only configuration. Check webhook, D1 identity and preservation, secret names and traffic after propagation. Never restore or overwrite D1. See [Cloudflare cron propagation](https://developers.cloudflare.com/workers/configuration/cron-triggers/).
+
+**Next maintainer.** Verify the exact branch and hosted CI independently. See [measurements](TESTING.md), [the voice issue](VOICE_CALENDAR.md), [trial controls](PROACTIVE.md) and [mobile procedure](PHONE_ACCEPTANCE.md). The 90% general intelligence criterion remains unmet. Do not mark stable.
+
+## Original RC5 activation · 22 December 2026
 
 **Restricted RC5 is live.** The annotated tag `v1.0.0-rc.5` and `release/v1-rc5` resolve to `ef0d32f90e08d4bb07a5eead28c3c4dfca10f02a`. See [release evidence](DAY1.md) and [phone checks](PHONE_ACCEPTANCE.md). The Day 3 branch `feature/day3-local-acceptance` is published at `3a6f7fe5173d1bf73de72a84460e57b2f3bacee1` with [successful CI](https://github.com/PhantomCipher13/jarvis-lite/actions/runs/51039401219). It changes tests, local scripts and documentation only. Preserve both [local model results](HYBRID.md) and keep the server stopped.
 
