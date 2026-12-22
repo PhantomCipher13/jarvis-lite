@@ -1,5 +1,7 @@
 # Voice and Calendar operator guide
 
+RC5.1 passed the core production checks before the English speech switch was enabled. The voice grant remains owner-controlled. The registered models are Whisper large v3 turbo and Aura 2 English. Send an Ogg Opus voice note of at most 30 seconds and 384 KiB. Only use synthetic public content for acceptance. Audio is processed transiently by the Worker and transmitted to Cloudflare for transcription. Telegram retains its own chat media. Do not promise local-only audio handling, perfect recognition or reliable multilingual use. [Owner checklist](PHONE_ACCEPTANCE.md)
+
 ## RC5.1 controlled acceptance
 
 Verify the precise corrected runtime, opt-in gates and account headroom first. A successful rollout must preserve fallback and proactive dispatch. After approval the owner sends `/voice both` and records “Public voice question, what is gravity?” as a short English Telegram voice note. Confirm spoken content, written reply and one delivery privately. Do not send a second note to test duplicate suppression. Check aggregate attempts, usage and delivery cursor, then verify `/voice off` when ending the trial. Keep live results separate from simulated recovery. The historical hold below applies to RC5.

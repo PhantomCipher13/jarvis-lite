@@ -1,16 +1,16 @@
 # Phone acceptance
 
-## Restricted RC5 · owner verification pending
+## Restricted RC5.1 · independent owner verification
 
-**Current state.** Voice is off pending a separately approved fix. Do not send a voice note on the current deployment. Use the existing private Telegram chat for `/providers on` and `/notifications on` only when ready for the controlled trials. Confirm the grant using `/providers`, `/notifications` and `/proactive`. Coordinate one future reminder with the operator. Do not create a second copy while waiting for a trigger.
+The RC5.1 voice switch is enabled for controlled English acceptance. The owner must opt in from the private Telegram chat. Public fallback and notification grants were already confirmed. Leave them unchanged. See the [daily reference](TELEGRAM.md).
 
 Power the laptop completely off. Disable Wi-Fi and use the existing private bot on mobile data. Record time, observed version and pass/fail only. Do not forward transcripts, screenshots or memory contents.
 
 1. Send `/capabilities`, `/providers` and `/usage`. Expect RC5 and Gemini primary. Configured providers can still be cooling down.
 2. Check `/details ID` privately for a known saved record and its existing grant. Send `/tasks all` for a known task. Close and reopen Telegram and repeat the checks. Do not change permissions or execute old jobs.
 3. Send `/briefing`, then `/evening` and `/unfinished` at night. Review `/planning` and choose tomorrow’s priorities manually. Only supply a planning window if you intend to save a plan. These reads do not establish scheduled delivery.
-4. For an approved reminder, stay offline on the laptop for the scheduled tick and the next quarter-hour tick. Verify a single arrival and `/schedule status ID`. Follow [supervised scheduling](PROACTIVE.md). An inactive scheduler cannot pass this test.
-5. After English voice activation only, send `/voice both` and record “Public voice question, what is gravity?” under ten seconds. Check relevance, audible English and the written answer. A generic audio notice is distinct from a spoken answer. Verify `/voice off` afterwards. A successful dual reply alone cannot prove live failure recovery.
+4. Inspect `/proactive`, `/schedules` and `/schedule status ID` for the original one-time entry. The ledger confirmed one dispatch. Do not create another. Record the original laptop power state only if known.
+5. If the controlled voice test is still pending, send `/voice both` and one short English note saying “Public voice question. What is gravity?” Check relevance, audible English and the written answer. A generic audio notice is distinct from a spoken answer. Use `/voice off` to revoke. Do not replay a note solely to test duplicates. A successful dual reply alone cannot prove failure recovery.
 
 For normal chat ask “What is gravity?” Check provider attribution without forcing a real outage. Try one public lookup with `/research site:developers.cloudflare.com Workers AI daily free neuron allocation`. Verify the cited publisher and unit or record a partial answer. Recheck `/usage`. For a daily plan use `/today 90` only when 90 minutes are genuinely available. Use `/replan 40` if that drops to 40 minutes. For tomorrow choose a real date and window with `/today YYYY-MM-DD 09:00-10:30`. These commands save planning state. Report only pass/fail, approximate arrival times and any redacted error.
 

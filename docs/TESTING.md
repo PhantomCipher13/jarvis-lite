@@ -1,5 +1,11 @@
 # Verification and testing
 
+## RC5.1 production verification
+
+The signed-in operator verified matching remote branch and annotated tag plus two successful hosted runs. The voice-off release passed with HTTP 200 health at 955 ms. An unlisted sender produced no delivery. Two synthetic authenticated owner commands delivered one part each. `/capabilities` took 1208 ms and a replay left one delivery record. `/providers` took 668 ms. Only the delivery table changed in that interval.
+
+After the separate voice switch, health returned 200 in 802 ms. Both configuration checks confirmed 100% traffic, the registered webhook with an empty queue, HTTP 403 for a missing secret, 200 for an authenticated empty update, all 18 migration names, the existing secret names and 30 matching pre/post table fingerprints. Original grants and task presence were checked without exporting contents. The command walkthrough used the tagged source with synthetic SQLite for writes. It created no production tasks, reminders or commitments. Provider reservations alone cannot prove audio receipt, exact model inputs or independent mobile operation.
+
 ## RC5.1 patch verification
 
 Node 24.19.0 passed strict TypeScript, 199/199 tests, 18/18 offline routing fixtures, local D1 migrations and the compiled Worker runtime smoke. The separate live read of the owner-confirmed original reminder found one attempt, one dispatch, one terminal sent record, no retained prepared text and no active schedule. No additional reminder was created.

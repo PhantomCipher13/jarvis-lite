@@ -1,5 +1,9 @@
 # Changelog
 
+## RC5.1 restricted deployment · 22 December 2026
+
+Published and deployed the tagged voice correction, verified core delivery and enabled the controlled English voice switch. Preserved the existing fallback, proactive configuration and D1 records. Added a [daily command reference](docs/TELEGRAM.md) and [Android checklist](docs/PHONE_ACCEPTANCE.md). No stable release or automatic change to speech consent.
+
 ## 1.0.0-rc.5.1 · voice patch candidate
 
 Guarded public voice input against punctuation-only suffixes and spoken slash commands. Retained isolated question handling and added confidentiality and replay tests. Updated the health version and the [operator handover](docs/HANDOVER.md). Verified one completed original reminder without creating another. No schema or provider policy changes.

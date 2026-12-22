@@ -1,5 +1,30 @@
 # Telegram commands for JARVIS V1.0
 
+## RC5.1 quick start
+
+Use the existing private bot chat. Send one command at a time. Replace ID, TITLE, dates and times with your own values. Check existing entries before creating anything.
+
+1. **First session.** Send `/capabilities`, `/providers`, `/usage` and `/planning`. Check version, providers, available budget, timezone and buffer. Use `/notifications` and `/proactive` to inspect quiet hours and the dispatch ceiling.
+2. **Morning.** Start with `/briefing` and `/tasks open`. When you intend to save a plan, send `/today 90` for 90 available minutes. If interrupted, send `/replan 40` for 40 remaining minutes. Review deferred work.
+3. **Night.** Read `/evening`, `/unfinished` and `/goals`. Choose tomorrow’s priorities. To save a real window, use `/today YYYY-MM-DD 09:00-10:30`. Review the plan before relying on it. Planning does not schedule notifications.
+
+| Purpose | Command | Effect |
+|---|---|---|
+| Remember | `/remember note TEXT`, `/memories`, `/details ID` | Save and inspect a record. Keep sensitive information out of Telegram. |
+| Protect memory | `/restrict ID`, `/unshare ID` | Restrict blocks model attachment. Unshare stops automatic attachment. |
+| Tasks | `/task add TITLE \| minutes=30 \| priority=high`, `/task show ID`, `/task done ID` | Create, inspect or complete a task. |
+| Goals | `/goal add TITLE`, `/goal show ID`, `/milestone add ID TITLE \| target=3` | Create and track a goal without an invented deadline. |
+| One-time task reminder | `/reminder TASK_ID YYYY-MM-DDTHH:MM+05:30` then `/schedule task TASK_ID` | First store the time, then authorize dispatch for that open task. Check `/notifications` before enabling delivery. |
+| Inspect or cancel | `/schedules`, `/schedule status SCHEDULE_ID`, `/schedule cancel SCHEDULE_ID` | Use the schedule ID returned by the bot. Times may display in UTC. |
+| Stop | `/proactive stop`, `/notifications off` | Stop future dispatch. An in-flight delivery can finish. Review pending entries before `/proactive resume`. |
+| Public fallback | `/providers`, `/providers off` | Inspect or revoke alternate inference. A normal Gemini answer does not prove fallback ran. |
+| Public research | `/research site:developers.cloudflare.com Workers AI daily free neurons` | Check the citation and plan before relying on an answer. |
+| English voice | `/voice`, `/voice both`, `/voice off` | Inspect, opt in to written and spoken replies, or revoke. Use only non-confidential spoken input. |
+
+For [mobile acceptance](PHONE_ACCEPTANCE.md), do not create another reminder. The earlier supervised occurrence is complete.
+
+## Historical usage notes
+
 ## Nightly planning shortcut
 
 Send `/evening`, `/unfinished`, `/goals` and `/tasks open`. Review college, business, client acquisition, AI development and personal goals. Choose only real next actions. Reuse an existing ID before adding a task. Use the project field for grouping. Enter confirmed commitments only. Use tomorrow’s date and actual available window with `/today YYYY-MM-DD HH:MM-HH:MM`. Inspect the buffer and deferrals. Next morning use `/briefing` and adjust with `/replan MINUTES`. No automatic evening delivery is required.

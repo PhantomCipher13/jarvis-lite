@@ -1,5 +1,19 @@
 # JARVIS Lite handover for Gemini in Antigravity
 
+## Active restricted release · 22 December 2026
+
+Production uses [`v1.0.0-rc.5.1`](https://github.com/PhantomCipher13/jarvis-lite/tree/v1.0.0-rc.5.1), commit `5324710838de4e1f91ddb509dba758ca154a53a1` on `fix/rc5-voice-acceptance`. Both hosted runs passed. [First check](https://github.com/PhantomCipher13/jarvis-lite/actions/runs/51105985265) · [Second check](https://github.com/PhantomCipher13/jarvis-lite/actions/runs/51105985306). Keep the deployment tag immutable. The subsequent handover branch is documentation only. Start future maintenance from a verified release in a new branch. CI verifies source and does not deploy.
+
+**Current configuration.** One existing Worker, one D1 binding through migration 0018 and the existing private Telegram webhook. Gemini is primary. Workers AI is the consent-gated public alternate. Tavily handles bounded public research. English speech is enabled for controlled owner acceptance. Calendar stays off. Quarter-hour dispatch and daily cleanup remain installed. Only explicit schedules can notify. The owner configuration uses Asia/Kolkata, 23:00–07:00 quiet hours and two notifications per UTC day. The supervised reminder finished once and has no active recurrence.
+
+**Maintenance.** Use the setup and verification steps below. Verify the active version, no-store health header, migration list, pending queue, billing eligibility, shared usage and rollback version against the private operator record. Always reconstruct the approved tag with private bindings. Do not deploy the public placeholder. Compare existing row fingerprints before and after each configuration change. Record expected test deliveries separately. Keep backups, credentials, webhook details and recovery instructions outside public Git. No routine upgrade requires restoring an older database.
+
+**Troubleshooting.** Use [Telegram controls](TELEGRAM.md) and [phone acceptance](PHONE_ACCEPTANCE.md). Compare reported provider usage to [billing and privacy gates](SECURITY.md). For missing speech check owner mode, valid Ogg Opus, duration, size, shared headroom and written delivery before retrying. Never replay a delivery with an uncertain outcome. For a failed release use the privately recorded owner-approved Worker target and recheck the scheduler, bindings, secrets, webhook and preserved records. The old cleanup-only target below is historical. Fresh changes require new authorization.
+
+**Freeze.** Keep [the hybrid work](HYBRID.md) dormant. Preserve both rejected local models and the prior evidence. No calendar expansion or new model work is part of this release. The 90% completion requirement remains in force. Existing research and intelligence limitations are unresolved. Follow [the test evidence](TESTING.md) and keep device acceptance separate.
+
+## Historical release preparation
+
 ## RC5.1 voice patch · feature freeze
 
 The [handover branch](https://github.com/PhantomCipher13/jarvis-lite/actions/runs/51103506464) at `fb4c070c` and [prefix branch](https://github.com/PhantomCipher13/jarvis-lite/actions/runs/51103504889) at `52563134` passed hosted CI. Preserve both and RC1–RC5. Use `fix/rc5-voice-acceptance` for the `v1.0.0-rc.5.1` candidate. This patch adds an empty-input guard and an identifiable runtime header. It leaves the DB, provider registry, scheduler, citation checks and budgets intact. Tag only after local verification. Verify the remote tag resolves to the branch SHA and check Actions on that SHA.

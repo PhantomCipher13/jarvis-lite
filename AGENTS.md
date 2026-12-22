@@ -1,5 +1,7 @@
 # JARVIS development contract
 
+The [active RC5.1 handover](docs/HANDOVER.md) supersedes the earlier RC5 voice hold. Treat release preparation and historical rollback references as historical. Keep production recovery details private. Preserve the owner opt-in and both scheduler controls. Verify real device outcomes separately.
+
 Major feature development is frozen. Use the [RC5.1 patch procedure](docs/HANDOVER.md). Require successful hosted checks and explicit approval for the exact deployment and recovery versions. Only the owner can grant speech in Telegram. Protect the existing fallback and scheduler configuration. No new reminder for verification.
 
 Read the [optional activation handover](docs/HANDOVER.md) before changing any live settings. RC5 voice is disabled after a real speech punctuation mismatch. The voice prefix fix is local. Never synthesize an owner's Telegram consent. Keep all production configuration and recovery records outside Git.

@@ -1,5 +1,7 @@
 # Architecture and module contracts
 
+The [active restricted RC5.1 configuration](HANDOVER.md) keeps one Worker, D1 schema 0018 and the existing Telegram webhook. English speech now has its operator switch enabled and still requires owner consent. Earlier release configuration descriptions below are historical.
+
 RC5.1 keeps the public voice decision in `src/index.ts`. A recognized prefix with no alphanumeric question or a slash command produces a local clarification. An eligible question enters `src/voice/public.ts` without history or records. A missing or mistranscribed prefix can still follow normal speech routing. The audio itself goes to transcription after consent. Use synthetic, non-confidential voice input only.
 
 For the current private configuration see [handover](HANDOVER.md). Fallback and dispatch have separate server and owner gates. English speech is disabled. The local correction keeps recognized public voice prefixes out of ordinary chat after transcription, including a period inserted by speech recognition. It reuses the standalone public answer path and the existing staged reply. No schema, model, grant, history or budget change.
