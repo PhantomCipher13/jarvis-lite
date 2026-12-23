@@ -142,3 +142,47 @@ test('both channels share rate limits and preserve revocation while full',async 
   assert.match(await h.tg(2,'/usage'),/limit reached/);
   await h.tg(3,'/context off');assert.equal((await new Repository(h.db).settings('51')).history_enabled,0);
 });
+test('a web model reservation spends the Telegram owner budget, including on retries',async t=>{
+  const h=setup(t);h.env.MAX_MODEL_CALLS_PER_DAY='1';
+  const headers={'idempotency-key':requestId()};
+  assert.equal((await h.post('chat',{text:'Explain a lunar eclipse'},headers)).status,200);
+  assert.equal(h.model.length,1);
+  await h.tg(1,'Describe how a rainbow forms.');
+  assert.equal(h.model.length,1);
+  assert.match((await (await h.post('usage')).json()).text,/Model calls 1\/1/);
+  assert.equal((await h.post('history',{},headers)).status,409);
+  assert.equal(h.model.length,1);
+});
+test('the client and assets require Access, have restrictive CSP and never expose secrets',async t=>{
+  const h=setup(t);
+  for(const path of ['/app','/app/ui.js','/app/ui.css']){
+    const get=(token:string)=>handle(new Request(access.settings.WEB_ORIGIN+path,
+      {headers:{'cf-access-jwt-assertion':token}}),h.env,h.transport);
+    assert.equal((await get('')).status,403);
+    const r=await get(signed);assert.equal(r.status,200);
+    assert.match(r.headers.get('content-security-policy')!,/frame-ancestors 'none'/);
+    assert.match(r.headers.get('permissions-policy')!,/microphone=\(\)/);
+    const body=await r.text();
+    for(const value of [signed,h.env.TELEGRAM_WEBHOOK_SECRET,access.settings.ACCESS_EMAIL,'innerHTML','localStorage'])assert.ok(!body.includes(value));
+  }
+  assert.equal((await handle(new Request(access.settings.WEB_ORIGIN+'/lab/check',{method:'POST'}),h.env,h.transport)).status,404);
+});
+test('an interrupted web delivery cannot execute again and stale work cannot commit',async t=>{
+  const h=setup(t);
+  let now=Math.floor(Date.now()/1000);
+  const repo=new Repository(h.db,()=>now);
+  const first=await repo.claimWeb('51','web:lost',12,90);assert.equal(first.kind,'work');
+  now+=121;
+  assert.equal((await repo.claimWeb('51','web:lost',12,90)).kind,'duplicate');
+  const next=await repo.claim('51',12);assert.equal(next.kind,'work');
+  await assert.rejects(repo.stage(first.lease,'',{writes:[h.db.prepare("INSERT INTO inference_consent(owner) VALUES('51')")]}));
+  assert.equal(h.raw.prepare('SELECT count(*) n FROM inference_consent').get()!.n,0);
+});
+test('web admission fences expired Telegram writes even with an earlier caller clock',async t=>{
+  const h=setup(t),now=Math.floor(Date.now()/1000);
+  const old=new Repository(h.db,()=>now-121);
+  const prior=await old.claim('51',72);assert.equal(prior.kind,'work');
+  assert.equal((await h.post('tasks')).status,200);
+  await assert.rejects(old.stage(prior.lease,'late',{writes:[h.db.prepare("INSERT INTO inference_consent(owner) VALUES('51')")]}));
+  assert.equal(h.raw.prepare('SELECT count(*) n FROM inference_consent').get()!.n,0);
+});

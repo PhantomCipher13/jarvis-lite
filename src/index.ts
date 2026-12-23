@@ -108,7 +108,7 @@ async function processMessage(msg: InboundMessage, env: Env, fetcher: typeof fet
 
 export async function handle(request: Request, env: Env, fetcher: typeof fetch = fetch): Promise<Response> {
   const path = new URL(request.url).pathname;
-  if(path.startsWith('/api/v1/')){
+  if(path.startsWith('/api/v1/')||path==='/app'||path.startsWith('/app/')){
     try{return await web(request,env,fetcher)}
     catch{return Response.json({error:'unavailable'},{status:503,headers:privateHeaders})}
   }

@@ -12,6 +12,9 @@
     "test": "node --test tests/*.test.ts",
     "evaluate": "node scripts/evaluate.mjs",
     "test:runtime": "npm run bundle && node scripts/smoke.mjs",
+    "test:browser": "node scripts/browser-smoke.mjs",
+    "evaluate:platform": "node scripts/platform-eval.mjs",
+    "dev:web": "node scripts/web-dev.mjs",
     "typecheck": "tsc --noEmit",
     "dev": "wrangler dev",
     "db:local": "wrangler d1 migrations apply DB --local",
@@ -21,10 +24,14 @@
   },
   "devDependencies": {
     "miniflare": "5.20261123.0-beta",
+    "playwright-core": "1.66.1",
     "typescript": "5.9.3",
     "wrangler": "4.167.0"
   },
   "dependencies": {
     "jose": "6.3.1"
+  },
+  "overrides": {
+    "ws": "8.23.4"
   }
 }

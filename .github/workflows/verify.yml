@@ -17,3 +17,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run evaluate
+      - run: npm run evaluate:platform
+      - run: npm run test:runtime
+        env:
+          WRANGLER_SEND_METRICS: 'false'

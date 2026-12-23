@@ -8,7 +8,7 @@ import type { AIProvider } from '../../src/providers/types.ts';
 export function session(path=':memory:',ai?:AIProvider){
   const store=openTestDb(path);
   const repo=new Repository(store.db);
-  let sequence=Number(store.raw.prepare('SELECT coalesce(max(update_id),0) n FROM deliveries').get()!.n);
+  let sequence=Number(store.raw.prepare("SELECT coalesce(max(update_id),0) n FROM deliveries WHERE typeof(update_id)='integer' AND update_id>=0").get()!.n);
   async function send(text:string,owner='fixture'){
     const claim=await repo.claim(owner,++sequence,200,200);
     assert.equal(claim.kind,'work');

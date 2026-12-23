@@ -120,6 +120,9 @@ export class Repository {
     const now=this.now(), token=crypto.randomUUID();
     const result=await this.db.batch([
       ...this.expiryStatements(now),
+      // Fence a delayed Telegram or scheduler batch before crossing channels.
+      this.sql(`UPDATE deliveries SET token=NULL, lease_until=0
+        WHERE owner=? AND lease_until>0 AND lease_until<=?`,owner,now),
       this.sql(`INSERT OR IGNORE INTO deliveries(owner, update_id, created_at, admitted, token, lease_until)
         SELECT ?,?,?,1,?,?
         WHERE NOT EXISTS (SELECT 1 FROM deliveries WHERE owner=? AND lease_until>?)

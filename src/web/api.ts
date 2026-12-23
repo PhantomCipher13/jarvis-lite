@@ -5,6 +5,7 @@ import { limits } from '../intelligence/budget.ts';
 import { Repository, type Lease, type Changes } from '../memory/repository.ts';
 import { authenticateWeb } from './access.ts';
 import { operation, requestKey, type Operation } from './input.ts';
+import { asset } from './client.ts';
 
 export const privateHeaders={
   'Cache-Control':'private, no-store',
@@ -55,6 +56,10 @@ async function processOperation(op:Operation,lease:Lease,repo:Repository,env:Env
 export async function web(request:Request,env:Env,transport:typeof fetch):Promise<Response>{
   const url=new URL(request.url);
   if(env.WEB_ENABLED!=='1'||url.origin!==env.WEB_ORIGIN)return deny(404,'unavailable');
+  if(url.pathname==='/app'||url.pathname.startsWith('/app/')){
+    if(url.search||request.method!=='GET'||!await authenticateWeb(request,env,transport))return deny(403,'forbidden');
+    return asset(url.pathname,privateHeaders);
+  }
   if(url.search||request.method!=='POST'||request.headers.get('origin')!==url.origin||
     request.headers.get('sec-fetch-site')!=='same-origin')return deny(403,'forbidden');
   const owner=await authenticateWeb(request,env,transport);
