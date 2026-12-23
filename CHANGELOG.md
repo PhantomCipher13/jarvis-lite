@@ -2,7 +2,7 @@
 
 ## 1.1.0-dev.1 · isolated engineering preview
 
-Extracted shared execution, added an opt-in owner-only Access API, and preserved Telegram and scheduled delivery paths. Added per-request web replay enforcement under the existing owner budget. Improved task and planning recognition, exact arithmetic in independent sections and whole-word ranking. Added a protected reference client and isolated browser microphone test. No migrations or new hosted resources. [Evidence and limitations](PLATFORM.md).
+Extracted shared execution, added an opt-in owner-only Access API, and preserved Telegram and scheduled delivery paths. Added per-request web replay enforcement under the existing owner budget. Improved task and planning recognition, exact arithmetic in independent sections and whole-word ranking. Added a protected reference client and isolated browser microphone test. No migrations or new hosted resources. [Evidence and limitations](docs/PLATFORM.md).
 
 ## RC5.2 speech suspension · 23 December 2026
 
