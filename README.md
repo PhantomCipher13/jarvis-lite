@@ -79,7 +79,7 @@ Cloudflare Worker ── owner-scoped D1 memory, context and delivery state
     └── staged reply             → Telegram Bot API
 ```
 
-- [Worker entry point](src/index.ts) validates requests and coordinates each update. [Telegram commands](src/telegram/commands.ts) determine which operations the user requested. Model output is sent as plain text and has no authority to run commands.
+- [Worker entry point](src/index.ts) validates requests and coordinates each update. [Shared command router](src/core/commands.ts) determine which operations the user requested. Model output is sent as plain text and has no authority to run commands.
 - The orchestrator chooses a workflow, adds a small selection of relevant guidance and authorized records, and budgets any classification or critical review. The same inference and search interfaces can serve future deployments with different execution environments. [Architecture and configuration](docs/ARCHITECTURE.md)
 - [D1 repository](src/memory/repository.ts) scopes records by numeric sender ID. A transaction records the reply together with memory or history changes. A lease serializes overlapping work for the same owner.
 - The Worker acknowledges a handled update after sending the reply and recording delivery progress. Telegram can retry a non-successful delivery. Retried updates reuse staged replies, skip confirmed chunks and avoid reapplying saved changes. Successful sends discard the staged text. Unsent replies expire after one day and recent delivery IDs are retained for eight days.
