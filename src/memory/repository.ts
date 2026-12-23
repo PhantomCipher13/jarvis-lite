@@ -269,7 +269,16 @@ export class Repository {
       ) WHERE score > 0 ORDER BY score DESC,
       CASE importance WHEN 'high' THEN 2 WHEN 'normal' THEN 1 ELSE 0 END DESC, updated_at DESC, id DESC LIMIT 10`,
       ...words, owner, target, this.now()).all<Detail>();
-    const selected = rows.results.map(row => attachable(row,1000)).filter((item): item is Memory => item !== null).slice(0,4);
+    // SQLite instr() can match "art" inside "cart". Prefer whole words
+    // inside the already permission-filtered shortlist and retain SQL tie order.
+    const selected = rows.results.map(row=>{
+      const tokens=new Set((row.text+' '+row.topic+' '+row.details+' '+row.category)
+        .normalize('NFKC').toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}+#-]*/gu));
+      const hits=words.filter(word=>tokens.has(word)).length;
+      const priority=alignment&&['priority','constraint','obligation','goal','project'].includes(row.category);
+      return {row,hits,priority};
+    }).filter(x=>x.hits||x.priority).sort((a,b)=>b.hits-a.hits)
+      .map(({row}) => attachable(row,1000)).filter((item): item is Memory => item !== null).slice(0,4);
     const firstDecision = selected.findIndex(item => item.category === 'decision');
     if (firstDecision < 0 || firstDecision >= 3) return selected;
     // A lesson can be relevant through the decision it evaluates. Both the decision

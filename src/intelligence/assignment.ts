@@ -1,5 +1,5 @@
 import { route, searchForbidden } from './routing.ts';
-import { breakEven } from './calculation.ts';
+import { breakEven, calculate } from './calculation.ts';
 import { selectGuidance } from './library.ts';
 import { isolatedScenario, orchestrate, type IntelligenceServices } from './orchestrator.ts';
 import { looksSensitive } from '../security/input.ts';
@@ -31,7 +31,8 @@ export function decompose(input:string) {
       clauses.splice(i,1);
     }
   }
-  if (clauses.length > 1 && new Set(clauses.map(s=>route(s).mode)).size > 1)
+  if (clauses.length > 1 && (new Set(clauses.map(s=>route(s).mode)).size > 1 ||
+    clauses.every(s=>calculate(s)!==undefined)))
     return {intro:'',sections:clauses.map((text,i)=>({id:i+1,text}))};
   return {intro:'',sections:[{id:1,text:input}]};
 }
@@ -81,7 +82,15 @@ export async function assignment(input:string, deps:IntelligenceServices, trace:
       }
     } catch (e) { if (!(e instanceof ProviderError)) throw e; output.push(e.message); }
   }
-  const batch = todo.filter(s=>!lookup(s)).slice(0,selected?.compact ? 1 : 3);
+  const candidates=todo.filter(s=>!lookup(s)).slice(0,selected?.compact ? 1 : 3);
+  // Do not strip conditions or shared premises. Resolve only self-contained
+  // arithmetic when every non-research section in this batch is exact.
+  const exact=multipart&&!intro&&candidates.length>0&&candidates.every(s=>calculate(s.text)!==undefined);
+  if(exact)for(const s of candidates){
+    output.push(s.id+'. '+calculate(s.text));
+    done.add(s.id);
+  }
+  const batch=exact?[]:candidates;
   if (batch.length) {
     const question = batch.map(s=>s.id+'. '+s.text).join('\n');
     const styles = batch.map(s=>selectGuidance(s.text,route(s.text).mode,'standard').specialist);

@@ -83,8 +83,9 @@ test('shared task state, owner isolation, typed changes and inert display text',
   assert.match(await h.tg(2,'/tasks',52),/Other owner/);
   await h.tg(3,'/goal add Write a book');
   assert.match((await (await h.post('goals')).json()).text,/Write a book/);
-  await h.tg(4,'/today 90');
-  assert.equal((await (await h.post('planning')).json()).settings.buffer,15);
+  await h.tg(4,'/today 2039-03-12 10:00-11:30');
+  const planning=await (await h.post('planning')).json();
+  assert.equal(planning.settings.buffer,15);assert.equal(planning.plan.day,'2039-03-12');
 });
 test('concurrent retries, changed payloads, negative schedule and numeric Telegram IDs stay distinct',async t=>{
   const h=setup(t),headers={'idempotency-key':requestId()};
