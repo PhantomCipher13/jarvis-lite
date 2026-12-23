@@ -36,7 +36,7 @@ export function intervals(raw:unknown,start:number,end:number):Commitment[]{
   }
   return blocks;
 }
-export function calendarSource(env:Env,fetcher:typeof fetch,maxCalls:number,deadline:number,updateId:number):CalendarSource{
+export function calendarSource(env:Env,fetcher:typeof fetch,maxCalls:number,deadline:number,updateId:import('../memory/repository.ts').Lease['updateId']):CalendarSource{
   return async(owner,day,zone)=>{
     const absent={blocks:[],notice:''};
     if(!configured(env)||!owners(env.TELEGRAM_OWNER_IDS).has(owner))return absent;

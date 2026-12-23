@@ -6,6 +6,7 @@ import { ResearchCache } from './research/cache.ts';
 import { authenticates } from './security/input.ts';
 import { tick } from './scheduling/engine.ts';
 import { execute } from './core/execute.ts';
+import { web, privateHeaders } from './web/api.ts';
 import { chunks, numberedChunks, privateMessage, sendText, type InboundMessage } from './telegram/messages.ts';
 
 import { deliverSpeech, preference, speechReady, spokenSummary, transcribe, voiceFailure } from './voice/worker.ts';
@@ -107,6 +108,10 @@ async function processMessage(msg: InboundMessage, env: Env, fetcher: typeof fet
 
 export async function handle(request: Request, env: Env, fetcher: typeof fetch = fetch): Promise<Response> {
   const path = new URL(request.url).pathname;
+  if(path.startsWith('/api/v1/')){
+    try{return await web(request,env,fetcher)}
+    catch{return Response.json({error:'unavailable'},{status:503,headers:privateHeaders})}
+  }
   if(path==='/calendar/callback'){try{return await callback(request,env);}catch{return status(400);}}
   if (path === '/health' && request.method === 'GET') return Response.json({ service: 'jarvis-lite', status: 'ok' }, {headers:{'X-Jarvis-Version':VERSION,'Cache-Control':'no-store'}});
   if (path !== '/telegram') return status(404);

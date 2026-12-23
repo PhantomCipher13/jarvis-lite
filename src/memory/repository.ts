@@ -17,7 +17,8 @@ export interface Database {
 export const categories = ['preference', 'project', 'goal', 'decision', 'note', 'summary', 'reference', 'priority', 'constraint', 'obligation', 'task', 'idea', 'feedback', 'lesson'] as const;
 export type Category = typeof categories[number];
 export interface Memory { id: number; category: Category; text: string }
-export interface Lease { owner: string; updateId: number; token: string; memoryId: number }
+export type WebKey = `web:${string}`;
+export interface Lease { owner: string; updateId: number | WebKey; token: string; memoryId: number }
 export type Claim =
   | { kind: 'busy' }
   | { kind: 'done' }
@@ -113,6 +114,27 @@ export class Repository {
     return { kind: 'work', lease, limited: row.admitted === 0 };
   }
 
+  // Web is at-most-once. Never reclaim a key after a timeout or replay a
+  // stored private answer. Only admitted requests consume a ledger row.
+  async claimWeb(owner:string, updateId:WebKey, perMinute:number, perDay:number) {
+    const now=this.now(), token=crypto.randomUUID();
+    const result=await this.db.batch([
+      ...this.expiryStatements(now),
+      this.sql(`INSERT OR IGNORE INTO deliveries(owner, update_id, created_at, admitted, token, lease_until)
+        SELECT ?,?,?,1,?,?
+        WHERE NOT EXISTS (SELECT 1 FROM deliveries WHERE owner=? AND lease_until>?)
+        AND (SELECT count(*) FROM deliveries WHERE owner=? AND admitted=1 AND created_at>?)<?
+        AND (SELECT count(*) FROM deliveries WHERE owner=? AND admitted=1 AND created_at>=?)<?`,
+        owner,updateId,now,token,now+LEASE,owner,now,owner,now-60,perMinute,owner,utcDayStart(now),perDay),
+      this.sql('SELECT id,token FROM deliveries WHERE owner=? AND update_id=?',owner,updateId),
+      this.sql('SELECT 1 FROM deliveries WHERE owner=? AND lease_until>? LIMIT 1',owner,now)
+    ]);
+    const row=result.at(-2)!.results[0] as Pick<Delivery,'id'|'token'>|undefined;
+    if (!row) return {kind:result.at(-1)!.results.length?'busy':'limited'} as const;
+    if (row.token!==token) return {kind:'duplicate'} as const;
+    return {kind:'work',lease:{owner,updateId,token,memoryId:row.id}} as const;
+  }
+
   async stage(lease: Lease, reply: string, changes: Changes = {}): Promise<void> {
     const now = this.now();
     const { owner, updateId, token, memoryId } = lease;
@@ -153,8 +175,12 @@ export class Repository {
         (SELECT id FROM turns WHERE owner = ? ORDER BY created_at DESC, id DESC LIMIT -1 OFFSET ?)
         AND ${workGuard}`, owner, owner, HISTORY_TURNS, ...guard));
     }
-    statements.push(this.sql(`UPDATE deliveries SET state = 'send', format_version = 1, reply = ?, lease_until = ?
-      WHERE ${ownedLease} AND state = 'work'`, reply, now + LEASE, ...guard));
+    // Web responses are returned only after the same atomic write fence.
+    statements.push(typeof updateId==='string'
+      ? this.sql(`UPDATE deliveries SET state='done', token=NULL, lease_until=0
+          WHERE ${ownedLease} AND state='work'`,...guard)
+      : this.sql(`UPDATE deliveries SET state = 'send', format_version = 1, reply = ?, lease_until = ?
+          WHERE ${ownedLease} AND state = 'work'`, reply, now + LEASE, ...guard));
     const result = await this.db.batch(statements);
     if (result[result.length - 1]!.meta.changes !== 1) throw new Error('Delivery lease expired');
   }

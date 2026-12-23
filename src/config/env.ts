@@ -2,6 +2,13 @@ import type { Database } from '../memory/repository.ts';
 
 export interface Env {
   DB: Database;
+  WEB_ENABLED?: string;
+  WEB_ORIGIN?: string;
+  WEB_OWNER_ID?: string;
+  ACCESS_TEAM?: string;
+  ACCESS_AUD?: string;
+  ACCESS_SUB?: string;
+  ACCESS_EMAIL?: string;
   CALENDAR_ENABLED?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdir, mkdtempDisposable, readdir, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { Miniflare } from 'miniflare';
+import {fixtureAccess,requestId} from '../tests/support/access.mjs';
+const access=await fixtureAccess();
 
 const script = await readFile(new URL('../dist/index.js', import.meta.url), 'utf8');
 const migrations = new URL('../migrations/', import.meta.url);
@@ -13,6 +15,7 @@ let unavailable=false;
 let searches = 0;
 
 async function outbound(request) {
+  if(request.url===access.certURL)return Response.json(access.keys);
   const host = new URL(request.url).hostname;
   if(host==='oauth2.googleapis.com'){
     assert.equal(new URL(request.url).pathname,'/token');
@@ -58,6 +61,7 @@ const runtime = new Miniflare({
       name: 'jarvis-smoke', compatibilityDate: '2026-01-01',
       manifest: { mainModule: 'index.js', modules: { 'index.js': { type: 'esm', contents: script } } },
       env: {
+        ...Object.fromEntries(Object.entries(access.settings).map(([k,v])=>[k,binding(v)])),
         DB: { type: 'd1', id: '00000000-0000-0000-0000-000000000001' },
         TELEGRAM_WEBHOOK_SECRET: binding(webhookSecret), TELEGRAM_OWNER_IDS: binding('51'),
         CALENDAR_ENABLED: binding('1'), GOOGLE_CLIENT_ID: binding('fixture'), GOOGLE_CLIENT_SECRET: binding('fixture'),
@@ -147,7 +151,19 @@ try {
   assert.equal((await update(21,'Calculate 84 divided by 2')).status,200);assert.equal(replies.at(-1),'42');
   assert.equal(modelCalls,before+2);
   assert.equal((await db.prepare("SELECT count(*) n FROM provider_usage WHERE update_id=19 AND provider='gemini' AND outcome='unavailable'").first()).n,2);
-  console.log('Runtime smoke passed for authenticated decisions, research, permissions, replay, scheduled events, Calendar OAuth, free/busy planning and bounded provider outage recovery.');
+  await db.prepare('UPDATE deliveries SET created_at=created_at-90').run();
+  const headers={'content-type':'application/json',origin:access.settings.WEB_ORIGIN,'sec-fetch-site':'same-origin','idempotency-key':requestId()};
+  const create=()=>runtime.dispatchFetch(access.settings.WEB_ORIGIN+'/api/v1/tasks/create',{
+    method:'POST',headers,body:JSON.stringify({title:'Channel smoke',minutes:17})
+  });
+  assert.equal((await create()).status,403);
+  headers['cf-access-jwt-assertion']=await access.sign();
+  const created=await create();assert.equal(created.status,200);
+  assert.equal((await created.json()).applied,true);
+  assert.equal((await create()).status,409);
+  assert.equal((await update(22,'/tasks')).status,200);assert.match(replies.at(-1),/Channel smoke/);
+  assert.equal((await db.prepare("SELECT count(*) n FROM deliveries WHERE update_id LIKE 'web:%' AND state='done' AND reply IS NULL").first()).n,1);
+  console.log('Runtime smoke passed for authenticated decisions, research, permissions, replay, scheduled events, Calendar OAuth, free/busy planning, provider outages and signed web-to-Telegram tasks.');
 } finally {
   await runtime.dispose();
 }

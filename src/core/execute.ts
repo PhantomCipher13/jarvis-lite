@@ -16,7 +16,7 @@ import { calendarSource } from '../calendar/availability.ts';
 // The adapter supplies an authenticated lease. No owner or delivery target is parsed from text.
 type Request = { text: string; limited: boolean; repliedRequest?: string } & (
   | { channel: 'telegram'; voice?: boolean; spokenRequest?: string; voiceNotice?: string }
-  | { channel: 'web'; voice?: never; spokenRequest?: never; voiceNotice?: never }
+  | { channel: 'web'; chat?:boolean; voice?: never; spokenRequest?: never; voiceNotice?: never }
 );
 export async function execute(request: Request, lease: Lease, repo: Repository, env: Env, fetcher: typeof fetch,
   policy: ReturnType<typeof limits>, deadline: number): Promise<{text:string; changes?:Changes; spoken?:string}> {
@@ -49,6 +49,7 @@ export async function execute(request: Request, lease: Lease, repo: Repository, 
     : request.channel==='telegram' && !request.voice && /^\/voice(?:\s|$)/i.test(request.text) ? await voiceSettings(env,lease,request.text.slice(6).trim().toLowerCase())
     : request.channel==='telegram' && !request.voice && /^\/calendar(?:\s|$)/i.test(request.text) ? await calendarCommand(env,lease,request.text.slice(9).trim(),external)
     : await respond(request.text, lease, {
+      webChat:request.channel==='web'&&request.chat,
       repo, model:registry.order.filter(id=>registry.adapters[id]).map(id=>id==='gemini'?model:'Workers AI public text').join(' then '), calendar:calendarSource(env,external,policy.operations,deadline,lease.updateId),
       ai, manifest, trace: budget.trace, repliedRequest: request.repliedRequest,
       research: search && { research: async (query, retained, cacheOnly) => {

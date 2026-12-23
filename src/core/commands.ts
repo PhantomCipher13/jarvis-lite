@@ -16,6 +16,7 @@ import type { ResearchProvider } from '../research/provider.ts';
 import { looksLikeCredential, looksSensitive } from '../security/input.ts';
 
 interface Services {
+  webChat?:boolean;
   calendar?:import('../calendar/availability.ts').CalendarSource;
   repo: Repository;
   ai?: AIProvider;
@@ -98,9 +99,11 @@ export async function respond(text: string, lease: Lease, services: Services): P
   const inputLimit = text.length <= 4096 && decompose(text).sections.length > 1 ? 4096 : MAX_INPUT;
   if (text.length > inputLimit) return { text: 'Please shorten your message to ' + inputLimit + ' characters.' };
   if (looksLikeCredential(text)) return { text: 'This looks like a credential. I skipped processing and saving it. If it was real, rotate it and remove the Telegram message.' };
-  if(eveningRequest(text))return eveningPlan(text,{db:repo.db,lease,calendar:services.calendar});
+  if(!services.webChat&&eveningRequest(text))return eveningPlan(text,{db:repo.db,lease,calendar:services.calendar});
   const [verb, args] = text.startsWith('/') ? firstWord(text) : decompose(text).sections.length > 1 ? ['',text] : naturalExecutive(text) ?? naturalMemory(text) ?? ['', text];
   const command = verb.split('@')[0].toLowerCase();
+  if(services.webChat&&!['','/tasks','/goals','/decide','/trace','/research','/plan','/continue'].includes(command))
+    return {text:'Use the dedicated task or memory view. Grant changes and other controls require your private Telegram chat.'};
   const [first, rest] = firstWord(args);
   const id = positiveId(first);
   const memorySize = { text: 'Use up to 1,200 characters for one saved item.' };

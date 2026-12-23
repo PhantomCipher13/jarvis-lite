@@ -1,7 +1,7 @@
 import type { limits } from './budget.ts';
 import { MODES } from './routing.ts';
 
-export const VERSION = '1.0.0-rc.5.2';
+export const VERSION = '1.1.0-dev.1';
 
 export function capabilities(model: string, inference: boolean, search: boolean, history: boolean, days: number, policy: ReturnType<typeof limits>, brief = false, channel: 'telegram'|'web'='telegram') {
   if (brief) return 'JARVIS Lite '+VERSION+' on Cloudflare Workers. Gemini '+model+' '+(inference?'configured':'unavailable')+
