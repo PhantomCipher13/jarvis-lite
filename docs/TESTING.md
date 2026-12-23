@@ -1,5 +1,9 @@
 # Verification and testing
 
+## RC5.2 deployment verification
+
+Both hosted runs passed on the published commit. See the [rollout record](HANDOVER.md). Live checks covered the version header, queue, webhook authentication, bindings, cron triggers, owner settings, unchanged migration ledger and pre/post table fingerprints. They do not exercise the microphone, recognition or audio delivery.
+
 ## RC5.2 voice intake
 
 Node 24 passed strict TypeScript, 204 automated tests including the prior 199, 18 offline routing fixtures, local D1 and compiled Worker smoke. The health assertion tracks the patch version. 16 repository voice tests plus nine additional isolated synthetic checks passed. The latter overlap the regression suite and are not another 25 independent full-suite cases.

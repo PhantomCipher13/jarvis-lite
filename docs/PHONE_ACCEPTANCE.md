@@ -1,16 +1,16 @@
 # Phone acceptance
 
-## Restricted RC5.1 · independent owner verification
+## Restricted RC5.2 · independent owner verification
 
-The RC5.1 voice switch is enabled for controlled English acceptance. The owner must opt in from the private Telegram chat. Public fallback and notification grants were already confirmed. Leave them unchanged. See the [daily reference](TELEGRAM.md).
+Use the [handover](HANDOVER.md) for the speech switch status. Existing public fallback and notification grants were verified after rollout. Leave them unchanged. See the [daily reference](TELEGRAM.md).
 
 Power the laptop completely off. Disable Wi-Fi and use the existing private bot on mobile data. Record time, observed version and pass/fail only. Do not forward transcripts, screenshots or memory contents.
 
-1. Send `/capabilities`, `/providers` and `/usage`. Expect RC5 and Gemini primary. Configured providers can still be cooling down.
+1. Send `/capabilities`, `/providers` and `/usage`. Expect RC5.2 and Gemini primary. Configured providers can still be cooling down.
 2. Check `/details ID` privately for a known saved record and its existing grant. Send `/tasks all` for a known task. Close and reopen Telegram and repeat the checks. Do not change permissions or execute old jobs.
 3. Send `/briefing`, then `/evening` and `/unfinished` at night. Review `/planning` and choose tomorrow’s priorities manually. Only supply a planning window if you intend to save a plan. These reads do not establish scheduled delivery.
 4. Inspect `/proactive`, `/schedules` and `/schedule status ID` for the original one-time entry. The ledger confirmed one dispatch. Do not create another. Record the original laptop power state only if known.
-5. If the controlled voice test is still pending, send `/voice both` and one short English note saying “Public voice question. What is gravity?” Check relevance, audible English and the written answer. A generic audio notice is distinct from a spoken answer. Use `/voice off` to revoke. Do not replay a note solely to test duplicates. A successful dual reply alone cannot prove failure recovery.
+5. Record the supervised voice result separately. Only one fresh English recording is authorized. Never repeat it for the laptop-off checklist. A generic audio acknowledgement alone cannot establish useful spoken delivery. If a failure code appears, report the bracketed code only and use text.
 
 For normal chat ask “What is gravity?” Check provider attribution without forcing a real outage. Try one public lookup with `/research site:developers.cloudflare.com Workers AI daily free neuron allocation`. Verify the cited publisher and unit or record a partial answer. Recheck `/usage`. For a daily plan use `/today 90` only when 90 minutes are genuinely available. Use `/replan 40` if that drops to 40 minutes. For tomorrow choose a real date and window with `/today YYYY-MM-DD 09:00-10:30`. These commands save planning state. Report only pass/fail, approximate arrival times and any redacted error.
 

@@ -1,8 +1,8 @@
 # JARVIS development contract
 
-For RC5.2 follow [the targeted voice diagnosis](docs/VOICE_CALENDAR.md). Do not turn synthetic compatibility findings into a confirmed live root cause. Preserve the voice consent, privacy and recovery gates.
+RC5.2 is deployed under restricted acceptance. Follow [current maintenance instructions](docs/HANDOVER.md) and [voice evidence](docs/VOICE_CALENDAR.md). Keep the approved source tag immutable. Preserve voice consent, scheduler settings, provider restrictions and all records. Older release notes below are historical.
 
-The [active RC5.1 handover](docs/HANDOVER.md) supersedes the earlier RC5 voice hold. Treat release preparation and historical rollback references as historical. Keep production recovery details private. Preserve the owner opt-in and both scheduler controls. Verify real device outcomes separately.
+The RC5.1 handover is superseded. Keep production recovery details private.
 
 Major feature development is frozen. Use the [RC5.1 patch procedure](docs/HANDOVER.md). Require successful hosted checks and explicit approval for the exact deployment and recovery versions. Only the owner can grant speech in Telegram. Protect the existing fallback and scheduler configuration. No new reminder for verification.
 

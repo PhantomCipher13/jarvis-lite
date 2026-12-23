@@ -1,6 +1,6 @@
 # Telegram commands for JARVIS V1.0
 
-## RC5.1 quick start
+## RC5.2 quick start
 
 Use the existing private bot chat. Send one command at a time. Replace ID, TITLE, dates and times with your own values. Check existing entries before creating anything.
 

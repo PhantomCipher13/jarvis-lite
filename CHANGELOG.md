@@ -1,6 +1,8 @@
 # Changelog
 
-## 1.0.0-rc.5.2 · voice intake candidate
+## 1.0.0-rc.5.2 · restricted production rollout · 23 December 2026
+
+Published and deployed the authorized voice intake patch. Preserved scheduler settings, fallback, owner grants and existing records. See [acceptance evidence](docs/HANDOVER.md).
 
 Added fixed voice failure codes, stable file identifier verification and bounded Ogg granule normalization. Added synthetic compatibility, malformed input, deadline and duplicate tests. No additional inference, migration or quota increase.
 

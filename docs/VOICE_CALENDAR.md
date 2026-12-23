@@ -1,6 +1,8 @@
 # Voice and Calendar operator guide
 
-## RC5.2 voice intake candidate
+## RC5.2 voice intake · restricted production
+
+The controlled English test is pending owner evidence. Only one new recording is authorized. Inspect counts privately and verify the written response and audible answer with the owner. If the test fails, keep the diagnostic code, suspend speech at the operator switch and preserve the owner's existing consent. Never replay an uncertain delivery.
 
 RC5.1 acknowledged three independent updates. Each reserved transcription once, delivered one written part, cleared the staged reply and created no reasoning call, synthesis attempt or new chat turn. The observed request windows showed no metered speech inference. Earlier validation or a failed service request remains possible. The generic error omitted the stage, and no recording was retained for diagnosis. **The exact live cause is unresolved.** Multiple occurrences of the same error do not establish replay.
 
@@ -22,7 +24,7 @@ Report the bracketed code only. A rejection must not replay an external call. Do
 | V-AI, V-TEXT | Speech service call failed or transcript unusable. |
 | V-DEADLINE, V-OTHER | Time exhausted or unexpected local handling failure. |
 
-After successful hosted CI and exact deployment approval, check the new header, recovery version, owner controls and available neurons. Use one short English note with an explicit public prefix. Require one written answer and one useful spoken answer. Verify privately and record only counts and outcome. If it still fails, stop the trial, revoke with `/voice off` and disable the operator speech switch while preserving the text assistant, public fallback and dispatch. Do not restore D1 or alter unrelated permissions.
+Both hosted checks and the authorized production rollout passed. Keep the public provider and proactive scheduler enabled if the voice trial fails. No database restoration is part of voice recovery.
 
 ## Previous deployment
 
