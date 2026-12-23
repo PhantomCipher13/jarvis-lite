@@ -3,12 +3,12 @@ import { MODES } from './routing.ts';
 
 export const VERSION = '1.0.0-rc.5.2';
 
-export function capabilities(model: string, inference: boolean, search: boolean, history: boolean, days: number, policy: ReturnType<typeof limits>, brief = false) {
+export function capabilities(model: string, inference: boolean, search: boolean, history: boolean, days: number, policy: ReturnType<typeof limits>, brief = false, channel: 'telegram'|'web'='telegram') {
   if (brief) return 'JARVIS Lite '+VERSION+' on Cloudflare Workers. Gemini '+model+' '+(inference?'configured':'unavailable')+
     '; Tavily public research '+(search?'configured':'unavailable')+'; D1 memory, journal and idea vault available. Recent context '+(history?'opted in':'off')+
     '. Only authorized record payloads are available to this call. Only the application can execute tools. Do not narrate actions or invent capabilities. Owner-directed jobs, local tasks, goals, daily plans and reminder storage are available. Opt-in scheduled notifications require a schedule and owner consent. Optional owner-authorized voice and read-only Calendar availability are reported below. Device access is disabled. Budget per update: '+policy.operations+' calls, '+policy.perCall+' output tokens/call, '+policy.milliseconds+' ms.';
   return [
-    'JARVIS Lite ' + VERSION + ' · Cloudflare Worker runtime · owner-authenticated Telegram.',
+    'JARVIS Lite ' + VERSION + ' · Cloudflare Worker runtime · owner-authenticated ' + (channel==='web'?'web':'Telegram') + '.',
     'Gemini ' + model + (inference ? ' configured' : ' unavailable (key missing)') +
       '; Tavily public search ' + (search ? 'configured' : 'unavailable (key missing)') + '. Configuration does not establish service health.',
     'D1 memory, decision journal and idea vault available. Automatic attachment requires an active confirmed per-record grant. Restricted records stay local.',

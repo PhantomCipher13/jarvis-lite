@@ -1,5 +1,11 @@
 # Architecture and module contracts
 
+## V1.1 development branch
+
+The existing Worker remains the deployable unit. In RC5.2 the Telegram handler constructed inference, research, history and provider services inside the send loop. In V1.1 the adapter authenticates, obtains an owner lease and passes a typed request to `src/core/execute.ts`. The pure transport boundary is the returned text, optional change set and optional speech summary. The command router, natural memory parser and memory commands moved to `src/core/`. Telegram owns payload parsing, voice intake, reply references, numbered formatting, sending and cursor recovery. Schedules keep their separate occurrence fence.
+
+The repository owns atomic writes, context opt-in, retention and record grants. The same lease binds executive actions, provider accounting and evidence cache lookups. A channel can render an answer differently without acquiring new provider permissions. Keep HTTP identity and message transport outside these services. This preserves a single owner namespace and avoids a second database or proxying web messages through Telegram.
+
 RC5.2 keeps voice admission in `src/telegram/messages.ts` and `voiceNote`. The existing `transcribe` operation checks consent and reserves once, verifies metadata, reads bounded bytes and checks Ogg and Opus before requesting speech recognition. `voiceFailure` converts a known stage into a fixed owner-facing code. No new services, persistent fields or messages.
 
 The [restricted RC5.2 configuration](HANDOVER.md) uses the existing Worker, D1 schema 0018 and Telegram webhook. Speech requires both the Worker switch and owner consent. Consult the handover for the current acceptance state. Earlier release configurations below are historical.

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { Repository } from '../src/memory/repository.ts';
 import type { Category } from '../src/memory/repository.ts';
-import { memoryCommand } from '../src/telegram/memory-commands.ts';
+import { memoryCommand } from '../src/core/memory-commands.ts';
 import { openTestDb } from './support/sqlite.ts';
 
 function fixture(t: TestContext) {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { openTestDb } from './sqlite.ts';
 import { Repository } from '../../src/memory/repository.ts';
-import { respond } from '../../src/telegram/commands.ts';
+import { respond } from '../../src/core/commands.ts';
 import { Execution } from '../../src/intelligence/runtime.ts';
 import type { AIProvider } from '../../src/providers/types.ts';
 

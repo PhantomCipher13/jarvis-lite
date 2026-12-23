@@ -1,5 +1,7 @@
 # JARVIS development contract
 
+V1.1 development is authorized only on the isolated feature branch. Production remains frozen at restricted RC5.2 with speech suspended. Preserve the 204 original tests, provider and owner boundaries, scheduler settings and existing tags. Use synthetic fixtures and local D1. Never deploy the web or microphone work without fresh authorization.
+
 RC5.2 is deployed with speech suspended. Follow [current maintenance instructions](docs/HANDOVER.md) and [voice evidence](docs/VOICE_CALENDAR.md). Keep the approved tag immutable and preserve the stored preference. Do not patch the runtime based on synthetic fixtures alone. Reproduce the owner-selected Telegram file offline first. Earlier release notes below are historical.
 
 The RC5.1 handover is superseded. Keep production recovery details private.

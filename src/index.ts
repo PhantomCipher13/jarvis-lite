@@ -1,21 +1,15 @@
-import { ProviderError } from './providers/types.ts';
-import { DAY_LIMIT, DEFAULT_MODEL, MINUTE_LIMIT, owners, type Env } from './config/env.ts';
+import { DAY_LIMIT, MINUTE_LIMIT, owners, type Env } from './config/env.ts';
 import { Repository } from './memory/repository.ts';
-import { ExecutionBudget, limits } from './intelligence/budget.ts';
-import { capabilities, VERSION } from './intelligence/runtime.ts';
-import { retrieveEvidence, evidence, synthesize } from './research/synthesis.ts';
+import { limits } from './intelligence/budget.ts';
+import { VERSION } from './intelligence/runtime.ts';
 import { ResearchCache } from './research/cache.ts';
-import { ModelRegistry } from './providers/registry.ts';
-import { TavilyResearchProvider } from './research/provider.ts';
 import { authenticates } from './security/input.ts';
 import { tick } from './scheduling/engine.ts';
-import { respond } from './telegram/commands.ts';
+import { execute } from './core/execute.ts';
 import { chunks, numberedChunks, privateMessage, sendText, type InboundMessage } from './telegram/messages.ts';
 
-import { publicAnswer } from './voice/public.ts';
-import { deliverSpeech, preference, speechReady, spokenSummary, transcribe, voiceFailure, voiceSettings } from './voice/worker.ts';
-import { callback, calendarCommand, configured } from './calendar/oauth.ts';
-import { calendarSource } from './calendar/availability.ts';
+import { deliverSpeech, preference, speechReady, spokenSummary, transcribe, voiceFailure } from './voice/worker.ts';
+import { callback } from './calendar/oauth.ts';
 import { naturalExecutive } from './executive/commands.ts';
 
 const BODY_LIMIT = 64 * 1024;
@@ -64,7 +58,6 @@ async function processMessage(msg: InboundMessage, env: Env, fetcher: typeof fet
       cursor = claim.cursor;
       format = claim.format;
     } else {
-      const model = env.GEMINI_MODEL || DEFAULT_MODEL;
       const policy = limits(env);
       let voiceNotice:string|undefined;
       if(msg.voice!==undefined && !claim.limited){
@@ -82,53 +75,13 @@ async function processMessage(msg: InboundMessage, env: Env, fetcher: typeof fet
           }
         }catch(error){voiceNotice=voiceFailure(error);}
       }
-      const budget = new ExecutionBudget(env.DB, lease, policy);
-      const external = budget.fetcher(fetcher);
-      const cache = new ResearchCache(env.DB);
-      const search = env.TAVILY_API_KEY ? budget.research(new TavilyResearchProvider(env.TAVILY_API_KEY, external)) : undefined;
-      const registry=new ModelRegistry(env,budget,external);
-      const ai=registry.enabled?registry:undefined;
-      const manifest = async (brief = false) => {
-        const settings = await repo.settings(msg.owner);
-        const voice=speechReady(env)?(await preference(env,msg.owner)??'off'):'disabled';
-        const calendar=configured(env)?(await env.DB.prepare('SELECT 1 FROM calendar_grants WHERE owner=?').bind(msg.owner).first()?'connected':'disconnected'):'disabled';
-        return capabilities(model, !!registry.adapters.gemini&&registry.order.includes('gemini'), !!search, !!settings.history_enabled, settings.retention_days, policy, brief)+'\nVoice: '+voice+'. Read-only Calendar: '+calendar+'.\n'+(await registry.settings('')).text;
-      };
-      // Whisper may end the prefix with a sentence boundary. A recognized
-      // public intent must never fall through to history-aware chat.
-      const publicIntent=/^public\s+voice\b/i.test(spokenRequest);
-      const publicQuestion=spokenRequest.match(/^public\s+voice\s+question[\s,.:;!?\u2013\u2014-]+(.+)$/i)?.[1]?.trim();
-      const revoke=msg.voice===undefined && /^(?:\/(?:restrict|unshare) [1-9]\d{0,15}|\/(?:voice|providers|context|notifications|focus) off|\/calendar disconnect|\/proactive stop)$/i.test(msg.text.trim());
-      const result = claim.limited && !revoke
-        ? { text: 'Local request limit reached (' + MINUTE_LIMIT + '/minute, ' + DAY_LIMIT + '/UTC day). Try again after the window resets.' }
-        : voiceNotice ? {text:voiceNotice}
-        : msg.voice===undefined && /^\/providers(?:\s|$)/i.test(msg.text) ? await registry.settings(msg.text.slice(10).trim().toLowerCase())
-        : publicQuestion && !publicQuestion.startsWith('/') && /[\p{L}\p{N}]/u.test(publicQuestion)
-          ? await publicAnswer(publicQuestion,ai)
-        : publicIntent ? {text:'Say “Public voice question” followed by one standalone public question.'}
-        : msg.voice===undefined && /^\/voice(?:\s|$)/i.test(msg.text) ? await voiceSettings(env,lease,msg.text.slice(6).trim().toLowerCase())
-        : msg.voice===undefined && /^\/calendar(?:\s|$)/i.test(msg.text) ? await calendarCommand(env,lease,msg.text.slice(9).trim(),external)
-        : await respond(msg.text, lease, {
-          repo, model:registry.order.filter(id=>registry.adapters[id]).map(id=>id==='gemini'?model:'Workers AI public text').join(' then '), calendar:calendarSource(env,external,policy.operations,deadline,lease.updateId),
-          ai, manifest, trace: budget.trace, repliedRequest: msg.repliedRequest,
-          research: search && { research: async (query, retained, cacheOnly) => {
-            const saved = retained?.query===query && typeof retained.report==='string' && retained.report.length<=6000 && evidence(retained.report).length
-              ? retained.report : undefined;
-            const cached = saved ?? await cache.get(msg.owner, query, policy.cacheSeconds);
-            if(!cached && cacheOnly)throw new ProviderError('The earlier search completed, but its evidence is no longer available. Start a new /plan with the public topic to authorize a fresh search.');
-            const report = cached || await retrieveEvidence(query,topic=>search.research(topic));
-            if(cached)budget.trace.cached=true;
-            else await cache.put(msg.owner, query, report, policy.cacheSeconds);
-            if(report.length<=6000&&evidence(report).length)budget.trace.researchRecord={query,report};
-            return synthesize(query, report, ai, budget.trace);
-          } },
-          usage:() => budget.report(), clearCache:() => cache.clear(msg.owner),
-        });
-      publicSpeech='spoken' in result && typeof result.spoken==='string'?result.spoken:undefined;
-      reply = result.text;
-      if(registry.order.includes('workers-ai')&&budget.trace.contributors.length)reply+='\n\nInference: '+budget.trace.contributors.map(c=>c.purpose+' by '+c.provider).join(', ')+'.';
+      const result=await execute({channel:'telegram',text:msg.text,limited:claim.limited,
+        repliedRequest:msg.repliedRequest,voice:msg.voice!==undefined,spokenRequest,voiceNotice},
+        lease,repo,env,fetcher,policy,deadline);
+      publicSpeech=result.spoken;
+      reply=result.text;
       cursor = 0;
-      await repo.stage(lease, reply, 'changes' in result?result.changes:undefined);
+      await repo.stage(lease, reply, result.changes);
     }
     const parts = format ? numberedChunks(reply) : chunks(reply);
     let audioOnly=false;
