@@ -1,5 +1,13 @@
 # Security and privacy
 
+## V1.1 preview
+
+Apply the [Access setup and trust checks](WEB.md). Restrict the entire application hostname and block alternate hosts. No Access token may enter client JS, request logs, error messages or durable application storage. Verify a signed assertion even on client assets. The session belongs to Access. Keep cookies HttpOnly and short-lived. Private JSON requires exact Origin and same-origin fetch metadata, a custom fresh request identifier, no content encoding, bounded JSON and typed fields. No CORS headers are granted. See [OWASP CSRF guidance](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html). The stylesheet and JavaScript are private same-origin resources. Do not add third-party scripts, service-worker caching, unsafe HTML, remote fonts or telemetry to the reference client.
+
+The lab uses a random loopback port, strict host and origin checks, explicit terminal approval and a short HttpOnly SameSite=Strict cookie. Its ephemeral signing key and synthetic SQLite state are process-local. Never proxy or tunnel this server. Run only on a trusted workstation. Automated browser approval exists only in the test harness. Hostile software on the same device is outside this trust model. The development-only ws override addresses [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr). Revisit it when upgrading Miniflare.
+
+## Production RC5.2
+
 RC5.2 uses a fixed set of voice rejection codes in the existing reply channel. No new logs or storage. Never forward exception text. The file's stable ID is transient, and cannot be used as a download URL. Require an exact identity match or the same stable identifier from the owner update and Telegram. Maintain voice path, body, size, duration, origin and replay bounds. Use synthetic fixtures only.
 
 The RC5.1 release gate includes checking sentence boundaries, punctuation-only suffixes, incomplete prefixes, unsupported audio, restricted examples, caller identity and replay. Preserve the original consent and per-attempt limits. Speech recognition processes audio before the text privacy checks. Never promise that arbitrary audio is local or that the recognizer always preserves the invocation phrase.

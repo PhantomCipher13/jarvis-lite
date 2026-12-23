@@ -1,5 +1,11 @@
 # JARVIS Lite handover for Gemini in Antigravity
 
+## V1.1 independent development checkpoint
+
+Start with [the engineering brief](PLATFORM.md) and [web contract](WEB.md). Use `feature/v1.1-independent-core` from the RC5.2 speech suspension handover `cebb56d8`. Local checkpoints are `83d7c1f8` (execution), `143810f6` (private API), `76697afc` (deterministic intelligence) and `3c883d90` (client and browser validation). Preserve release tags. The V1.1 work has no production authorization. Start frontend changes on a separate branch from this handover.
+
+## Existing deployment, unchanged during V1.1
+
 Production uses [v1.0.0-rc.5.2](https://github.com/PhantomCipher13/jarvis-lite/tree/v1.0.0-rc.5.2), commit `7273bd21b964888ad11b4d81b9f5fb19e2f26d36` from `fix/rc5-2-voice-intake`. Both [hosted check 1](https://github.com/PhantomCipher13/jarvis-lite/actions/runs/51113654134) and [hosted check 2](https://github.com/PhantomCipher13/jarvis-lite/actions/runs/51113654613) passed. The annotated tag is immutable. Start maintenance on a new branch from that tag. This handover branch contains documentation only. CI has no deployment step.
 
 ## Active restricted release · 23 December 2026

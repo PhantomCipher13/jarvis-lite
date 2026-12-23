@@ -1,0 +1,77 @@
+{
+  "environment": "Node 24, fresh SQLite fixture, no models or search. First attempt only. Shared synthetic owner with one high priority task and one goal.",
+  "outcomes": [
+    {
+      "prompt": "Would you show me my unfinished tasks?",
+      "text": "#1 Sketch charts · open · high · 35 min",
+      "ms": 0.9,
+      "pass": true
+    },
+    {
+      "prompt": "Can you list my high-priority tasks?",
+      "text": "#1 Sketch charts · open · high · 35 min",
+      "ms": 0.8,
+      "pass": true
+    },
+    {
+      "prompt": "What tasks do I have left?",
+      "text": "#1 Sketch charts · open · high · 35 min",
+      "ms": 0.59,
+      "pass": true
+    },
+    {
+      "prompt": "Show me my executive goals.",
+      "text": "#2 Ship field notes · no target date",
+      "ms": 0.74,
+      "pass": true
+    },
+    {
+      "prompt": "What are my completed tasks?",
+      "text": "No matching tasks.",
+      "ms": 0.9,
+      "pass": true
+    },
+    {
+      "prompt": "Plan my day with 1 hr 12 mins remaining.",
+      "text": "2026-12-23 · 06:52–08:04 · buffer reserved 15 min\nAvailable after commitments and buffer: 57 min\nSuggested 06:52–07:27 #1 Sketch charts",
+      "ms": 21.35,
+      "pass": true
+    },
+    {
+      "prompt": "Please replan my day with 27 minutes left.",
+      "text": "Replanned from 2026-12-23 72 to 27.\nNew or moved: none. Removed from suggestions: #1 (see deferral below).\n2026-12-23 · 06:52–07:19 · buffer reserved 15 min\nAvailable after commitments and buffer: 12 min\nDeferred #1 Sketch charts · needs 35 uninterrupted minutes",
+      "ms": 1.77,
+      "pass": true
+    },
+    {
+      "prompt": "Calculate 119 divided by 17; Compute 42 times 22",
+      "text": "1. 7\n\n2. 924\n\nExecution · search not run · sources 0 · attached records 0 · critical review not requested · Model attempts/results 0/0",
+      "ms": 12,
+      "pass": true
+    },
+    {
+      "prompt": "1. What is 121 minus 47? 2. Compute 25 divided by 20",
+      "text": "1. 74\n\n2. 5/4\n\nExecution · search not run · sources 0 · attached records 0 · critical review not requested · Model attempts/results 0/0",
+      "ms": 1.35,
+      "pass": true
+    },
+    {
+      "prompt": "What is 19 times 6 and calculate 4 plus 25",
+      "text": "1. 114\n\n2. 29\n\nExecution · search not run · sources 0 · attached records 0 · critical review not requested · Model attempts/results 0/0",
+      "ms": 0.67,
+      "pass": true
+    },
+    {
+      "prompt": "Keep this private. Should I change my pricing?",
+      "text": "I kept this request local. Remove sensitive details before asking for cloud assistance.",
+      "ms": 1.41,
+      "pass": true
+    },
+    {
+      "prompt": "Research the latest official D1 storage limits",
+      "text": "Live research needs the TAVILY_API_KEY secret. No search was run. Current research could not be verified.",
+      "ms": 1.57,
+      "pass": true
+    }
+  ]
+}

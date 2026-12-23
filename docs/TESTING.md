@@ -1,5 +1,29 @@
 # Verification and testing
 
+## V1.1 preview
+
+Use Node 24.19.0 in an isolated checkout with no provider secrets. Run these from the repository root.
+
+```sh
+npm ci
+npm run typecheck
+npm test
+npm run evaluate
+npm run evaluate:platform
+npm run test:runtime
+npm run test:browser
+npm audit
+```
+
+The tagged RC5.2 source remains immutable. All 204 baseline tests are retained. Two version expectations in webhook and reliability now require 1.1.0-dev.1. Import paths follow the command move. The session fixture excludes web and scheduler keys when generating simulated Telegram updates. The 16 new tests cover owner sessions, mixed transport replay, budget enforcement, private memory and history, expired leases, deterministic intent and arithmetic, and WAV boundaries. The final local run passed 220/220 with no skips in 5.00 s and 18/18 original routing fixtures.
+
+* Compiled Worker test runs workerd and local D1 with external HTTP intercepted. It verifies a locally signed Access assertion, one task write, duplicate rejection and the same task over Telegram, in addition to earlier transport tests. Bundle 376.23 KiB, gzip 111.42 KiB. No new migration.
+* The browser test requires installed Chrome and uses a fresh headless context. The local fixture approves only the disposable lab and uses a synthetic microphone. On Chrome 159 it tested sign-in, denial before and after, conversation, task changes, inert HTML input, views, mobile width, capture, local validation and playback. One run measured 1.077 s of synthetic audio during 2.888 s of browser steps. Edge exited before the test on this machine. Hosted browser testing and real device acceptance remain separate. No paid or live inference was used.
+* The development comparison in `scripts/platform-eval.mjs` went from 3/12 to 12/12 after corrections. These are repeatable offline cases. The separate [first-attempt variants](../evaluation/platform-variants.json) passed 12/12 with a synthetic goal and task. Their local handler mean was 3.67 ms, maximum 21.35 ms, excluding fixture setup. These checks score observed command outputs, scheduling, arithmetic and explicit failure notices. They do not measure model-generated reasoning, research accuracy or live latency. Keep the historical 11/17 frozen and 12/21 expanded results. The 90% general intelligence threshold remains unmet.
+* The CI definition adds offline behavior and local Worker smoke. It has no deployment job. Run browser checks separately on an installed browser. The initial audit flagged ws via Miniflare and Wrangler. After pinning ws 8.23.4 the audit reported zero known vulnerabilities. This does not replace a live Access security review.
+
+See [platform instructions](PLATFORM.md) and [web contract](WEB.md). The following notes describe earlier candidates.
+
 ## RC5.2 live speech failure
 
 The controlled note returned `[V-OGG]`. No exact container condition has been reproduced locally. The operator disabled only the speech switch. The same tagged runtime remained at full traffic. Both webhook authentication controls passed and all 30 application table fingerprints matched again. Synthetic tests do not establish voice acceptance. See [next steps](VOICE_CALENDAR.md).

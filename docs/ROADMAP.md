@@ -1,5 +1,11 @@
 # Roadmap
 
+## V1.1 local milestone
+
+The [shared core and owner API](WEB.md) and [reference client](PLATFORM.md) are verified locally. Next, have the owner confirm an eligible free Access application and hostname. Verify a single owner and a denied second identity using isolated data. Test revocation, direct-host denial, mobile session expiry, concurrent requests and resource consumption before any production proposal. The browser audio lab is local only. Defer real transcription, playback of synthesized speech, installable PWA and premium UI to separate acceptance. The historical intelligence threshold remains unchanged.
+
+## RC5.2 maintenance
+
 RC5.2 is deployed with speech suspended after an actual `[V-OGG]` result. First reproduce the failed file locally. Preserve the original one-time dispatch evidence. Keep the phone, voice and 90% intelligence gates separate. See the [handover](HANDOVER.md).
 
 ## Earlier restricted release milestones
