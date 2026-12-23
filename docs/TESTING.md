@@ -1,5 +1,9 @@
 # Verification and testing
 
+## RC5.2 live speech failure
+
+The controlled note returned `[V-OGG]`. No exact container condition has been reproduced locally. The operator disabled only the speech switch. The same tagged runtime remained at full traffic. Both webhook authentication controls passed and all 30 application table fingerprints matched again. Synthetic tests do not establish voice acceptance. See [next steps](VOICE_CALENDAR.md).
+
 ## RC5.2 deployment verification
 
 Both hosted runs passed on the published commit. See the [rollout record](HANDOVER.md). Live checks covered the version header, queue, webhook authentication, bindings, cron triggers, owner settings, unchanged migration ledger and pre/post table fingerprints. They do not exercise the microphone, recognition or audio delivery.

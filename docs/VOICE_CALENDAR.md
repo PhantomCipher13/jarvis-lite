@@ -2,7 +2,18 @@
 
 ## RC5.2 voice intake · restricted production
 
-The controlled English test is pending owner evidence. Only one new recording is authorized. Inspect counts privately and verify the written response and audible answer with the owner. If the test fails, keep the diagnostic code, suspend speech at the operator switch and preserve the owner's existing consent. Never replay an uncertain delivery.
+The actual Telegram microphone test returned `[V-OGG]`. One written reply completed. The ledger showed one listen reservation, zero reasoning and synthesis attempts and no new conversation history. The operator disabled speech and verified the same source, unchanged application records, text health and scheduler settings. Do not repeat the test or change owner grants.
+
+### Reproduction requirements
+
+In RC5.2 the OGG stage starts after the exact byte count check and includes base64 conversion before the AI stage. A generic exception in this interval also produces the same notice. Reproduce against the original file locally before changing validation. Inspect only container metadata. Keep the file outside Git. Do not reuse speech in a fixture.
+
+* [RFC 3533 §6](https://www.rfc-editor.org/rfc/rfc3533.html#section-6) defines capture, flags, stream sequence, serial and segment tables. Check the first rejected page and compare its continuation bit with the prior lacing. A packet ending on a multiple of 255 requires a terminating short segment, which can be zero.
+* [RFC 7845 §§3–4](https://www.rfc-editor.org/rfc/rfc7845.html#section-3) covers header and audio packets, pre-skip and final granules. Distinguish an empty EOS page, a missing EOS marker and an unfinished packet. A decoder may tolerate an incomplete file.
+* [RFC 6716 §3](https://www.rfc-editor.org/rfc/rfc6716.html#section-3) constrains Opus packet duration independently of container timing. Preserve frame counting even when a decoder accepts the bytes.
+* The [Telegram Android native recorder](https://github.com/DrKLO/Telegram/blob/master/TMessagesProj/jni/audio.c) has distinct finalization paths. The legacy JNI writer derives the end flag from the submitted buffer length. The context recorder flushes the tail and accounts for lookahead before marking the last packet. The installed recorder path and the failed file's final structure are unknown.
+
+Release requires the exact rejection site, independent local decode result where available, a speech-free regression derived from the observed structure, malformed-input tests, full CI and fresh authorization.
 
 RC5.1 acknowledged three independent updates. Each reserved transcription once, delivered one written part, cleared the staged reply and created no reasoning call, synthesis attempt or new chat turn. The observed request windows showed no metered speech inference. Earlier validation or a failed service request remains possible. The generic error omitted the stage, and no recording was retained for diagnosis. **The exact live cause is unresolved.** Multiple occurrences of the same error do not establish replay.
 
@@ -24,7 +35,7 @@ Report the bracketed code only. A rejection must not replay an external call. Do
 | V-AI, V-TEXT | Speech service call failed or transcript unusable. |
 | V-DEADLINE, V-OTHER | Time exhausted or unexpected local handling failure. |
 
-Both hosted checks and the authorized production rollout passed. Keep the public provider and proactive scheduler enabled if the voice trial fails. No database restoration is part of voice recovery.
+The authorized RC5.2 trial is complete. Keep speech disabled until a new release is explicitly approved. No database restoration is part of voice recovery.
 
 ## Previous deployment
 

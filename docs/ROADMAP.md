@@ -1,6 +1,6 @@
 # Roadmap
 
-RC5.2 is deployed under a feature freeze. Preserve the original one-time dispatch evidence. Keep the phone, voice and 90% intelligence gates separate. Check the [handover](HANDOVER.md) before continuing.
+RC5.2 is deployed with speech suspended after an actual `[V-OGG]` result. First reproduce the failed file locally. Preserve the original one-time dispatch evidence. Keep the phone, voice and 90% intelligence gates separate. See the [handover](HANDOVER.md).
 
 ## Earlier restricted release milestones
 

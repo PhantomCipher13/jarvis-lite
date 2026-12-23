@@ -19,7 +19,7 @@ Use the existing private bot chat. Send one command at a time. Replace ID, TITLE
 | Stop | `/proactive stop`, `/notifications off` | Stop future dispatch. An in-flight delivery can finish. Review pending entries before `/proactive resume`. |
 | Public fallback | `/providers`, `/providers off` | Inspect or revoke alternate inference. A normal Gemini answer does not prove fallback ran. |
 | Public research | `/research site:developers.cloudflare.com Workers AI daily free neurons` | Check the citation and plan before relying on an answer. |
-| English voice | `/voice`, `/voice both`, `/voice off` | Inspect, opt in to written and spoken replies, or revoke. Use only non-confidential spoken input. |
+| English voice | `/voice` | Suspended after a real intake failure. Use text and leave the existing owner preference unchanged. |
 
 For [mobile acceptance](PHONE_ACCEPTANCE.md), do not create another reminder. The earlier supervised occurrence is complete.
 

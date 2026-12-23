@@ -1,5 +1,9 @@
 # Changelog
 
+## RC5.2 speech suspension · 23 December 2026
+
+The real Telegram microphone test failed with `[V-OGG]`. Suspended speech through the operator setting and preserved existing owner preferences. No runtime or database change. The precise condition remains unconfirmed.
+
 ## 1.0.0-rc.5.2 · restricted production rollout · 23 December 2026
 
 Published and deployed the authorized voice intake patch. Preserved scheduler settings, fallback, owner grants and existing records. See [acceptance evidence](docs/HANDOVER.md).
